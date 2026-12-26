@@ -171,7 +171,10 @@ export function CreationTargetBar(props: {
   };
 
   return (
-    <div className="pointer-events-auto mb-4 flex w-full flex-col items-end gap-2">
+    <div
+      data-feature="creation"
+      className="pointer-events-auto mb-4 flex w-full flex-col items-end gap-2"
+    >
       <div className="flex flex-wrap justify-end gap-2">
         <Segmented
           label={gt`Thread type`}

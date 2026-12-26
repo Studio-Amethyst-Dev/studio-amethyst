@@ -5,10 +5,12 @@ import {
   type LibrarySkillSaveInput,
   LibrarySkillName,
 } from "@t3tools/contracts/skills";
+import { StudioProjectContext } from "@t3tools/contracts/studio";
 import * as Context from "effect/Context";
 import * as Effect from "effect/Effect";
 import * as FileSystem from "effect/FileSystem";
 import * as Layer from "effect/Layer";
+import * as Option from "effect/Option";
 import * as Path from "effect/Path";
 import * as Schema from "effect/Schema";
 import * as Semaphore from "effect/Semaphore";
@@ -26,6 +28,33 @@ const BLOCK_END = "<!-- t3code:skills:end -->";
 const CONTEXT_MAX_CHARS = 32_000;
 
 const isSkillName = Schema.is(LibrarySkillName);
+const ProjectContextJson = Schema.fromJsonString(StudioProjectContext);
+const decodeProjectContext = Schema.decodeUnknownOption(ProjectContextJson);
+const encodeProjectContext = Schema.encodeSync(ProjectContextJson);
+const NO_PROJECT_CONTEXT: StudioProjectContext = { instructions: "", documents: [] };
+
+/** The block a conversation is given about its project, or "" when the project has nothing set. */
+export function projectContextBlock({ instructions, documents }: StudioProjectContext) {
+  const parts = [
+    ...(instructions.trim() === "" ? [] : [instructions.trim()]),
+    ...(documents.length === 0
+      ? []
+      : [
+          [
+            "Reference documents of this project, relative to its folder. Read the relevant ones before answering:",
+            ...documents.map((file) => `- ${file}`),
+          ].join("\n"),
+        ]),
+  ];
+  return parts.length === 0
+    ? ""
+    : [
+        "<project_instructions>",
+        "Set by the user for every discussion of this project.",
+        ...parts,
+        "</project_instructions>",
+      ].join("\n\n");
+}
 
 export function parseSkillDocument(name: string, document: string): LibrarySkill {
   const match = /^﻿?---\r?\n([\s\S]*?)\r?\n---\r?\n?([\s\S]*)$/.exec(document);
@@ -112,6 +141,13 @@ export class SkillLibrary extends Context.Service<
     readonly sync: (
       projectRoots: ReadonlyMap<ProjectId, string>,
     ) => Effect.Effect<void, LibrarySkillError>;
+    readonly projectContext: (
+      projectId: ProjectId,
+    ) => Effect.Effect<StudioProjectContext, LibrarySkillError>;
+    readonly saveProjectContext: (
+      projectId: ProjectId,
+      context: StudioProjectContext,
+    ) => Effect.Effect<StudioProjectContext, LibrarySkillError>;
     /** Text to put ahead of a prompt, or "" when the conversation already has it. */
     readonly contextFor: (input: SkillContextInput) => Effect.Effect<string, LibrarySkillError>;
   }
@@ -123,7 +159,12 @@ export const make = Effect.fn("SkillLibrary.make")(function* (homeDirectory: str
   const { baseDir } = yield* ServerConfig.ServerConfig;
   const root = path.join(baseDir, "skills");
   const lock = yield* Semaphore.make(1);
-  const delivered = new Map<string, { signature: string; nativeSessionId: string | null }>();
+  const delivered = new Map<
+    string,
+    { signature: string; nativeSessionId: string | null; hadProject: boolean }
+  >();
+  const contextFile = (projectId: ProjectId) =>
+    path.join(baseDir, "project-context", `${encodeURIComponent(projectId)}.json`);
 
   const failing =
     (operation: string) =>
@@ -271,6 +312,13 @@ export const make = Effect.fn("SkillLibrary.make")(function* (homeDirectory: str
     return yield* readAll;
   });
 
+  const readProjectContext = Effect.fn("SkillLibrary.readProjectContext")(function* (
+    projectId: ProjectId,
+  ) {
+    const saved = yield* readText(contextFile(projectId));
+    return Option.getOrElse(decodeProjectContext(saved), () => NO_PROJECT_CONTEXT);
+  });
+
   const contextFor = Effect.fn("SkillLibrary.contextFor")(function* (input: SkillContextInput) {
     const applicable = (yield* readAll).filter(
       (skill) => skill.projectId === undefined || skill.projectId === input.projectId,
@@ -278,19 +326,33 @@ export const make = Effect.fn("SkillLibrary.make")(function* (homeDirectory: str
     const enabled = applicable.filter((skill) => skill.enabled);
     // Asking for a skill by name applies it even while it is switched off.
     const asked = mentionedSkills(input.messageText, applicable);
-    const signature = [input.compactions, ...enabled.map(renderSkillDocument)].join(" ");
+    const project = projectContextBlock(yield* readProjectContext(input.projectId));
+    const signature = [input.compactions, project, ...enabled.map(renderSkillDocument)].join(" ");
     const sent = delivered.get(input.conversationId);
     const known =
       input.previousDelivered &&
       sent?.signature === signature &&
       (sent.nativeSessionId === null || sent.nativeSessionId === input.nativeSessionId);
-    delivered.set(input.conversationId, { signature, nativeSessionId: input.nativeSessionId });
+    delivered.set(input.conversationId, {
+      signature,
+      nativeSessionId: input.nativeSessionId,
+      hadProject: project !== "",
+    });
+    const projectPart = known
+      ? ""
+      : project === "" && sent?.hadProject
+        ? "<project_instructions>\nThe project's instructions were removed. Disregard the earlier ones.\n</project_instructions>"
+        : project;
+    const withProject = (block: string) =>
+      [projectPart, block].filter((part) => part !== "").join("\n\n");
     const skills = known ? asked : [...new Set([...asked, ...enabled])];
     if (skills.length === 0) {
       // Telling the agent that earlier skills no longer apply.
-      return sent !== undefined && !known && enabled.length === 0
-        ? "<t3_skills>\nNo skills are enabled any more. Disregard the ones listed earlier.\n</t3_skills>"
-        : "";
+      return withProject(
+        sent !== undefined && !known && enabled.length === 0
+          ? "<t3_skills>\nNo skills are enabled any more. Disregard the ones listed earlier.\n</t3_skills>"
+          : "",
+      );
     }
     let size = 0;
     const sections = skills.map((skill) => {
@@ -299,13 +361,15 @@ export const make = Effect.fn("SkillLibrary.make")(function* (homeDirectory: str
         ? `## ${skill.name}\n${skill.description}\n\n${skill.instructions}`
         : `## ${skill.name}\n${skill.description}\nRead ${path.join(root, skill.name, "SKILL.md")} before using it.`;
     });
-    return [
-      "<t3_skills>",
-      "Skills the user enabled. Follow one when the task matches its description, or when the message names it as /name.",
-      "",
-      sections.join("\n\n"),
-      "</t3_skills>",
-    ].join("\n");
+    return withProject(
+      [
+        "<t3_skills>",
+        "Skills the user enabled. Follow one when the task matches its description, or when the message names it as /name.",
+        "",
+        sections.join("\n\n"),
+        "</t3_skills>",
+      ].join("\n"),
+    );
   });
 
   const locked =
@@ -329,7 +393,24 @@ export const make = Effect.fn("SkillLibrary.make")(function* (homeDirectory: str
     locked("prepare skills for the prompt"),
   );
 
+  const projectContext = Effect.fn("SkillLibrary.projectContext")(
+    (projectId: ProjectId) => readProjectContext(projectId),
+    locked("read the project instructions"),
+  );
+  const saveProjectContext = Effect.fn("SkillLibrary.saveProjectContext")(
+    (projectId: ProjectId, context: StudioProjectContext) =>
+      fs
+        .makeDirectory(path.dirname(contextFile(projectId)), { recursive: true })
+        .pipe(
+          Effect.andThen(fs.writeFileString(contextFile(projectId), encodeProjectContext(context))),
+          Effect.as(context),
+        ),
+    locked("save the project instructions"),
+  );
+
   return SkillLibrary.of({
+    projectContext,
+    saveProjectContext,
     list,
     save: saveLocked,
     remove: removeLocked,

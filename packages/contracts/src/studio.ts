@@ -1,5 +1,7 @@
 import * as Schema from "effect/Schema";
 
+import { ProjectId } from "./baseSchemas.ts";
+
 import { TrimmedNonEmptyString } from "./baseSchemas.ts";
 
 /** The longest history a summary request may carry. */
@@ -100,6 +102,21 @@ export type StudioPrompt = typeof StudioPrompt.Type;
 
 export const StudioPromptHistory = Schema.Struct({ prompts: Schema.Array(StudioPrompt) });
 export type StudioPromptHistory = typeof StudioPromptHistory.Type;
+
+/** What every discussion of a project is given: its instructions and reference documents. */
+export const StudioProjectContext = Schema.Struct({
+  instructions: Schema.String.check(Schema.isMaxLength(20_000)),
+  /** Paths relative to the project's folder. */
+  documents: Schema.Array(Schema.String).check(Schema.isMaxLength(50)),
+});
+export type StudioProjectContext = typeof StudioProjectContext.Type;
+
+export const StudioProjectContextInput = Schema.Struct({ projectId: ProjectId });
+export const StudioProjectContextSaveInput = Schema.Struct({
+  projectId: ProjectId,
+  ...StudioProjectContext.fields,
+});
+export type StudioProjectContextSaveInput = typeof StudioProjectContextSaveInput.Type;
 
 export class StudioError extends Schema.TaggedError<StudioError>()("StudioError", {
   detail: Schema.String,

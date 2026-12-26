@@ -55,6 +55,7 @@ export const SidebarProjectFolderHeader = memo(function SidebarProjectFolderHead
   draggedProject: SidebarProjectSnapshot | undefined;
   onDropProject: (group: SidebarProjectSnapshot) => void;
   onToggle: (group: SidebarProjectSnapshot) => void;
+  onOpen: (group: SidebarProjectSnapshot) => void;
   onNewThread: (group: SidebarProjectSnapshot) => void;
   onContextMenu: (
     group: SidebarProjectSnapshot,
@@ -128,7 +129,12 @@ export const SidebarProjectFolderHeader = memo(function SidebarProjectFolderHead
           props.onDropProject(group);
         }}
         data-thread-move-over={dragOver ? "" : undefined}
-        onClick={() => props.onToggle(group)}
+        onClick={(event) => {
+          // The mouse opens the project's page; the chevron and the keyboard still fold it.
+          const chevron = (event.target as Element).closest("[data-folder-chevron]");
+          if (event.detail === 0 || chevron) props.onToggle(group);
+          else props.onOpen(group);
+        }}
         onContextMenu={(event) => {
           event.preventDefault();
           props.onContextMenu(
@@ -189,13 +195,15 @@ export const SidebarProjectFolderHeader = memo(function SidebarProjectFolderHead
             </span>
           ) : null}
         </span>
-        <ChevronDownIcon
-          aria-hidden
-          className={cn(
-            "size-3 shrink-0 text-sidebar-muted-foreground transition-transform",
-            collapsed && "-rotate-90",
-          )}
-        />
+        <span data-folder-chevron="" className="-m-1.5 shrink-0 p-1.5">
+          <ChevronDownIcon
+            aria-hidden
+            className={cn(
+              "size-3 text-sidebar-muted-foreground transition-transform",
+              collapsed && "-rotate-90",
+            )}
+          />
+        </span>
       </button>
       {/* Sits over the count, which hides on hover or focus, and left of the chevron. */}
       <span className="absolute inset-y-0 right-6 flex items-center opacity-0 focus-within:opacity-100 group-hover/project-folder:opacity-100 pointer-coarse:opacity-100">

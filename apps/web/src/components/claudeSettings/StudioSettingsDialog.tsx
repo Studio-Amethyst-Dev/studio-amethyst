@@ -11,7 +11,7 @@ import { NotificationSection } from "./NotificationSection";
 import { LayoutSection, WatchdogSection } from "./PreferenceSections";
 import { StartupSection } from "./StartupSection";
 
-type SectionId =
+export type SectionId =
   | "changelog"
   | "startup"
   | "data"
@@ -20,11 +20,11 @@ type SectionId =
   | "layout"
   | "watchdog";
 
-function StudioSettingsWindow() {
+function StudioSettingsWindow({ close }: { readonly close: () => void }) {
   const gt = useGT();
   const [section, setSection] = useState<SectionId>("changelog");
   const sections: ReadonlyArray<{ readonly id: SectionId; readonly label: string }> = [
-    { id: "changelog", label: gt`What's new & guide · v0.1` },
+    { id: "changelog", label: gt`What's new & guide · v0.2` },
     { id: "startup", label: gt`Startup & behaviour` },
     { id: "data", label: gt`Data & migration` },
     { id: "compaction", label: gt`Compaction` },
@@ -51,8 +51,13 @@ function StudioSettingsWindow() {
           </Button>
         ))}
       </nav>
-      <div className="flex min-h-0 min-w-0 flex-1 flex-col gap-4 overflow-y-auto pe-1 text-sm">
-        {section === "changelog" ? <ChangelogSection /> : null}
+      <div
+        data-feature="settings-section"
+        className="flex min-h-0 min-w-0 flex-1 flex-col gap-4 overflow-y-auto pe-1 text-sm"
+      >
+        {section === "changelog" ? (
+          <ChangelogSection close={close} showSection={setSection} />
+        ) : null}
         {section === "startup" ? <StartupSection /> : null}
         {section === "data" ? <DataSection /> : null}
         {section === "compaction" ? <CompactionSection /> : null}
@@ -83,7 +88,9 @@ export function StudioSettingsButton() {
           <DialogHeader>
             <DialogTitle>{gt`Studio settings`}</DialogTitle>
           </DialogHeader>
-          <DialogPanel>{open ? <StudioSettingsWindow /> : null}</DialogPanel>
+          <DialogPanel>
+            {open ? <StudioSettingsWindow close={() => setOpen(false)} /> : null}
+          </DialogPanel>
         </DialogPopup>
       </Dialog>
     </>

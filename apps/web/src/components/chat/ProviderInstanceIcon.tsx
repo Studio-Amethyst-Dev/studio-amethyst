@@ -108,6 +108,8 @@ export const ProviderInstanceIcon = memo(function ProviderInstanceIcon(props: {
   iconClassName?: string;
   badgeClassName?: string;
   indicatorBackground?: string;
+  /** The account's own name, when `displayName` is only its connector's. */
+  accountName?: string | undefined;
 }) {
   const Icon = PROVIDER_ICON_BY_PROVIDER[props.driverKind] ?? null;
   const packageIcon = providerClients.get(props.driverKind)?.icon;
@@ -183,6 +185,8 @@ export const ProviderInstanceIcon = memo(function ProviderInstanceIcon(props: {
       )}
       style={accentStyle}
       data-provider-accent-color={accentColor}
+      data-connector={props.driverKind}
+      data-connector-account={props.accountName ?? props.displayName}
     >
       {isAcpRegistry ? (
         <AcpRegistryAgentIcon

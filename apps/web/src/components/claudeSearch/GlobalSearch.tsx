@@ -302,6 +302,7 @@ export function GlobalSearch(props: {
         size="icon-sm"
         variant="ghost"
         aria-label={gt`Search messages`}
+        data-feature="search"
         onClick={() => show(true)}
       >
         <SearchIcon />

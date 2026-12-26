@@ -36,7 +36,12 @@ export function StudioSidebar({ routeReveal }: { readonly routeReveal: SidebarRo
           <SidebarChromeFooter isElectron={isElectron} />
         </>
       ) : null}
-      <div role="group" aria-label={gt`Sidebar`} className="flex gap-1 border-t p-1">
+      <div
+        role="group"
+        aria-label={gt`Sidebar`}
+        data-feature="sidebar-switch"
+        className="flex gap-1 border-t p-1"
+      >
         {(["t3", "studio"] as const).map((entry) => (
           <Button
             key={entry}

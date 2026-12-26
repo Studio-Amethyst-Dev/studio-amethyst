@@ -42,6 +42,36 @@ const EFFORT: Readonly<Record<string, number>> = {
   max: 3,
 };
 
+/** How much the reply should write. Null until a reply of this model was measured. */
+export function expectedOutputTokens(input: {
+  readonly measured: Throughput | undefined;
+  readonly complexity: Complexity;
+  readonly effort: string | undefined;
+}): number | null {
+  const { measured } = input;
+  if (!measured || measured.outputTokens <= 0) return null;
+  return measured.outputTokens * COMPLEXITY[input.complexity] * (EFFORT[input.effort ?? ""] ?? 1);
+}
+
+/**
+ * Seconds left in a running turn, at the speed seen so far once it has written enough to tell.
+ * 0 once it ran past what was expected, null when nothing is known.
+ */
+export function remainingSeconds(input: {
+  readonly elapsedMs: number;
+  readonly expectedMs: number | undefined;
+  readonly generated: number;
+  readonly expectedOutput: number | null;
+}): number | null {
+  const { elapsedMs, expectedMs, generated, expectedOutput } = input;
+  if (expectedOutput !== null && generated >= 50 && elapsedMs >= 3_000) {
+    const left = expectedOutput - generated;
+    if (left > 0) return Math.ceil((left * elapsedMs) / generated / 1000);
+  }
+  if (expectedMs === undefined) return null;
+  return Math.max(0, Math.ceil((expectedMs - elapsedMs) / 1000));
+}
+
 /** Null until a reply of this model was measured. */
 export function estimateSeconds(input: {
   readonly measured: Throughput | undefined;
@@ -51,8 +81,7 @@ export function estimateSeconds(input: {
 }): number | null {
   const { measured } = input;
   if (!measured || measured.tokensPerSecond <= 0) return null;
-  const output =
-    measured.outputTokens * COMPLEXITY[input.complexity] * (EFFORT[input.effort ?? ""] ?? 1);
+  const output = expectedOutputTokens(input)!;
   // Reading the request costs a little too: about a second every fifty thousand tokens.
   return Math.max(1, Math.round(output / measured.tokensPerSecond + input.inputTokens / 50_000));
 }

@@ -61,7 +61,12 @@ function canSwitchTo(props: ProviderSwitchProps, entry: ProviderInstanceEntry) {
 
 const providerName = (driver: ProviderDriverKind) => PROVIDER_DISPLAY_NAMES[driver] ?? driver;
 
-function ProviderIcon({ entry }: { readonly entry: ProviderInstanceEntry }) {
+function ProviderIcon(props: {
+  readonly entry: ProviderInstanceEntry;
+  readonly entries: ReadonlyArray<ProviderInstanceEntry>;
+}) {
+  const accountName = useAccountName();
+  const { entry } = props;
   return (
     <ProviderInstanceIcon
       driverKind={entry.driverKind}
@@ -69,6 +74,7 @@ function ProviderIcon({ entry }: { readonly entry: ProviderInstanceEntry }) {
       accentColor={entry.accentColor}
       acpRegistryAgentId={entry.acpRegistryAgentId}
       acpRegistryIconUrl={entry.acpRegistryIconUrl}
+      accountName={accountName(entry, props.entries)}
       className="size-4"
     />
   );
@@ -96,7 +102,7 @@ function Entries(
             if (model !== undefined) props.onSelect(entry.instanceId, model);
           }}
         >
-          <ProviderIcon entry={entry} />
+          <ProviderIcon entry={entry} entries={props.entries} />
           <span className="min-w-0 truncate">{props.label(entry)}</span>
           {props.isActive(entry) ? <CheckIcon className="ms-auto size-4" /> : null}
         </MenuItem>
@@ -144,6 +150,7 @@ export function ConnectorButton(
         render={
           <ComposerControl
             size={props.size}
+            data-feature="connector"
             aria-label={
               active
                 ? gt`Connector: ${{ name: providerName(active.driverKind) }}`
@@ -152,7 +159,7 @@ export function ConnectorButton(
           />
         }
       >
-        {active ? <ProviderIcon entry={active} /> : <PlugIcon />}
+        {active ? <ProviderIcon entry={active} entries={props.entries} /> : <PlugIcon />}
       </MenuTrigger>
       <Entries
         {...props}
@@ -191,7 +198,7 @@ export function AccountBadge(props: ProviderSwitchProps) {
             />
           }
         >
-          <ProviderIcon entry={active} />
+          <ProviderIcon entry={active} entries={props.entries} />
           <span className="max-w-32 truncate">{accountName(active, props.entries)}</span>
           <ChevronDownIcon />
         </MenuTrigger>

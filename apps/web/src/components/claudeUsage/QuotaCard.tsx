@@ -364,6 +364,7 @@ function Summary(props: {
           driverKind={props.entry.driverKind}
           displayName={props.entry.displayName}
           accentColor={props.entry.accentColor}
+          accountName={accountName(props.entry, props.entries)}
           className="size-3.5"
         />
         <span className="truncate font-medium">{accountName(props.entry, props.entries)}</span>
@@ -409,7 +410,7 @@ export function QuotaCard() {
   });
   if (!active || environmentId === null) return null;
   return (
-    <>
+    <div data-feature="quota">
       <Summary
         key={active.instanceId}
         entry={active}
@@ -454,6 +455,6 @@ export function QuotaCard() {
           </DialogPanel>
         </DialogPopup>
       </Dialog>
-    </>
+    </div>
   );
 }

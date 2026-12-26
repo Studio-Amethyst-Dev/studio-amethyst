@@ -231,7 +231,13 @@ function Calculate(props: {
           {shown.skipped > 0 ? ` · ${gt`${{ count: shown.skipped }} not counted`}` : ""}
         </span>
       ) : null}
-      <Button type="button" size="xs" disabled={empty || busy} onClick={() => void calculate()}>
+      <Button
+        type="button"
+        size="xs"
+        data-feature="estimate"
+        disabled={empty || busy}
+        onClick={() => void calculate()}
+      >
         {busy ? <Spinner aria-label={gt`Working…`} /> : <CalculatorIcon />}
         {gt`Calculate tokens & time`}
       </Button>

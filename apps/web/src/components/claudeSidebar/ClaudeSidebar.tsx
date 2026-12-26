@@ -189,7 +189,10 @@ export function ClaudeSidebar() {
   const pathname = useLocation({ select: (location) => location.pathname });
   const routeProjectKey = useParams({
     strict: false,
-    select: (params) => params.projectKey as string | undefined,
+    select: (params) => {
+      const { environmentId, projectId } = params as Record<string, string | undefined>;
+      return environmentId && projectId ? `${environmentId}:${projectId}` : undefined;
+    },
   });
   const { setOpenMobile } = useSidebar();
   const { defaultProjectRef, handleNewThread } = useHandleNewThread();
@@ -375,27 +378,10 @@ export function ClaudeSidebar() {
   const navigateToEntry = (entry: SidebarEntry) => {
     setOpenMobile(false);
     if (entry.projectRef && entry.kind === "project") {
-      // The project's latest discussion, else a thread ready to start in it.
       const { environmentId, projectId } = entry.projectRef;
-      const latest = threads
-        .filter(
-          (thread) =>
-            thread.environmentId === environmentId &&
-            thread.projectId === projectId &&
-            thread.archivedAt == null &&
-            thread.lineage.parentThreadId === null,
-        )
-        .toSorted((left, right) =>
-          right.updatedAt.toString().localeCompare(left.updatedAt.toString()),
-        )
-        .at(0);
-      if (!latest) {
-        void handleNewThread(entry.projectRef);
-        return;
-      }
       void router.navigate({
-        to: "/$environmentId/$threadId",
-        params: buildThreadRouteParams(scopeThreadRef(latest.environmentId, latest.id)),
+        to: "/project/$environmentId/$projectId",
+        params: { environmentId, projectId },
       });
       return;
     }
@@ -587,6 +573,7 @@ export function ClaudeSidebar() {
             size="xs"
             variant={view === entry ? "secondary" : "ghost"}
             aria-selected={view === entry}
+            data-feature={`tab-${entry}`}
             className="flex-1"
             onClick={() => setView(entry)}
           >

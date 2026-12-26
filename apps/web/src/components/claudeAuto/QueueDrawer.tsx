@@ -316,6 +316,7 @@ export function QueueDrawer({ threadRef }: { readonly threadRef: ScopedThreadRef
                       driverKind={item.driverKind}
                       displayName={item.displayName}
                       accentColor={item.accentColor}
+                      accountName={accountName(item, providers)}
                       className="size-4"
                     />
                     {accountName(item, providers)}
@@ -419,6 +420,7 @@ export function QueueButton({ threadRef }: { readonly threadRef: ScopedThreadRef
       size="icon-xs"
       variant="ghost"
       aria-label={gt`Add to the automatic queue`}
+      data-feature="queue"
       onClick={() => {
         if (count === 0) update(threadKey, addPrompt);
         toggleDrawer(threadKey);

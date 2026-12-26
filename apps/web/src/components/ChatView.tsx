@@ -386,6 +386,7 @@ import { CreationTargetBar } from "./claudeComposer/CreationTargetBar";
 import { AccountSlotContext } from "./claudeComposer/ProviderSwitch";
 import { RunControlContext, useRunControl } from "./claudeComposer/runControl";
 import { EstimateSlotContext } from "./claudeUsage/EstimateBar";
+import { setQuickStart, useQuickStart } from "./claudeProject/quickStart";
 import { useSidebarName } from "./claudeSidebar/state";
 import { ExpandedImageDialogHost, openExpandedImagePreview } from "./chat/ExpandedImageDialog";
 import { pendingDraftWork } from "./chat/pendingDraftWork";
@@ -3951,6 +3952,23 @@ export default function ChatView(props: ChatViewProps) {
     !activeEnvironmentUnavailable &&
     !activePendingUserInput &&
     !feedbackUploading;
+  const quickStartDraftId = useQuickStart();
+  const quickStartReady =
+    quickStartDraftId !== null &&
+    quickStartDraftId === draftId &&
+    isLocalDraftThread &&
+    !isSendBusy &&
+    !threadDetailLoading &&
+    clientSettingsHydrated &&
+    !needsLoadBalancing &&
+    !activeEnvironmentUnavailable;
+  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- sends what was typed on the project page once this composer can send it
+  useEffect(() => {
+    if (!quickStartReady || sendInFlightRef.current) return;
+    setQuickStart(null);
+    void onComposerSendStable();
+  }, [onComposerSendStable, quickStartReady, sendInFlightRef]);
+
   // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- switches the draft to local mode, then resends the waiting message once sending is idle
   useEffect(() => {
     if (

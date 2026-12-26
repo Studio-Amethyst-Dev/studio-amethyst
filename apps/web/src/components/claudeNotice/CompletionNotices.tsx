@@ -49,6 +49,7 @@ function Notice({ notice }: { readonly notice: CompletionNotice }) {
             accentColor={entry.accentColor}
             acpRegistryAgentId={entry.acpRegistryAgentId}
             acpRegistryIconUrl={entry.acpRegistryIconUrl}
+            accountName={accountName(entry, entries)}
             className="size-4"
           />
         ) : null}
@@ -93,6 +94,7 @@ export function SoundToggle() {
       size="icon-xs"
       variant="ghost"
       aria-pressed={on}
+      data-feature="sound"
       aria-label={on ? gt`Sound on` : gt`Sound muted`}
       onClick={() => {
         // The click is the gesture browsers ask for before playing audio.

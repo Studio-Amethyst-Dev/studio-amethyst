@@ -163,7 +163,7 @@ export function TokenSaverControls({
   const open = methods.find((method) => method.id === explained);
 
   return (
-    <span className="pointer-events-auto me-auto flex items-center gap-1.5">
+    <span data-feature="saver" className="pointer-events-auto me-auto flex items-center gap-1.5">
       <Toggle
         checked={settings.enabled}
         label={gt`Token saver`}

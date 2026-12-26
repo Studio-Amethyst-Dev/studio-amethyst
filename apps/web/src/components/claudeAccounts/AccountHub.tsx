@@ -49,6 +49,7 @@ import {
   openRouterAccount,
 } from "./accounts";
 import { AccountName } from "./RenameAccount";
+import { useAccountName } from "./names";
 import { closeAccountHub, openAccountHub, useAccountHubStore } from "./hubStore";
 
 const CLAUDE = ProviderDriverKind.make("claudeAgent");
@@ -68,6 +69,7 @@ export function ConnectAccountButton({ className }: { readonly className?: strin
       variant="outline"
       className={className}
       data-connect-account=""
+      data-feature="accounts"
       onClick={() => openAccountHub()}
     >
       <PlusIcon />
@@ -145,6 +147,7 @@ const message = (cause: unknown) => (cause instanceof Error ? cause.message : St
 
 function Hub({ environmentId }: { readonly environmentId: EnvironmentId }) {
   const gt = useGT();
+  const accountName = useAccountName();
   const providers = useAtomValue(providersIgnoringCheckedAtAtom(environmentId));
   const instances = useEnvironmentSettings(environmentId).providerInstances;
   const persist = usePersistEnvironmentProviderInstanceMutation(environmentId);
@@ -273,6 +276,7 @@ function Hub({ environmentId }: { readonly environmentId: EnvironmentId }) {
                 driverKind={entry.driverKind}
                 displayName={entry.displayName}
                 accentColor={entry.accentColor}
+                accountName={accountName(entry, all)}
                 className="size-4"
               />
               <AccountName environmentId={environmentId} entry={entry} entries={all} />

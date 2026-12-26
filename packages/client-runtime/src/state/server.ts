@@ -1630,6 +1630,15 @@ export function createServerEnvironmentAtoms<R, E>(
       tag: WS_METHODS.studioPromptHistory,
       idleTtlMs: 30_000,
     }),
+    studioProjectContext: createEnvironmentRpcQueryAtomFamily(runtime, {
+      label: "environment-data:server:studio-project-context",
+      tag: WS_METHODS.studioProjectContext,
+      idleTtlMs: 30_000,
+    }),
+    saveStudioProjectContext: createEnvironmentRpcCommand(runtime, {
+      label: "environment-data:server:save-studio-project-context",
+      tag: WS_METHODS.studioSaveProjectContext,
+    }),
     studioMemoryStatus: createEnvironmentRpcQueryAtomFamily(runtime, {
       label: "environment-data:server:studio-memory-status",
       tag: WS_METHODS.studioMemoryStatus,

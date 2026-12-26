@@ -151,3 +151,29 @@ it.effect("refuses an imported file that would leave the skill folder", () =>
     }),
   ),
 );
+
+it.effect("gives a project's instructions to its conversations once, and takes them back", () =>
+  run(
+    Effect.gen(function* () {
+      const { library } = yield* setup;
+      yield* library.saveProjectContext(project, {
+        instructions: "Answer in French.",
+        documents: ["docs/spec.md"],
+      });
+      const first = yield* library.contextFor(turn("hello"));
+      expect(first).toContain("Answer in French.");
+      expect(first).toContain("- docs/spec.md");
+      expect(yield* library.contextFor(turn("and then"))).toBe("");
+      expect(
+        yield* library.contextFor({
+          ...turn("elsewhere"),
+          projectId: ProjectId.make("project-2"),
+          conversationId: "conversation-2",
+        }),
+      ).not.toContain("Answer in French.");
+
+      yield* library.saveProjectContext(project, { instructions: "", documents: [] });
+      expect(yield* library.contextFor(turn("now"))).toContain("instructions were removed");
+    }),
+  ),
+);

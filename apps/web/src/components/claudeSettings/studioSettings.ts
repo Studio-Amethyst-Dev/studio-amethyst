@@ -34,6 +34,9 @@ const Fields = {
   startupModel: Schema.Literals(["last", "ask", "fixed"]),
   fixedInstanceId: Schema.String,
   fixedModel: Schema.String,
+  /** The frame drawn around a feature opened from the guide. */
+  highlightColor: Schema.String,
+  highlightSeconds: Schema.Number,
 };
 
 const Saved = Schema.Struct(
@@ -68,6 +71,8 @@ export const DEFAULT_STUDIO_SETTINGS: StudioSettings = {
   startupModel: "last",
   fixedInstanceId: "",
   fixedModel: "",
+  highlightColor: "#facc15",
+  highlightSeconds: 3,
 };
 
 /** Numbers an imported file or an edited field may not push out of range. */
@@ -81,6 +86,7 @@ export const STUDIO_RANGES = {
   recentModels: [1, 10],
   quoteChars: [200, 20_000],
   maxRetries: [1, 10],
+  highlightSeconds: [1, 15],
 } as const;
 
 const decode = Schema.decodeUnknownOption(Schema.fromJsonString(Saved));

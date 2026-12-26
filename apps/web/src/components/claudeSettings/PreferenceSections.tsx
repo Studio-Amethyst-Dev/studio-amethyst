@@ -6,7 +6,8 @@ import { DEFAULT_SECTION_ORDER, updateSidebarLayout } from "../claudeSidebar/sta
 import { Button } from "../ui/button";
 import { toastManager } from "../ui/toast";
 import { exportConfig, importConfig } from "./config";
-import { Group, Hint, NumberField, SwitchField } from "./fields";
+import { Group, Hint, NumberField, SliderField, SwitchField } from "./fields";
+import { spotlight } from "./spotlight";
 import { STUDIO_RANGES, useStudioSettings, writeStudioSettings } from "./studioSettings";
 
 export function LayoutSection() {
@@ -48,6 +49,7 @@ export function LayoutSection() {
           {gt`Reset the sidebar order`}
         </Button>
       </Group>
+      <HighlightSettings />
       <Group title={gt`Pickers & typing`}>
         <NumberField
           label={gt`Recent models shown`}
@@ -79,6 +81,67 @@ export function LayoutSection() {
         />
       </Group>
     </>
+  );
+}
+
+function HighlightSettings() {
+  const gt = useGT();
+  const studio = useStudioSettings();
+  const colors = [
+    { value: "#facc15", label: gt`Bright yellow` },
+    { value: "#a855f7", label: gt`Neon violet` },
+    { value: "#22c55e", label: gt`Emerald green` },
+    { value: "#06b6d4", label: gt`Cyan blue` },
+  ];
+  return (
+    <div data-feature="highlight-settings">
+      <Group title={gt`Highlight & guide`}>
+        <div
+          className="flex flex-wrap items-center gap-2"
+          role="group"
+          aria-label={gt`Frame color`}
+        >
+          {colors.map((color) => (
+            <Button
+              key={color.value}
+              type="button"
+              size="xs"
+              variant={studio.highlightColor === color.value ? "secondary" : "outline"}
+              aria-pressed={studio.highlightColor === color.value}
+              onClick={() => writeStudioSettings({ highlightColor: color.value })}
+            >
+              <span className="size-3 rounded-full" style={{ background: color.value }} />
+              {color.label}
+            </Button>
+          ))}
+          <label className="flex items-center gap-1 text-xs">
+            {gt`Custom`}
+            <input
+              type="color"
+              value={studio.highlightColor}
+              onChange={(event) => writeStudioSettings({ highlightColor: event.target.value })}
+            />
+          </label>
+        </div>
+        <SliderField
+          label={gt`Display time`}
+          value={studio.highlightSeconds}
+          min={STUDIO_RANGES.highlightSeconds[0]}
+          max={STUDIO_RANGES.highlightSeconds[1]}
+          step={1}
+          shown={`${studio.highlightSeconds} s`}
+          onChange={(highlightSeconds) => writeStudioSettings({ highlightSeconds })}
+        />
+        <Button
+          type="button"
+          size="sm"
+          variant="outline"
+          onClick={(event) => spotlight(event.currentTarget)}
+        >
+          {gt`Preview the frame`}
+        </Button>
+      </Group>
+    </div>
   );
 }
 

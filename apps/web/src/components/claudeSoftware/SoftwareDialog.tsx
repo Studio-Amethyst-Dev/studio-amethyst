@@ -559,6 +559,7 @@ export function SoftwareEntry() {
         size="sm"
         variant="outline"
         className="mx-2 mb-2"
+        data-feature="software"
         onClick={() => setOpen(true)}
       >
         <AppWindowIcon />
