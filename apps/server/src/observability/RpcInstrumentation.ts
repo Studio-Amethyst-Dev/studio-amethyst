@@ -225,6 +225,7 @@ const RPC_AGGREGATES = {
   [WS_METHODS.softwareConnect]: "workspace",
   [WS_METHODS.softwareTest]: "workspace",
   [WS_METHODS.softwareRemove]: "workspace",
+  [WS_METHODS.softwareRemoveLogs]: "workspace",
   [WS_METHODS.skillsList]: "workspace",
   [WS_METHODS.skillsSave]: "workspace",
   [WS_METHODS.skillsRemove]: "workspace",

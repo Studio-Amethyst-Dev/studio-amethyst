@@ -273,10 +273,6 @@ export function ClaudeSidebar() {
       );
       if (entryByKey.has(draftKey)) return draftKey;
     }
-    if (pathname.startsWith("/projects/")) {
-      const projectKey = `project:${decodeURIComponent(pathname.slice("/projects/".length))}`;
-      if (entryByKey.has(projectKey)) return projectKey;
-    }
     if (routeProjectKey) {
       const projectKey = `project:${routeProjectKey}`;
       if (entryByKey.has(projectKey)) return projectKey;
@@ -378,9 +374,27 @@ export function ClaudeSidebar() {
   const navigateToEntry = (entry: SidebarEntry) => {
     setOpenMobile(false);
     if (entry.projectRef && entry.kind === "project") {
+      // The project's latest discussion, else a thread ready to start in it.
+      const { environmentId, projectId } = entry.projectRef;
+      const latest = threads
+        .filter(
+          (thread) =>
+            thread.environmentId === environmentId &&
+            thread.projectId === projectId &&
+            thread.archivedAt == null &&
+            thread.lineage.parentThreadId === null,
+        )
+        .toSorted((left, right) =>
+          right.updatedAt.toString().localeCompare(left.updatedAt.toString()),
+        )
+        .at(0);
+      if (!latest) {
+        void handleNewThread(entry.projectRef);
+        return;
+      }
       void router.navigate({
-        to: "/projects/$projectKey",
-        params: { projectKey: `${entry.projectRef.environmentId}:${entry.projectRef.projectId}` },
+        to: "/$environmentId/$threadId",
+        params: buildThreadRouteParams(scopeThreadRef(latest.environmentId, latest.id)),
       });
       return;
     }

@@ -10,10 +10,12 @@ import {
   BoxIcon,
   CheckIcon,
   CircleHelpIcon,
+  DownloadIcon,
   FileTextIcon,
   FilmIcon,
   ImageIcon,
   PlusIcon,
+  Trash2Icon,
   VideoIcon,
 } from "lucide-react";
 import { useRef, useState } from "react";
@@ -28,7 +30,7 @@ import { Button } from "../ui/button";
 import { Dialog, DialogHeader, DialogPanel, DialogPopup, DialogTitle } from "../ui/dialog";
 import { Input } from "../ui/input";
 import { toastManager } from "../ui/toast";
-import { formatTimestamp, nameFromPath } from "./format";
+import { formatLogs, formatTimestamp, nameFromPath } from "./format";
 
 const ICONS = [
   [/blender/i, BoxIcon],
@@ -47,7 +49,10 @@ function SoftwareIcon({ name }: { readonly name: string }) {
 function StatusMark({ status }: { readonly status: SoftwareConnection["status"] }) {
   const gt = useGT();
   return status === "ready" ? (
-    <CheckIcon aria-label={gt`Working`} className="size-4 shrink-0 text-success-foreground" />
+    <CheckIcon
+      aria-label={gt({ context: "status of a software, it works" })`Working`}
+      className="size-4 shrink-0 text-success-foreground"
+    />
   ) : (
     <CircleHelpIcon
       aria-label={gt`Needs attention`}
@@ -221,6 +226,8 @@ function SoftwareDetail(props: {
   readonly onSavePath: (path: string) => void;
   readonly onTest: () => void;
   readonly onRemove: () => void;
+  readonly logs: ReadonlyArray<SoftwareLogEntry>;
+  readonly onRemoveLog: (entry: SoftwareLogEntry) => void;
 }) {
   const gt = useGT();
   const { item } = props;
@@ -233,7 +240,9 @@ function SoftwareDetail(props: {
         {item.name}
         <StatusMark status={item.status} />
         <span className="text-muted-foreground text-xs">
-          {item.status === "ready" ? gt`Working` : gt`Needs attention`}
+          {item.status === "ready"
+            ? gt({ context: "status of a software, it works" })`Working`
+            : gt`Needs attention`}
         </span>
       </h3>
       <PathField value={path} onChange={setPath} />
@@ -269,11 +278,30 @@ function SoftwareDetail(props: {
       >
         {gt`Delete`}
       </Button>
+      <h4 className="font-medium text-sm">{gt`Logs`}</h4>
+      <Logs entries={props.logs} onRemove={props.onRemoveLog} />
     </div>
   );
 }
 
-function Logs({ entries }: { readonly entries: ReadonlyArray<SoftwareLogEntry> }) {
+const fileSafe = (text: string) => text.replace(/[^a-z0-9]+/gi, "-");
+
+function download(name: string, text: string) {
+  const url = URL.createObjectURL(new Blob([text], { type: "text/plain" }));
+  const link = document.createElement("a");
+  link.href = url;
+  link.download = name;
+  link.click();
+  URL.revokeObjectURL(url);
+}
+
+function Logs({
+  entries,
+  onRemove,
+}: {
+  readonly entries: ReadonlyArray<SoftwareLogEntry>;
+  readonly onRemove: (entry: SoftwareLogEntry) => void;
+}) {
   const gt = useGT();
   if (entries.length === 0) {
     return <p className="text-muted-foreground text-sm">{gt`No operations yet.`}</p>;
@@ -305,6 +333,33 @@ function Logs({ entries }: { readonly entries: ReadonlyArray<SoftwareLogEntry> }
                   ? gt`Warning`
                   : gt`Failed`}
             </span>
+            <span className="ms-auto flex gap-0.5">
+              <Button
+                type="button"
+                size="icon-xs"
+                variant="ghost"
+                aria-label={gt`Download this log`}
+                title={gt`Download this log`}
+                onClick={() =>
+                  download(
+                    `t3-studio-software-log-${fileSafe(entry.software)}-${fileSafe(entry.at)}.log`,
+                    formatLogs([entry]),
+                  )
+                }
+              >
+                <DownloadIcon />
+              </Button>
+              <Button
+                type="button"
+                size="icon-xs"
+                variant="ghost"
+                aria-label={gt`Delete this log`}
+                title={gt`Delete this log`}
+                onClick={() => onRemove(entry)}
+              >
+                <Trash2Icon />
+              </Button>
+            </span>
           </p>
           <p className="text-sm">{entry.message}</p>
           {entry.details && entry.level !== "success" ? <Details details={entry.details} /> : null}
@@ -331,6 +386,9 @@ function SoftwareWindow() {
   });
   const testSoftware = useAtomCommand(serverEnvironment.testSoftware, { reportFailure: false });
   const removeSoftware = useAtomCommand(serverEnvironment.removeSoftware, {
+    reportFailure: false,
+  });
+  const removeSoftwareLogs = useAtomCommand(serverEnvironment.removeSoftwareLogs, {
     reportFailure: false,
   });
   const [view, setView] = useState<View>({ kind: "add" });
@@ -379,6 +437,20 @@ function SoftwareWindow() {
     setView({ kind: "add" });
   };
 
+  const logs = query.data?.logs ?? [];
+  const removeLog = (entry: SoftwareLogEntry) => {
+    if (environmentId === null) return;
+    const { at, software, action } = entry;
+    void run(() =>
+      removeSoftwareLogs({ environmentId, input: { entry: { at, software, action } } }),
+    );
+  };
+  const removeAllLogs = async () => {
+    if (environmentId === null) return;
+    const confirmed = await readLocalApi()?.dialogs.confirm(gt`Delete the whole log history?`);
+    if (confirmed) await run(() => removeSoftwareLogs({ environmentId, input: {} }));
+  };
+
   return (
     <div className="flex h-[min(32rem,70dvh)] gap-3">
       <nav aria-label={gt`Connected software`} className="flex w-44 shrink-0 flex-col gap-1">
@@ -423,7 +495,36 @@ function SoftwareWindow() {
         {query.error ? (
           <p className="text-destructive-foreground text-sm">{query.error}</p>
         ) : view.kind === "logs" ? (
-          <Logs entries={query.data?.logs ?? []} />
+          <div className="flex flex-col gap-2">
+            <div className="flex flex-wrap gap-2">
+              <Button
+                type="button"
+                size="sm"
+                variant="outline"
+                disabled={logs.length === 0}
+                onClick={() =>
+                  download(
+                    `t3-studio-software-logs-${formatTimestamp(new Date().toISOString()).slice(0, 10)}.log`,
+                    formatLogs(logs),
+                  )
+                }
+              >
+                <DownloadIcon />
+                {gt`Download all`}
+              </Button>
+              <Button
+                type="button"
+                size="sm"
+                variant="destructive"
+                disabled={logs.length === 0 || busy}
+                onClick={() => void removeAllLogs()}
+              >
+                <Trash2Icon />
+                {gt`Delete all`}
+              </Button>
+            </div>
+            <Logs entries={logs} onRemove={removeLog} />
+          </div>
         ) : selected ? (
           <SoftwareDetail
             // A check can change the stored path, so the field starts over with it.
@@ -436,6 +537,8 @@ function SoftwareWindow() {
               void run(() => testSoftware({ environmentId, input: { id: selected.id } }));
             }}
             onRemove={() => void remove(selected)}
+            logs={logs.filter((entry) => entry.software === selected.name)}
+            onRemoveLog={removeLog}
           />
         ) : (
           <AddForm busy={busy} outcome={outcome} onConnect={connect} />

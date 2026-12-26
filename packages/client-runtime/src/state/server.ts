@@ -1654,6 +1654,10 @@ export function createServerEnvironmentAtoms<R, E>(
       label: "environment-data:server:remove-software",
       tag: WS_METHODS.softwareRemove,
     }),
+    removeSoftwareLogs: createEnvironmentRpcCommand(runtime, {
+      label: "environment-data:server:remove-software-logs",
+      tag: WS_METHODS.softwareRemoveLogs,
+    }),
     /** The shared skill library. Saves and deletes refresh it. */
     skills: createEnvironmentRpcQueryAtomFamily(runtime, {
       label: "environment-data:server:skills",

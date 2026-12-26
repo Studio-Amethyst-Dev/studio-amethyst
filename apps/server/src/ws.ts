@@ -4827,6 +4827,7 @@ const layerWsRpc = (
           [WS_METHODS.softwareConnect]: (input) => software.connect(input),
           [WS_METHODS.softwareTest]: ({ id }) => software.test(id),
           [WS_METHODS.softwareRemove]: ({ id }) => software.remove(id),
+          [WS_METHODS.softwareRemoveLogs]: (input) => software.removeLogs(input),
           [WS_METHODS.skillsList]: Effect.fn("skills.list")(function* () {
             const skills = yield* skillLibrary.list;
             yield* skillLibrary.sync(yield* skillProjectRoots(skills));

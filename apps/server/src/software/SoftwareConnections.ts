@@ -5,9 +5,9 @@ import {
   SoftwareConnection,
   SoftwareError,
   SoftwareLogEntry,
+  type SoftwareRemoveLogsInput,
   type SoftwareSnapshot,
 } from "@t3tools/contracts/software";
-import { resolveCommandPath } from "@t3tools/shared/shell";
 import * as Context from "effect/Context";
 import * as DateTime from "effect/DateTime";
 import * as Effect from "effect/Effect";
@@ -20,6 +20,7 @@ import * as Semaphore from "effect/Semaphore";
 import * as ServerConfig from "../config.ts";
 import * as ProcessRunner from "../processRunner.ts";
 import * as SkillLibrary from "../skills/SkillLibrary.ts";
+import { findCommand } from "./findCommand.ts";
 
 const isSoftwareError = Schema.is(SoftwareError);
 const MAX_LOG_ENTRIES = 500;
@@ -67,6 +68,10 @@ export class SoftwareConnections extends Context.Service<
     /** Verifies without installing anything. */
     readonly test: (id: string) => Effect.Effect<SoftwareConnectResult, SoftwareError>;
     readonly remove: (id: string) => Effect.Effect<SoftwareSnapshot, SoftwareError>;
+    /** Deletes one log entry, or the whole history when none is named. */
+    readonly removeLogs: (
+      input: SoftwareRemoveLogsInput,
+    ) => Effect.Effect<SoftwareSnapshot, SoftwareError>;
   }
 >()("t3/software/SoftwareConnections") {}
 
@@ -184,19 +189,32 @@ export const make = Effect.fn("SoftwareConnections.make")(function* (options: {
         );
       }
     }
+    // A bridge cli-hub vouches for but that cannot be found by name is run through cli-hub.
+    let hub: string | null = null;
     if (found === null) {
-      return problem(
-        `The command ${executable} was not found. ${name} is not linked to CLI-Anything, or Python's scripts folder is not on the PATH.`,
-      );
+      hub = yield* options.findCommand("cli-hub");
+      const info =
+        hub === null
+          ? null
+          : yield* runCommand(hub, ["info", bridge], `cli-hub info ${bridge}`, "20 seconds");
+      if (info?.exitCode !== 0 || !/Status:\s*installed/i.test(info.stdout)) {
+        return problem(
+          `The command ${executable} was not found on the PATH, in Python's Scripts folders or in cli-hub. ${name} is not linked to CLI-Anything.`,
+        );
+      }
     }
     const dependency = BRIDGE_DEPENDENCIES[bridge];
     if (dependency !== undefined && (yield* options.findCommand(dependency)) === null) {
       return problem(`A dependency is missing: the ${name} bridge needs "${dependency}".`);
     }
+    // As an agent has to type it: a command found off the PATH needs its full path.
+    const program = found ?? hub!;
+    const launch = found === null ? ["launch", bridge] : [];
+    const invocation = [program.includes(" ") ? `"${program}"` : program, ...launch].join(" ");
     const { timedOut, ...ran } = yield* runCommand(
-      found,
-      ["--help"],
-      `${executable} --help`,
+      program,
+      [...launch, "--help"],
+      `${invocation} --help`,
       "20 seconds",
     );
     details = { ...details, ...ran };
@@ -209,7 +227,7 @@ export const make = Effect.fn("SoftwareConnections.make")(function* (options: {
     }
     return {
       status: "ready" as const,
-      explanation: `Everything works. Agents can drive ${name} with ${executable}.`,
+      explanation: `Everything works. Agents can drive ${name} with ${invocation}.`,
       details,
       pathIsValid: true,
     };
@@ -284,6 +302,23 @@ export const make = Effect.fn("SoftwareConnections.make")(function* (options: {
     return next;
   });
 
+  const removeLogs = Effect.fn("SoftwareConnections.removeLogEntries")(function* (
+    input: SoftwareRemoveLogsInput,
+  ) {
+    const state = yield* read;
+    const { entry } = input;
+    const logs =
+      entry === undefined
+        ? []
+        : state.logs.filter(
+            (log) =>
+              log.at !== entry.at || log.software !== entry.software || log.action !== entry.action,
+          );
+    const next = { items: state.items, logs };
+    yield* write(next);
+    return next;
+  });
+
   const locked = <A, E, R>(operation: string, effect: Effect.Effect<A, E, R>) =>
     lock
       .withPermits(1)(effect)
@@ -306,11 +341,17 @@ export const make = Effect.fn("SoftwareConnections.make")(function* (options: {
     (effect) => locked("remove the software", effect),
   );
 
+  const removeLogsLocked = Effect.fn("SoftwareConnections.removeLogs")(
+    (input: SoftwareRemoveLogsInput) => removeLogs(input),
+    (effect) => locked("delete the logs", effect),
+  );
+
   return SoftwareConnections.of({
     list: locked("read its list", read),
     connect: connectLocked,
     test: testLocked,
     remove: removeLocked,
+    removeLogs: removeLogsLocked,
   });
 });
 
@@ -319,10 +360,11 @@ export function connectedSoftwareInstructions(items: ReadonlyArray<SoftwareConne
   return [
     "Software connected on this computer through CLI-Anything. Run a command with `--help` before using it. Ask before changing or deleting the user's files.",
     "",
-    ...items.map(
-      (item) =>
-        `- ${item.name}: \`cli-anything-${bridgeName(item.name)}\` (installed at ${item.path})`,
-    ),
+    ...items.map((item) => {
+      const command =
+        item.details.command?.replace(/ --help$/, "") ?? `cli-anything-${bridgeName(item.name)}`;
+      return `- ${item.name}: \`${command}\` (installed at ${item.path})`;
+    }),
   ].join("\n");
 }
 
@@ -356,7 +398,7 @@ export const layer = Layer.effect(
     );
     return yield* make({
       findCommand: (name) =>
-        resolveCommandPath(name).pipe(
+        findCommand(name).pipe(
           Effect.provide(services),
           Effect.orElseSucceed(() => null),
         ),

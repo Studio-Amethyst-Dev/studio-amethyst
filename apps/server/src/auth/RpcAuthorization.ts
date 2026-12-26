@@ -220,6 +220,7 @@ export const RPC_REQUIRED_SCOPES = {
   [WS_METHODS.softwareConnect]: AuthEnvironmentMaintainScope,
   [WS_METHODS.softwareTest]: AuthEnvironmentMaintainScope,
   [WS_METHODS.softwareRemove]: AuthEnvironmentMaintainScope,
+  [WS_METHODS.softwareRemoveLogs]: AuthEnvironmentMaintainScope,
   [WS_METHODS.skillsList]: AuthProvidersManageScope,
   [WS_METHODS.skillsSave]: AuthProvidersManageScope,
   [WS_METHODS.skillsRemove]: AuthProvidersManageScope,

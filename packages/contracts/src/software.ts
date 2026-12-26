@@ -41,6 +41,18 @@ export const SoftwareSnapshot = Schema.Struct({
 });
 export type SoftwareSnapshot = typeof SoftwareSnapshot.Type;
 
+/** Names one log entry; without it the whole history goes. */
+export const SoftwareRemoveLogsInput = Schema.Struct({
+  entry: Schema.optional(
+    Schema.Struct({
+      at: Schema.String,
+      software: Schema.String,
+      action: SoftwareLogEntry.fields.action,
+    }),
+  ),
+});
+export type SoftwareRemoveLogsInput = typeof SoftwareRemoveLogsInput.Type;
+
 export const SoftwareConnectInput = Schema.Struct({
   /** Present to change an entry that is already listed. */
   id: Schema.optional(TrimmedNonEmptyString),

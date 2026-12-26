@@ -8,6 +8,7 @@ import {
   SoftwareConnectInput,
   SoftwareConnectResult,
   SoftwareError,
+  SoftwareRemoveLogsInput,
   SoftwareIdInput,
   SoftwareSnapshot,
 } from "./software.ts";
@@ -581,6 +582,7 @@ export const WS_METHODS = {
   softwareConnect: "software.connect",
   softwareTest: "software.test",
   softwareRemove: "software.remove",
+  softwareRemoveLogs: "software.removeLogs",
   skillsList: "skills.list",
   skillsSave: "skills.save",
   skillsRemove: "skills.remove",
@@ -1928,6 +1930,12 @@ const WsStudioSummarizeRpc = Rpc.make(WS_METHODS.studioSummarize, {
   error: Schema.Union([StudioError, EnvironmentAuthorizationError]),
 });
 
+const WsSoftwareRemoveLogsRpc = Rpc.make(WS_METHODS.softwareRemoveLogs, {
+  payload: SoftwareRemoveLogsInput,
+  success: SoftwareSnapshot,
+  error: Schema.Union([SoftwareError, EnvironmentAuthorizationError]),
+});
+
 const WsSoftwareListRpc = Rpc.make(WS_METHODS.softwareList, {
   payload: Schema.Struct({}),
   success: SoftwareSnapshot,
@@ -3087,6 +3095,7 @@ export const WsRpcGroup = RpcGroup.make(
   WsStudioImportPreviewRpc,
   WsStudioImportRpc,
   WsStudioSummarizeRpc,
+  WsSoftwareRemoveLogsRpc,
   WsSoftwareListRpc,
   WsSoftwareConnectRpc,
   WsSoftwareTestRpc,

@@ -16,6 +16,8 @@ interface Machine {
   readonly ran: string[];
   installFails: boolean;
   helpExitCode: number;
+  /** What `cli-hub info` prints. */
+  hubInfo: string;
 }
 
 const machine = (commands: ReadonlyArray<string>): Machine => ({
@@ -23,6 +25,7 @@ const machine = (commands: ReadonlyArray<string>): Machine => ({
   ran: [],
   installFails: false,
   helpExitCode: 0,
+  hubInfo: "",
 });
 
 const output = (code: number) => ({
@@ -41,9 +44,11 @@ const runner = (state: Machine) =>
     run: (input) =>
       Effect.sync(() => {
         state.ran.push([input.command, ...input.args].join(" "));
+        if (input.args[0] === "info") return { ...output(0), stdout: state.hubInfo };
         if (input.args[0] !== "install") return output(state.helpExitCode);
         if (state.installFails) return output(1);
-        state.commands.add(`cli-anything-${input.args[1]}`);
+        // With `hubInfo` set, the bridge installs somewhere it cannot be found by name.
+        if (state.hubInfo === "") state.commands.add(`cli-anything-${input.args[1]}`);
         return output(0);
       }),
   });
@@ -143,7 +148,8 @@ it.effect("keeps installed software with the reason its bridge does not work", (
       state.ran.length = 0;
       const tested = yield* software.test(id);
       expect(tested.connected).toBe(false);
-      expect(state.ran).toEqual([]);
+      // Testing never installs; it only asks cli-hub what it has.
+      expect(state.ran).toEqual(["cli-hub info gimp"]);
     }),
   );
 });
@@ -158,6 +164,23 @@ it.effect("reports a bridge that fails and a missing dependency", () => {
       expect(broken.snapshot.items[0]?.details.exitCode).toBe(2);
       const noSox = yield* software.connect({ name: "Audacity", path: executable });
       expect(noSox.explanation).toContain('"sox"');
+    }),
+  );
+});
+
+it.effect("runs through cli-hub a bridge it reports installed but that is not found", () => {
+  const state = machine(["cli-hub"]);
+  state.hubInfo = "  Status:      installed";
+  return run(state, ({ software, executable }) =>
+    Effect.gen(function* () {
+      const result = yield* software.connect({ name: "Blender", path: executable });
+      expect(result.connected).toBe(true);
+      expect(state.ran.at(-1)).toBe("cli-hub launch blender --help");
+
+      const [entry] = result.snapshot.logs;
+      const cleared = yield* software.removeLogs({ entry: entry! });
+      expect(cleared.logs).toEqual([]);
+      expect(cleared.items).toHaveLength(1);
     }),
   );
 });

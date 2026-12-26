@@ -1,3 +1,5 @@
+import type { SoftwareLogEntry } from "@t3tools/contracts/software";
+
 /** `YYYY-MM-DD HH:mm:ss` in the viewer's time zone. */
 export function formatTimestamp(iso: string): string {
   const date = new Date(iso);
@@ -28,4 +30,26 @@ export function bridgeSlug(name: string): string {
     : slug === "soffice"
       ? "libreoffice"
       : slug;
+}
+
+/** Log entries as a text file: what happened, then everything the check saw. */
+export function formatLogs(entries: ReadonlyArray<SoftwareLogEntry>): string {
+  return entries
+    .map((entry) => {
+      const { details } = entry;
+      return [
+        `[${formatTimestamp(entry.at)}] ${entry.software} | ${entry.action} | ${entry.level}`,
+        entry.message,
+        ...(details
+          ? [
+              `checked path: ${details.checkedPath}`,
+              ...(details.command === null ? [] : [`command: ${details.command}`]),
+              ...(details.exitCode === null ? [] : [`exit code: ${details.exitCode}`]),
+              ...(details.stdout ? [`stdout:\n${details.stdout}`] : []),
+              ...(details.stderr ? [`stderr:\n${details.stderr}`] : []),
+            ]
+          : []),
+      ].join("\n");
+    })
+    .join("\n\n");
 }
