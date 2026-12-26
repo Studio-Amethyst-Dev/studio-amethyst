@@ -124,7 +124,9 @@ html[data-theme-id="amethyst-dusk"] [data-app-sidebar] {
   --claude-muted: #a9a0c2;
   display: flex;
   flex-direction: column;
-  min-height: 100%;
+  /* The lists scroll inside; the sidebar itself only does on a very short window. */
+  height: 100%;
+  min-height: 22rem;
   background: var(--claude-bg);
   color: var(--claude-text);
   font-size: 0.8125rem;
@@ -157,8 +159,8 @@ html[data-theme-id="amethyst-dusk"] [data-app-sidebar] {
   display: flex;
   align-items: center;
   gap: 0.5rem;
-  width: 100%;
-  margin-top: 0.625rem;
+  width: calc(100% - 1rem);
+  margin: 0.625rem 0.5rem 0;
   padding: 0.5rem 0.625rem;
   border: 1px solid #262136;
   border-radius: 0.625rem;
@@ -245,6 +247,9 @@ html[data-theme-id="amethyst-dusk"] [data-app-sidebar] {
   display: flex;
   align-items: center;
   gap: 0.125rem;
+  /* No width while hidden, so the title gets the whole row. */
+  width: 0;
+  overflow: hidden;
   opacity: 0;
   transition: opacity 120ms ease;
 }
@@ -252,6 +257,7 @@ html[data-theme-id="amethyst-dusk"] [data-app-sidebar] {
 [data-claude-sidebar] [data-claude-row]:hover [data-claude-row-actions],
 [data-claude-sidebar] [data-claude-row]:focus-within [data-claude-row-actions],
 [data-claude-sidebar] [data-claude-row][data-pinned="true"] [data-claude-row-actions] {
+  width: auto;
   opacity: 1;
 }
 

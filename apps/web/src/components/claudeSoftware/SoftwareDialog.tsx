@@ -454,7 +454,7 @@ export function SoftwareEntry() {
       <Button
         type="button"
         size="sm"
-        variant="ghost"
+        variant="outline"
         className="mx-2 mb-2"
         onClick={() => setOpen(true)}
       >

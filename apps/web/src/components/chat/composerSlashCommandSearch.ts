@@ -14,9 +14,11 @@ type SlashSearchItem = Extract<
 >;
 
 /** Only skills, the model picker and /secret work inside a message. */
+// `inlineNames` are the shared library's skills, which are only mentioned, never run.
 export function slashCommandItemsForPromptPosition(
   items: ReadonlyArray<SlashSearchItem>,
   isAtPromptStart: boolean,
+  inlineNames?: ReadonlySet<string>,
 ): SlashSearchItem[] {
   if (isAtPromptStart) {
     return [...items];
@@ -24,6 +26,7 @@ export function slashCommandItemsForPromptPosition(
   return items.filter(
     (item) =>
       item.type === "skill" ||
+      (item.type === "provider-slash-command" && inlineNames?.has(item.command.name)) ||
       (item.type === "slash-command" && (item.command === "model" || item.command === "secret")),
   );
 }

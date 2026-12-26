@@ -89,6 +89,7 @@ export function useComposerMenuItems({
   secretAvailable,
   compactSlashCommandAvailable,
   slashCommandAtPromptStart,
+  inlineCommandNames,
   selectedProvider,
   selectedProviderSkills,
   selectedProviderSlashCommands,
@@ -112,6 +113,7 @@ export function useComposerMenuItems({
   readonly secretAvailable: boolean;
   readonly compactSlashCommandAvailable: boolean;
   readonly slashCommandAtPromptStart: boolean;
+  readonly inlineCommandNames: ReadonlySet<string>;
   readonly selectedProvider: ProviderDriverKind;
   readonly selectedProviderSkills: ServerProvider["skills"];
   readonly selectedProviderSlashCommands: ServerProvider["slashCommands"];
@@ -389,6 +391,7 @@ export function useComposerMenuItems({
       const slashCommandItems = slashCommandItemsForPromptPosition(
         [...builtInSlashCommandItems, ...visibleProviderSlashCommandItems, ...skillItems],
         slashCommandAtPromptStart,
+        inlineCommandNames,
       );
       return dedupeSlashMenuItems(searchSlashCommandItems(slashCommandItems, query));
     }

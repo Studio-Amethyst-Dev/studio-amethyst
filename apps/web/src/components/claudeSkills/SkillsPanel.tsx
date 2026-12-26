@@ -138,7 +138,7 @@ export function SkillsPanel() {
         <PlusIcon />
         {gt`New skill`}
       </Button>
-      <div className="flex gap-1">
+      <div className="flex flex-wrap gap-1">
         <Button type="button" size="xs" variant="ghost" onClick={() => fileInput.current?.click()}>
           {gt`Import a .md file`}
         </Button>

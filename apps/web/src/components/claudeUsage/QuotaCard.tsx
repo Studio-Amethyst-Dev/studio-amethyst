@@ -29,12 +29,18 @@ function useFormats() {
 }
 
 function Countdown({ untilMs }: { readonly untilMs: number }) {
+  const locale = useLocale();
+  const dayFormat = new Intl.NumberFormat(locale, {
+    style: "unit",
+    unit: "day",
+    unitDisplay: "narrow",
+  });
   const format = (nowMs: number) => {
     const total = Math.max(0, Math.floor((untilMs - nowMs) / 1000));
     const two = (value: number) => String(value).padStart(2, "0");
     const days = Math.floor(total / 86_400);
     const clock = `${two(Math.floor(total / 3600) % 24)}:${two(Math.floor(total / 60) % 60)}:${two(total % 60)}`;
-    return days > 0 ? `${days}d ${clock}` : clock;
+    return days > 0 ? `${dayFormat.format(days)} ${clock}` : clock;
   };
   return <span className="tabular-nums" ref={tickTextContent(format, true)} />;
 }
@@ -103,6 +109,7 @@ function AccountRow(props: {
     monthly: gt`Monthly`,
     custom: gt`Custom date`,
   };
+  const driverName = PROVIDER_DISPLAY_NAMES[entry.driverKind] ?? entry.driverKind;
   const rate = (value: number | null) => (value === null ? "0.00" : value.toFixed(2));
   return (
     <section className="flex flex-col gap-2 rounded-lg border bg-card p-3">
@@ -113,7 +120,7 @@ function AccountRow(props: {
           accentColor={entry.accentColor}
           className="size-4"
         />
-        {PROVIDER_DISPLAY_NAMES[entry.driverKind] ?? entry.driverKind} · {entry.displayName}
+        {driverName === entry.displayName ? driverName : `${driverName} · ${entry.displayName}`}
       </h3>
       {usage.measured ? (
         <>

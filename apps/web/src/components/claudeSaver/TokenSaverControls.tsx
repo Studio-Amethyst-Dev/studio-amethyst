@@ -76,6 +76,7 @@ export function TokenSaverControls({ scope }: { readonly scope: SaverScope }) {
   const [store, setStore] = useSaverStore();
   const settings = resolveSaver(store, scope);
   const [explained, setExplained] = useState<MethodId | null>(null);
+  const [menuOpen, setMenuOpen] = useState(false);
   const providers = deriveProviderInstanceEntries(useAtomValue(primaryServerProvidersAtom));
   const models = providers.flatMap((entry) =>
     entry.enabled
@@ -159,7 +160,7 @@ export function TokenSaverControls({ scope }: { readonly scope: SaverScope }) {
         onChange={(enabled) => set({ enabled })}
       />
       <span>{settings.enabled ? gt`Token saver: ON` : gt`Token saver: OFF`}</span>
-      <Menu>
+      <Menu open={menuOpen} onOpenChange={setMenuOpen}>
         <MenuTrigger
           render={
             <Button type="button" size="icon-xs" variant="ghost" aria-label={gt`Saving methods`} />
@@ -174,12 +175,13 @@ export function TokenSaverControls({ scope }: { readonly scope: SaverScope }) {
                 <button
                   type="button"
                   className="min-w-0 flex-1 rounded-sm px-1.5 py-1 text-start hover:bg-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"
-                  onClick={() => setExplained(method.id)}
+                  onClick={() => {
+                    setMenuOpen(false);
+                    setExplained(method.id);
+                  }}
                 >
-                  <span className="block truncate font-medium text-sm">{method.title}</span>
-                  <span className="block truncate text-muted-foreground text-xs">
-                    {method.summary}
-                  </span>
+                  <span className="block font-medium text-sm">{method.title}</span>
+                  <span className="block text-muted-foreground text-xs">{method.summary}</span>
                 </button>
                 <span className="pt-1.5">
                   <Toggle

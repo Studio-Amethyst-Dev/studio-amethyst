@@ -278,7 +278,7 @@ export function GlobalSearch(props: {
 
   const dayOp = completion.kind === "values" && ["avant", "après", "date"].includes(completion.op);
   return (
-    <div className="relative w-64 shrink-0 max-sm:w-40" data-global-search="">
+    <div className="w-96 shrink-0 max-lg:w-64 max-sm:w-40" data-global-search="">
       <div className="flex flex-wrap items-center gap-1 rounded-md border bg-card px-1.5 py-0.5">
         {filters.map((filter) => (
           <button
@@ -328,48 +328,52 @@ export function GlobalSearch(props: {
           <XIcon />
         </Button>
       </div>
-      {menuOpen ? (
-        <div className="absolute end-0 top-full z-50 mt-1 flex max-h-80 w-72 flex-col overflow-y-auto rounded-lg border bg-popover p-1 shadow-lg">
-          {dayOp ? (
-            <input
-              type="date"
-              aria-label={gt`Pick a day`}
-              className="mb-1 rounded border bg-transparent px-2 py-1 text-sm"
-              onChange={(event) => {
-                const day = event.target.value;
-                if (day && completion.kind === "values") {
-                  pick({ label: day, filter: { op: completion.op, value: day, label: day } });
-                }
-              }}
-            />
-          ) : null}
-          <ul role="listbox" aria-label={gt`Suggestions`}>
-            {suggestions.map((suggestion, index) => (
-              <li
-                key={`${suggestion.label}:${suggestion.detail ?? ""}:${suggestion.filter?.value ?? ""}`}
-                role="option"
-                aria-selected={index === active}
-              >
-                <button
-                  type="button"
-                  tabIndex={-1}
-                  // Keeps focus in the field while picking with the mouse.
-                  onMouseDown={(event) => event.preventDefault()}
-                  onClick={() => pick(suggestion)}
-                  className={`flex w-full items-center gap-2 rounded px-2 py-1 text-start text-sm ${index === active ? "bg-accent" : ""}`}
-                >
-                  <span className="truncate rounded bg-primary/20 px-1 text-xs">
-                    {suggestion.label}
-                  </span>
-                  <span className="ms-auto truncate text-muted-foreground text-xs">
-                    {suggestion.detail}
-                  </span>
-                </button>
-              </li>
-            ))}
-          </ul>
-        </div>
-      ) : null}
+      {menuOpen
+        ? createPortal(
+            // The header clips, so the menu renders outside it.
+            <div className="fixed end-2 top-14 z-50 flex max-h-80 w-96 max-w-[calc(100vw-1rem)] flex-col overflow-y-auto rounded-lg border bg-popover p-1 shadow-lg">
+              {dayOp ? (
+                <input
+                  type="date"
+                  aria-label={gt`Pick a day`}
+                  className="mb-1 rounded border bg-transparent px-2 py-1 text-sm"
+                  onChange={(event) => {
+                    const day = event.target.value;
+                    if (day && completion.kind === "values") {
+                      pick({ label: day, filter: { op: completion.op, value: day, label: day } });
+                    }
+                  }}
+                />
+              ) : null}
+              <ul role="listbox" aria-label={gt`Suggestions`}>
+                {suggestions.map((suggestion, index) => (
+                  <li
+                    key={`${suggestion.label}:${suggestion.detail ?? ""}:${suggestion.filter?.value ?? ""}`}
+                    role="option"
+                    aria-selected={index === active}
+                  >
+                    <button
+                      type="button"
+                      tabIndex={-1}
+                      // Keeps focus in the field while picking with the mouse.
+                      onMouseDown={(event) => event.preventDefault()}
+                      onClick={() => pick(suggestion)}
+                      className={`flex w-full items-center gap-2 rounded px-2 py-1 text-start text-sm ${index === active ? "bg-accent" : ""}`}
+                    >
+                      <span className="shrink-0 rounded bg-primary/20 px-1 text-xs">
+                        {suggestion.label}
+                      </span>
+                      <span className="ms-auto truncate text-muted-foreground text-xs">
+                        {suggestion.detail}
+                      </span>
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            </div>,
+            document.body,
+          )
+        : null}
       {input
         ? createPortal(
             <aside

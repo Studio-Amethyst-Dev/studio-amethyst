@@ -4509,9 +4509,6 @@ export default function ChatView(props: ChatViewProps) {
                   : "pointer-events-none absolute inset-x-0 bottom-0 z-20 pt-1.5 sm:pt-2",
               )}
             >
-              {isDraftHeroState && draftId ? (
-                <CreationTargetBar draftId={draftId} activeProjectRef={activeProjectRef} />
-              ) : null}
               <div ref={draftHeroTransitionGroupRef} className="chat-composer-lane w-full">
                 <div
                   data-chat-composer-stack="true"
@@ -4528,6 +4525,12 @@ export default function ChatView(props: ChatViewProps) {
                             : undefined
                         }
                       >
+                        {draftId ? (
+                          <CreationTargetBar
+                            draftId={draftId}
+                            activeProjectRef={activeProjectRef}
+                          />
+                        ) : null}
                         <DraftHeroHeadline
                           draftId={draftId}
                           activeProjectRef={activeProjectRef}

@@ -200,9 +200,11 @@ const make = Effect.fn("desktop.environment.make")(function* (
     resourcesPath,
     homeDirectory,
     appDataDirectory,
-    userDataDirectoryOverride: isDevelopment
-      ? Option.getOrUndefined(config.userDataDirectoryOverride)
-      : undefined,
+    // A checkout build may run beside an installed app, which owns the default profile.
+    userDataDirectoryOverride:
+      isDevelopment || !input.isPackaged
+        ? Option.getOrUndefined(config.userDataDirectoryOverride)
+        : undefined,
     baseDir,
     configuredT3Home: config.t3Home,
     stateDir,

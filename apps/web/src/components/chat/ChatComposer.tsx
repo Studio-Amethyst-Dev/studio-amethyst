@@ -1636,6 +1636,7 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
     freshSessionAvailable: props.onFreshSession !== undefined,
     compactSlashCommandAvailable,
     slashCommandAtPromptStart,
+    inlineCommandNames: libraryNames,
     selectedProvider,
     selectedProviderSkills:
       composerTrigger &&
