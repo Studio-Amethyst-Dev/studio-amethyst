@@ -1,3 +1,4 @@
+import { AutoRunner } from "../components/claudeAuto/AutoRunner";
 import { CompletionNotices } from "../components/claudeNotice/CompletionNotices";
 import { useBroadcastMode } from "~/hooks/useBroadcastMode";
 import { reportClientError } from "~/lib/clientErrorReporting";
@@ -234,6 +235,7 @@ function RootRouteBranch() {
     <CommandPalette>
       {/* Setup starts with an empty workspace, so the Welcome page has no thread list. */}
       <CompletionNotices />
+      <AutoRunner />
       <AppSidebarLayout showSidebar={!isWelcome}>
         <Outlet />
       </AppSidebarLayout>

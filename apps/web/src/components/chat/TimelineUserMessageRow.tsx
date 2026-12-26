@@ -1,3 +1,5 @@
+import { Badge } from "../ui/badge";
+import { parseWatchdog } from "../claudeAuto/runner";
 import { stripSaverBlock } from "../claudeSaver/saver";
 import { parseReply } from "../claudeReply/reply";
 import { ReplyButton, SentQuote } from "../claudeReply/ReplyParts";
@@ -762,7 +764,8 @@ function UserTimelineRow({
     sender?.title?.trim();
   const senderLabel =
     senderTitle || gt({ context: "sender of a message from another agent" })`Agent`;
-  const quoted = parseReply(stripSaverBlock(userMessage.text));
+  const watched = parseWatchdog(userMessage.text);
+  const quoted = parseReply(stripSaverBlock(watched.body));
   const resolvedContext = resolveUserMessageContext({ ...row.message, text: quoted.body });
   const body = splitUserMessageFileQuotes(resolvedContext.text, resolvedContext.records);
   const annotationImages = new Map(
@@ -1155,7 +1158,7 @@ function UserTimelineRow({
         <ReplyButton
           threadRef={ctx.threadRef}
           messageId={row.message.id}
-          text={parseReply(stripSaverBlock(row.message.text)).body}
+          text={parseReply(stripSaverBlock(parseWatchdog(row.message.text).body)).body}
         />
         <RunControlButton
           runId={row.message.runId}
@@ -1413,6 +1416,11 @@ function UserTimelineRow({
                     </div>
                   ))}
                 </div>
+              ) : null}
+              {watched.attempt ? (
+                <Badge variant="outline" size="sm">
+                  {gt`Automatic retry ${{ attempt: watched.attempt }}`}
+                </Badge>
               ) : null}
               {quoted.reply ? <SentQuote reply={quoted.reply} threadRef={ctx.threadRef} /> : null}
               {fileCardsOnly || audioOnly ? null : (

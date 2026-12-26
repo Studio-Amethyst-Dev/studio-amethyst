@@ -1,3 +1,4 @@
+import { QueueButton } from "../claudeAuto/QueueDrawer";
 import type { ChatComposerProps } from "./ChatComposer";
 import type { PromptUltrathink } from "./TraitsPicker";
 import type { ProviderInstanceEntry } from "../../providerInstances";
@@ -288,6 +289,7 @@ export function ComposerControlsBar(props: {
       />
       {composerModelPicker}
       <ReasoningButton traits={traitsInput} size={controlSize} />
+      {routeKind === "server" ? <QueueButton threadRef={routeThreadRef} /> : null}
 
       <>
         {restingBlockDefs.map((def, index) => {

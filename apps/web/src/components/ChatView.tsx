@@ -1,3 +1,4 @@
+import { QueueDrawer } from "./claudeAuto/QueueDrawer";
 import { useAutoCompaction } from "./claudeSaver/useAutoCompaction";
 import { GlobalSearch } from "./claudeSearch/GlobalSearch";
 import { ReplyBanner } from "./claudeReply/ReplyParts";
@@ -4584,6 +4585,7 @@ export default function ChatView(props: ChatViewProps) {
                             ) : null}
                             {!composerMounted ? null : (
                               <>
+                                {isServerThread ? <QueueDrawer threadRef={routeThreadRef} /> : null}
                                 <ReplyBanner threadKey={routeThreadKey} />
                                 <div ref={setEstimateSlot} />
                                 <EstimateSlotContext value={estimateSlot}>
