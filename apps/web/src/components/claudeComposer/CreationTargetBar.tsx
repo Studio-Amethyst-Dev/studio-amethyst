@@ -1,3 +1,4 @@
+import { studioModule } from "../claudeNotice/StudioErrorBoundary";
 import { useAtomValue } from "@effect/atom-react";
 import { scopeProjectRef } from "@t3tools/client-runtime/environment";
 import { isScratchProject } from "@t3tools/client-runtime/state/projects";
@@ -54,7 +55,7 @@ function Segmented<T extends string>(props: {
 }
 
 /** Where a new thread goes: a plain discussion, or a project here or on another machine. */
-export function CreationTargetBar(props: {
+function CreationTargetBarModule(props: {
   readonly draftId: DraftId;
   readonly activeProjectRef: ScopedProjectRef | null;
 }) {
@@ -237,3 +238,5 @@ export function CreationTargetBar(props: {
     </div>
   );
 }
+
+export const CreationTargetBar = studioModule(CreationTargetBarModule);

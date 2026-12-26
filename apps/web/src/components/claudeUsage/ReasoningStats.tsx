@@ -1,3 +1,4 @@
+import { studioModule } from "../claudeNotice/StudioErrorBoundary";
 import type { RunId } from "@t3tools/contracts/baseSchemas";
 import type { ScopedThreadRef } from "@t3tools/contracts/environment";
 import * as DateTime from "effect/DateTime";
@@ -8,7 +9,7 @@ import { useQuietThreadProjection } from "../../state/entities";
 import { formatClock, useReplyDurations } from "./timing";
 
 /** Header of a reasoning block: time spent, time expected to remain and the turn's tokens. */
-export function ReasoningStats(props: {
+function ReasoningStatsModule(props: {
   readonly threadRef: ScopedThreadRef | null;
   readonly runId: RunId | null;
   readonly startMs: number;
@@ -48,3 +49,5 @@ export function ReasoningStats(props: {
     </p>
   );
 }
+
+export const ReasoningStats = studioModule(ReasoningStatsModule);

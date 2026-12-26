@@ -1257,7 +1257,7 @@ export function useComposerSend(input: ComposerSendInput) {
     ) {
       return;
     }
-    addSavedTokens(routeThreadKey, saving.savedTokens);
+    addSavedTokens(routeThreadKey, saving.savedTokens, messageIdForSend);
     // The quote is in the outgoing message now.
     setReply(routeThreadKey, null);
 

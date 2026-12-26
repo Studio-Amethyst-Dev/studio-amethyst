@@ -1,3 +1,4 @@
+import { studioModule } from "../claudeNotice/StudioErrorBoundary";
 import { useAtomValue } from "@effect/atom-react";
 import { refreshUsageLimits } from "@t3tools/client-runtime/state/usage";
 import type { EnvironmentId } from "@t3tools/contracts/baseSchemas";
@@ -26,6 +27,8 @@ import { useAccountName } from "../claudeAccounts/names";
 import { AccountName } from "../claudeAccounts/RenameAccount";
 import { type Billing, billingOf, defaultMonthlyEur } from "./billing";
 import { type AccountBudget, BUDGET_CYCLES, type BudgetCycle, useBudgets } from "./budget";
+import { liveUsedPercent, windowBudget } from "./impact";
+import { type LiveUsage, useLiveUsage } from "./live";
 import { useAccountUsage } from "./useAccountUsage";
 
 type Budgets = ReturnType<typeof useBudgets>;
@@ -133,10 +136,17 @@ function BillingBadge({ billing }: { readonly billing: Billing }) {
 }
 
 /** One of the provider's own limit windows, as the Usage page reports it. */
-function LimitWindow({ window }: { readonly window: ServerProviderUsageWindow }) {
+function LimitWindow({
+  window,
+  usedPercent = window.usedPercent,
+}: {
+  readonly window: ServerProviderUsageWindow;
+  /** Above the provider's figure while replies it has not counted yet are being written. */
+  readonly usedPercent?: number;
+}) {
   const gt = useGT();
   const formats = useFormats();
-  const used = Math.round(window.usedPercent);
+  const used = Math.round(usedPercent);
   const resetMs = window.resetsAt ? Date.parse(window.resetsAt) : null;
   const kinds: Record<ServerProviderUsageWindow["kind"], string> = {
     session: gt`5 hours`,
@@ -152,9 +162,12 @@ function LimitWindow({ window }: { readonly window: ServerProviderUsageWindow })
             ? window.label
             : `${kinds[window.kind]} · ${window.label}`}
         </span>
-        <span>{gt`${{ used }}% used · ${{ left: 100 - used }}% left`}</span>
+        <span>
+          {usedPercent > window.usedPercent ? "~" : ""}
+          {gt`${{ used }}% used · ${{ left: 100 - used }}% left`}
+        </span>
       </p>
-      <Gauge used={window.usedPercent / 100} label={window.label} />
+      <Gauge used={usedPercent / 100} label={window.label} />
       <p className="text-muted-foreground text-xs">
         {resetMs === null ? (
           gt`Reset time not given by the provider`
@@ -168,6 +181,40 @@ function LimitWindow({ window }: { readonly window: ServerProviderUsageWindow })
     </div>
   );
 }
+
+interface WindowOfAccount {
+  readonly entry: ProviderInstanceEntry;
+  readonly entries: ReadonlyArray<ProviderInstanceEntry>;
+  readonly window: ServerProviderUsageWindow;
+}
+
+/** A limit window that fills while this account is answering. */
+function AccountWindow(props: WindowOfAccount) {
+  const live = useLiveUsage(props.entry.instanceId);
+  return live?.start[props.window.id] ? (
+    <FillingWindow {...props} live={live} />
+  ) : (
+    <LimitWindow window={props.window} />
+  );
+}
+
+function FillingWindow({ entry, entries, window, live }: WindowOfAccount & { live: LiveUsage }) {
+  const { eurPerUsd } = useBudgets();
+  const usage = useAccountUsage(entry, entries, windowBudget(window, live.startMs), eurPerUsd);
+  return (
+    <LimitWindow
+      window={window}
+      usedPercent={liveUsedPercent({
+        officialPercent: window.usedPercent,
+        startPercent: live.start[window.id]!.percent,
+        liveTokens: Object.values(live.runs).reduce((sum, tokens) => sum + tokens, 0),
+        recordedTokens: usage.weightedTokens,
+      })}
+    />
+  );
+}
+
+const WINDOW_ORDER = { session: 0, weekly: 1, monthly: 2, other: 3 };
 
 function AccountRow(props: {
   readonly environmentId: EnvironmentId;
@@ -214,7 +261,7 @@ function AccountRow(props: {
         </div>
       )}
       {windows.map((window) => (
-        <LimitWindow key={window.id} window={window} />
+        <AccountWindow key={window.id} entry={entry} entries={props.entries} window={window} />
       ))}
       {limits?.needsUsageAccess ? (
         <Link to="/usage" className="text-primary text-xs underline">
@@ -377,9 +424,17 @@ function Summary(props: {
           </span>
         ) : null}
       </span>
-      {limits?.windows.slice(0, 2).map((window) => (
-        <LimitWindow key={window.id} window={window} />
-      ))}
+      {limits?.windows
+        .toSorted((left, right) => WINDOW_ORDER[left.kind] - WINDOW_ORDER[right.kind])
+        .slice(0, 2)
+        .map((window) => (
+          <AccountWindow
+            key={window.id}
+            entry={props.entry}
+            entries={props.entries}
+            window={window}
+          />
+        ))}
       {perUse ? (
         <>
           {budget.budgetEur ? (
@@ -397,7 +452,7 @@ function Summary(props: {
   );
 }
 
-export function QuotaCard() {
+function QuotaCardModule() {
   const gt = useGT();
   const providers = useAtomValue(primaryServerProvidersAtom);
   const entries = deriveProviderInstanceEntries(providers).filter((entry) => entry.enabled);
@@ -458,3 +513,5 @@ export function QuotaCard() {
     </div>
   );
 }
+
+export const QuotaCard = studioModule(QuotaCardModule);

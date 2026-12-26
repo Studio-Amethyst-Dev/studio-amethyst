@@ -217,6 +217,7 @@ export const RPC_REQUIRED_SCOPES = {
   [WS_METHODS.studioImport]: AuthEnvironmentMaintainScope,
   [WS_METHODS.studioSummarize]: AuthOrchestrationOperateScope,
   [WS_METHODS.studioPromptHistory]: AuthOrchestrationReadScope,
+  [WS_METHODS.studioTranscript]: AuthOrchestrationReadScope,
   [WS_METHODS.studioProjectContext]: AuthOrchestrationReadScope,
   [WS_METHODS.studioSaveProjectContext]: AuthOrchestrationOperateScope,
   [WS_METHODS.studioCheckSkill]: AuthOrchestrationOperateScope,

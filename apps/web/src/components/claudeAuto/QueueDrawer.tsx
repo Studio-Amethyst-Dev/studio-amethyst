@@ -1,3 +1,4 @@
+import { studioModule } from "../claudeNotice/StudioErrorBoundary";
 import { useAccountName } from "../claudeAccounts/names";
 import { ProviderInstanceIcon } from "../chat/ProviderInstanceIcon";
 import { useAtomValue } from "@effect/atom-react";
@@ -87,6 +88,7 @@ function PromptList(props: {
                 size="icon-xs"
                 variant="ghost"
                 disabled={index === 0}
+                data-tip={gt`Move up`}
                 aria-label={gt`Move up ${{ name }}`}
                 onClick={() => move(index, -1)}
               >
@@ -97,6 +99,7 @@ function PromptList(props: {
                 size="icon-xs"
                 variant="ghost"
                 disabled={index === queue.items.length - 1}
+                data-tip={gt`Move down`}
                 aria-label={gt`Move down ${{ name }}`}
                 onClick={() => move(index, 1)}
               >
@@ -108,6 +111,7 @@ function PromptList(props: {
                 type="button"
                 size="icon-xs"
                 variant="ghost"
+                data-tip={gt`Add a prompt`}
                 aria-label={gt`Add a prompt after ${{ name }}`}
                 onClick={() => onChange((current) => addPrompt(current, index))}
               >
@@ -117,6 +121,7 @@ function PromptList(props: {
                 type="button"
                 size="icon-xs"
                 variant="ghost"
+                data-tip={gt`Delete`}
                 aria-label={gt`Delete ${{ name }}`}
                 onClick={() =>
                   onChange((current) => ({
@@ -177,7 +182,7 @@ function Report({ failures }: { readonly failures: ReadonlyArray<Failure> }) {
 }
 
 /** Above the prompt: the queue, and whatever is holding or has broken it. */
-export function QueueDrawer({ threadRef }: { readonly threadRef: ScopedThreadRef }) {
+function QueueDrawerModule({ threadRef }: { readonly threadRef: ScopedThreadRef }) {
   const gt = useGT();
   const { maxRetries } = useStudioSettings();
   const locale = useLocale();
@@ -409,7 +414,7 @@ export function QueueDrawer({ threadRef }: { readonly threadRef: ScopedThreadRef
 }
 
 /** Beside Send. */
-export function QueueButton({ threadRef }: { readonly threadRef: ScopedThreadRef }) {
+function QueueButtonModule({ threadRef }: { readonly threadRef: ScopedThreadRef }) {
   const gt = useGT();
   const threadKey = scopedThreadKey(threadRef);
   const { queueFor, update } = useAutoStore();
@@ -419,6 +424,7 @@ export function QueueButton({ threadRef }: { readonly threadRef: ScopedThreadRef
       type="button"
       size="icon-xs"
       variant="ghost"
+      data-tip={gt`Prompt queue`}
       aria-label={gt`Add to the automatic queue`}
       data-feature="queue"
       onClick={() => {
@@ -430,3 +436,6 @@ export function QueueButton({ threadRef }: { readonly threadRef: ScopedThreadRef
     </Button>
   );
 }
+
+export const QueueButton = studioModule(QueueButtonModule);
+export const QueueDrawer = studioModule(QueueDrawerModule);

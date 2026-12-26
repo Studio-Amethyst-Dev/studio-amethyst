@@ -1,3 +1,4 @@
+import { studioModule } from "../claudeNotice/StudioErrorBoundary";
 import type {
   SoftwareCheckDetails,
   SoftwareConnection,
@@ -338,8 +339,8 @@ function Logs({
                 type="button"
                 size="icon-xs"
                 variant="ghost"
+                data-tip={gt`Download`}
                 aria-label={gt`Download this log`}
-                title={gt`Download this log`}
                 onClick={() =>
                   download(
                     `t3-studio-software-log-${fileSafe(entry.software)}-${fileSafe(entry.at)}.log`,
@@ -353,8 +354,8 @@ function Logs({
                 type="button"
                 size="icon-xs"
                 variant="ghost"
+                data-tip={gt`Delete`}
                 aria-label={gt`Delete this log`}
-                title={gt`Delete this log`}
                 onClick={() => onRemove(entry)}
               >
                 <Trash2Icon />
@@ -549,7 +550,7 @@ function SoftwareWindow() {
 }
 
 /** The sidebar entry and its window. */
-export function SoftwareEntry() {
+function SoftwareEntryModule() {
   const gt = useGT();
   const [open, setOpen] = useState(false);
   return (
@@ -576,3 +577,5 @@ export function SoftwareEntry() {
     </>
   );
 }
+
+export const SoftwareEntry = studioModule(SoftwareEntryModule);

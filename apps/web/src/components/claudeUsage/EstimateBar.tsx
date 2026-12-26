@@ -1,3 +1,4 @@
+import { studioModule } from "../claudeNotice/StudioErrorBoundary";
 import { scopedThreadKey, scopeProjectRef } from "@t3tools/client-runtime/environment";
 import type { EnvironmentId } from "@t3tools/contracts/baseSchemas";
 import type { ScopedThreadRef } from "@t3tools/contracts/environment";
@@ -92,6 +93,8 @@ interface Result {
   readonly context: number;
   readonly seconds: number | null;
   readonly skipped: number;
+  /** What the token saver keeps out of this request. */
+  readonly saved: number;
   /** Tokens as a limit counts them: resent history weighs little, the expected reply counts. */
   readonly weighted: number;
 }
@@ -196,6 +199,7 @@ function Calculate(props: {
 
     let history =
       projection?.providerTurns.findLast((turn) => turn.tokenUsage)?.tokenUsage?.usedTokens ?? 0;
+    let savedTokens = 0;
     if (props.threadRef) {
       const plan = planTokenSaving({
         threadRef: props.threadRef,
@@ -206,6 +210,7 @@ function Calculate(props: {
       // With the saver about to restart the session, only its short memory is resent.
       history = plan.freshSession ? 0 : history;
       attached += textTokens(plan.prefix);
+      savedTokens = Math.max(0, Math.round(plan.savedTokens));
     }
 
     const written = textTokens(prompt);
@@ -221,6 +226,7 @@ function Calculate(props: {
       written,
       context,
       skipped,
+      saved: savedTokens,
       seconds: estimateSeconds({ ...request, inputTokens: written + context }),
       weighted: Math.round(
         written + attached + history / 10 + (expectedOutputTokens(request) ?? 0),
@@ -235,7 +241,8 @@ function Calculate(props: {
     <span className="flex flex-wrap items-center justify-end gap-2">
       {shown ? (
         <span role="status" data-estimate="">
-          {gt`~${{ total: number.format(shown.written + shown.context) }} tokens (Prompt: ${{ written: number.format(shown.written) }} · Files/Context: ${{ context: number.format(shown.context) }})`}
+          {gt`~${{ total: number.format(shown.written + shown.context) }} tokens (Prompt: ${{ written: number.format(shown.written) }} · Files/Context: ${{ context: number.format(shown.context) }})`}{" "}
+          {gt`(Saved: ~${{ saved: number.format(shown.saved) }} tokens)`}
           {" · "}
           {shown.seconds === null
             ? gt`Estimated time: unknown until this model has answered`
@@ -262,7 +269,7 @@ function Calculate(props: {
   );
 }
 
-export function EstimateBar(props: {
+function EstimateBarModule(props: {
   readonly threadRef: ScopedThreadRef | null;
   readonly draftTarget: ScopedThreadRef | DraftId | null;
   readonly model: string;
@@ -294,7 +301,7 @@ export function EstimateBar(props: {
         <TokenSaverControls scope={scope} environmentId={environmentId} />
         {saved > 0 ? (
           <span className="text-success-foreground">
-            {gt`~${{ tokens: new Intl.NumberFormat(locale).format(saved) }} tokens saved`}
+            {gt`Saved in this discussion: ~${{ tokens: new Intl.NumberFormat(locale).format(saved) }} tokens`}
           </span>
         ) : null}
         {props.draftTarget ? (
@@ -334,3 +341,5 @@ function MemoryWarning({
     </div>
   );
 }
+
+export const EstimateBar = studioModule(EstimateBarModule);

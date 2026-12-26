@@ -1,3 +1,4 @@
+import { studioModule } from "./StudioErrorBoundary";
 import { useAtomValue } from "@effect/atom-react";
 import { useGT } from "gt-react";
 import { Volume2Icon, VolumeXIcon } from "lucide-react";
@@ -72,7 +73,7 @@ function Notice({ notice }: { readonly notice: CompletionNotice }) {
 }
 
 /** The cards in the bottom-right corner when a response finishes. */
-export function CompletionNotices() {
+function CompletionNoticesModule() {
   const notices = useCompletionNotices((state) => state.notices);
   const { noticePosition } = useStudioSettings();
   if (notices.length === 0) return null;
@@ -85,7 +86,7 @@ export function CompletionNotices() {
   );
 }
 
-export function SoundToggle() {
+function SoundToggleModule() {
   const gt = useGT();
   const on = useSoundOn();
   return (
@@ -95,6 +96,7 @@ export function SoundToggle() {
       variant="ghost"
       aria-pressed={on}
       data-feature="sound"
+      data-tip={on ? gt`Mute sound` : gt`Turn sound on`}
       aria-label={on ? gt`Sound on` : gt`Sound muted`}
       onClick={() => {
         // The click is the gesture browsers ask for before playing audio.
@@ -106,3 +108,6 @@ export function SoundToggle() {
     </Button>
   );
 }
+
+export const CompletionNotices = studioModule(CompletionNoticesModule, { floating: true });
+export const SoundToggle = studioModule(SoundToggleModule);

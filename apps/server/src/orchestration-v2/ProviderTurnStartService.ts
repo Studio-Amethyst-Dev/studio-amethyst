@@ -2230,6 +2230,7 @@ export const layer: Layer.Layer<
           : yield* skillLibrary.value
               .contextFor({
                 projectId: projection.thread.projectId,
+                threadId: input.threadId,
                 messageText: providerMessage.text,
                 conversationId: providerThread.id,
                 nativeSessionId: providerThread.nativeThreadRef?.nativeId ?? null,

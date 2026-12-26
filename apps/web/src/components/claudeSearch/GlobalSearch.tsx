@@ -1,3 +1,4 @@
+import { studioModule } from "../claudeNotice/StudioErrorBoundary";
 import { useAtomValue } from "@effect/atom-react";
 import { scopedThreadKey, scopeThreadRef } from "@t3tools/client-runtime/environment";
 import type { MessageSearchMatch } from "@t3tools/contracts/messageSearch";
@@ -62,7 +63,7 @@ function Highlighted({ text, query }: { readonly text: string; readonly query: s
   );
 }
 
-export function GlobalSearch(props: {
+function GlobalSearchModule(props: {
   /** The thread on screen, which a search opens scoped to. */
   readonly thread: { readonly id: string; readonly title: string } | null;
 }) {
@@ -301,6 +302,7 @@ export function GlobalSearch(props: {
         type="button"
         size="icon-sm"
         variant="ghost"
+        data-tip={gt`Search`}
         aria-label={gt`Search messages`}
         data-feature="search"
         onClick={() => show(true)}
@@ -319,6 +321,7 @@ export function GlobalSearch(props: {
             key={`${filter.op}:${filter.value}`}
             type="button"
             className="max-w-32 truncate rounded bg-primary/25 px-1 text-xs"
+            data-tip={gt`Remove filter`}
             aria-label={gt`Remove the filter ${{ name: filter.label }}`}
             onClick={() => setFilters(filters.filter((other) => other !== filter))}
           >
@@ -369,7 +372,14 @@ export function GlobalSearch(props: {
             {gt`Results: ${{ count: results.data?.matches.length ?? 0 }}`}
           </Button>
         ) : null}
-        <Button type="button" size="icon-xs" variant="ghost" aria-label={gt`Close`} onClick={close}>
+        <Button
+          type="button"
+          size="icon-xs"
+          variant="ghost"
+          data-tip={gt`Close`}
+          aria-label={gt`Close`}
+          onClick={close}
+        >
           <XIcon />
         </Button>
       </div>
@@ -484,3 +494,5 @@ export function GlobalSearch(props: {
     </div>
   );
 }
+
+export const GlobalSearch = studioModule(GlobalSearchModule);

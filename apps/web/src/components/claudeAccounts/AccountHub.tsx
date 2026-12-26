@@ -1,3 +1,4 @@
+import { studioModule } from "../claudeNotice/StudioErrorBoundary";
 import { useAtomValue } from "@effect/atom-react";
 import { newChatGptAccount, newChatGptAccountId } from "@t3tools/client-runtime/new-provider";
 import {
@@ -452,7 +453,7 @@ function Hub({ environmentId }: { readonly environmentId: EnvironmentId }) {
 }
 
 /** The one-click connection window, which offers itself while no account is connected. */
-export function AccountHub() {
+function AccountHubModule() {
   const gt = useGT();
   const primary = usePrimaryEnvironmentId();
   // The account belongs to the machine of the thread on screen.
@@ -521,3 +522,5 @@ export function AccountHub() {
     </Dialog>
   );
 }
+
+export const AccountHub = studioModule(AccountHubModule, { floating: true });

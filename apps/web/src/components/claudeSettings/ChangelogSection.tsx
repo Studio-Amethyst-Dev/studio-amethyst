@@ -204,6 +204,40 @@ function useVersion02(): ReadonlyArray<Feature> {
       what: gt`Text and reference files that the agent receives in every discussion of the project.`,
       how: gt`On the project page, write the instructions and add files under “Added documents”. Saving is automatic.`,
     },
+  ];
+}
+
+function useVersion03(): ReadonlyArray<Feature> {
+  const gt = useGT();
+  return [
+    {
+      id: "modules",
+      target: thread("estimate"),
+      title: gt`Isolated Studio modules`,
+      what: gt`A Studio panel that fails shows a small notice in its place. The discussion and the window keep working.`,
+      how: gt`Click “Reset this module” in the notice to load the panel again.`,
+    },
+    {
+      id: "counters",
+      target: thread("estimate"),
+      title: gt`Used and saved tokens`,
+      what: gt`Each reply shows what it used and what the token saver spared, and the quota gauges fill while the agent writes.`,
+      how: gt`Look beside the time of a reply, and at the quota card while an answer is being written. Live gauge figures are approximate.`,
+    },
+    {
+      id: "discussion-actions",
+      target: { where: "project", selector: '[data-feature="discussion-actions"]' },
+      title: gt`Discussion instructions and export`,
+      what: gt`Gives one discussion its own instructions, saves a whole discussion as a text file, or deletes it.`,
+      how: gt`On the project page, use the three buttons beside a discussion.`,
+    },
+    {
+      id: "tips",
+      target: sidebar("sound"),
+      title: gt`Names on icons`,
+      what: gt`The Studio's icon buttons say what they do in a few words.`,
+      how: gt`Point at an icon.`,
+    },
     {
       id: "impact",
       target: thread("estimate"),
@@ -259,6 +293,7 @@ export function ChangelogSection(props: {
       `${feature.title} ${feature.what} ${feature.how}`.toLowerCase().includes(wanted),
     );
   const versions = [
+    { title: gt`Version 0.3`, features: matching(useVersion03()) },
     { title: gt`Version 0.2`, features: matching(useVersion02()) },
     { title: gt`Version 0.1: Studio Violet edition`, features: matching(useVersion01()) },
   ];

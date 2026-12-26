@@ -1,3 +1,4 @@
+import { studioModule } from "../claudeNotice/StudioErrorBoundary";
 import { useAtomValue } from "@effect/atom-react";
 import type { EnvironmentId } from "@t3tools/contracts/baseSchemas";
 import { useGT } from "gt-react";
@@ -74,7 +75,7 @@ function NumberSetting(props: {
   );
 }
 
-export function TokenSaverControls({
+function TokenSaverControlsModule({
   scope,
   environmentId,
 }: {
@@ -173,7 +174,13 @@ export function TokenSaverControls({
       <Menu open={menuOpen} onOpenChange={setMenuOpen}>
         <MenuTrigger
           render={
-            <Button type="button" size="icon-xs" variant="ghost" aria-label={gt`Saving methods`} />
+            <Button
+              type="button"
+              size="icon-xs"
+              variant="ghost"
+              data-tip={gt`Saving methods`}
+              aria-label={gt`Saving methods`}
+            />
           }
         >
           <ChevronDownIcon />
@@ -282,3 +289,5 @@ export function TokenSaverControls({
     </span>
   );
 }
+
+export const TokenSaverControls = studioModule(TokenSaverControlsModule);

@@ -1,3 +1,4 @@
+import { studioModule } from "../claudeNotice/StudioErrorBoundary";
 import { PROVIDER_DISPLAY_NAMES } from "@t3tools/contracts/model";
 import type { ProviderDriverKind } from "@t3tools/contracts/providerInstance";
 import { useGT } from "gt-react";
@@ -31,7 +32,7 @@ export function connectorName(driver: string, account: string): string {
  * One tooltip for every connector logo: the logos only carry data attributes, so long lists
  * pay nothing for it.
  */
-export function ConnectorTooltipHost() {
+function ConnectorTooltipHostModule() {
   const gt = useGT();
   const [anchor, setAnchor] = useState<HTMLElement | null>(null);
   // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- follows the pointer with document listeners
@@ -65,3 +66,5 @@ export function ConnectorTooltipHost() {
     </Tooltip>
   );
 }
+
+export const ConnectorTooltipHost = studioModule(ConnectorTooltipHostModule, { floating: true });

@@ -1,3 +1,4 @@
+import { IconTips } from "../components/claudeNotice/IconTips";
 import { AccountHub } from "../components/claudeAccounts/AccountHub";
 import { ConnectorTooltipHost } from "../components/claudeAccounts/ConnectorTooltip";
 import { CloudSyncDialog } from "../components/claudeMemory/MemoryStatus";
@@ -242,6 +243,7 @@ function RootRouteBranch() {
       <AutoRunner />
       {/* The Welcome page has its own way to connect accounts. */}
       {isWelcome ? null : <AccountHub />}
+      <IconTips />
       <StudioStartup />
       <ConnectorTooltipHost />
       <CloudSyncDialog />

@@ -1,3 +1,4 @@
+import { studioModule } from "../claudeNotice/StudioErrorBoundary";
 import { PROVIDER_DISPLAY_NAMES } from "@t3tools/contracts/model";
 import type { EnvironmentId } from "@t3tools/contracts/baseSchemas";
 import type { ProviderDriverKind, ProviderInstanceId } from "@t3tools/contracts/providerInstance";
@@ -127,7 +128,7 @@ function Entries(
 }
 
 /** Picks the AI provider: one row per kind of agent, landing on its first usable account. */
-export function ConnectorButton(
+function ConnectorButtonModule(
   props: ProviderSwitchProps & { readonly size: ComposerControlSize },
 ) {
   const gt = useGT();
@@ -172,7 +173,7 @@ export function ConnectorButton(
 }
 
 /** Beside the thread title: the account in use, and the others of the same kind one click away. */
-export function AccountBadge(props: ProviderSwitchProps) {
+function AccountBadgeModule(props: ProviderSwitchProps) {
   const gt = useGT();
   const slot = use(AccountSlotContext);
   const accountName = useAccountName();
@@ -241,3 +242,6 @@ export function AccountBadge(props: ProviderSwitchProps) {
     slot,
   );
 }
+
+export const AccountBadge = studioModule(AccountBadgeModule);
+export const ConnectorButton = studioModule(ConnectorButtonModule);

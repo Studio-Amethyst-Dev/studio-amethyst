@@ -1,3 +1,16 @@
+/** Saves a text as a file on this computer. */
+export function downloadText(name: string, text: string) {
+  const url = URL.createObjectURL(new Blob([text], { type: "text/plain" }));
+  const link = document.createElement("a");
+  link.href = url;
+  link.download = name;
+  link.click();
+  URL.revokeObjectURL(url);
+}
+
+export const textFileName = (title: string) =>
+  `${title.replace(/[<>:"/\\|?*\u0000-\u001f]+/g, "_").slice(0, 80) || "t3"}.txt`;
+
 export const fileNameOf = (path: string) => path.split(/[\\/]/).pop() ?? path;
 
 export const isAbsolutePath = (path: string) => /^([a-z]:[\\/]|\\\\|\/)/i.test(path);

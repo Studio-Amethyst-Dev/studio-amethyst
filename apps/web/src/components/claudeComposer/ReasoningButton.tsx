@@ -1,3 +1,4 @@
+import { studioModule } from "../claudeNotice/StudioErrorBoundary";
 import { useGT } from "gt-react";
 import { MessageCircleQuestionIcon, XIcon } from "lucide-react";
 
@@ -7,7 +8,7 @@ import { type TraitsSelectionInput, useTraitsSelection } from "../chat/TraitsPic
 import { Menu, MenuPopup, MenuRadioGroup, MenuRadioItem, MenuTrigger } from "../ui/menu";
 import { selectableProviderOptionChoices } from "@t3tools/shared/model";
 
-export function ReasoningButton(props: {
+function ReasoningButtonModule(props: {
   readonly traits: TraitsSelectionInput | null;
   readonly size: ComposerControlSize;
 }) {
@@ -45,6 +46,7 @@ function ReasoningMenu(props: {
           <ComposerControl
             size={props.size}
             disabled={traits.ultrathinkInBodyText}
+            data-tip={gt`Reasoning`}
             aria-label={gt`Reasoning effort`}
           />
         }
@@ -70,3 +72,5 @@ function ReasoningMenu(props: {
     </Menu>
   );
 }
+
+export const ReasoningButton = studioModule(ReasoningButtonModule);

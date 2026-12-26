@@ -1,3 +1,4 @@
+import { studioModule } from "../claudeNotice/StudioErrorBoundary";
 import { useGT } from "gt-react";
 import { SettingsIcon } from "lucide-react";
 import { useState } from "react";
@@ -26,7 +27,7 @@ function StudioSettingsWindow({ close }: { readonly close: () => void }) {
   const gt = useGT();
   const [section, setSection] = useState<SectionId>("changelog");
   const sections: ReadonlyArray<{ readonly id: SectionId; readonly label: string }> = [
-    { id: "changelog", label: gt`What's new & guide · v0.2` },
+    { id: "changelog", label: gt`What's new & guide · v0.3` },
     { id: "startup", label: gt`Startup & behaviour` },
     { id: "appearance", label: gt`Appearance & Studio theme` },
     { id: "data", label: gt`Data & migration` },
@@ -73,7 +74,7 @@ function StudioSettingsWindow({ close }: { readonly close: () => void }) {
   );
 }
 
-export function StudioSettingsButton() {
+function StudioSettingsButtonModule() {
   const gt = useGT();
   const [open, setOpen] = useState(false);
   return (
@@ -82,6 +83,7 @@ export function StudioSettingsButton() {
         type="button"
         size="icon-xs"
         variant="secondary"
+        data-tip={gt`Settings`}
         aria-label={gt`Studio settings`}
         onClick={() => setOpen(true)}
       >
@@ -100,3 +102,5 @@ export function StudioSettingsButton() {
     </>
   );
 }
+
+export const StudioSettingsButton = studioModule(StudioSettingsButtonModule);

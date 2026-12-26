@@ -39,7 +39,11 @@ const encodeProjectContext = Schema.encodeSync(ProjectContextJson);
 const NO_PROJECT_CONTEXT: StudioProjectContext = { instructions: "", documents: [] };
 
 /** The block a conversation is given about its project, or "" when the project has nothing set. */
-export function projectContextBlock({ instructions, documents }: StudioProjectContext) {
+export function projectContextBlock(
+  { instructions, documents, threadInstructions }: StudioProjectContext,
+  threadId?: string,
+) {
+  const own = (threadId === undefined ? "" : (threadInstructions?.[threadId] ?? "")).trim();
   const parts = [
     ...(instructions.trim() === "" ? [] : [instructions.trim()]),
     ...(documents.length === 0
@@ -49,6 +53,11 @@ export function projectContextBlock({ instructions, documents }: StudioProjectCo
             "Reference documents of this project, relative to its folder unless the path is absolute. Read the relevant ones before answering:",
             ...documents.map((file) => `- ${file}`),
           ].join("\n"),
+        ]),
+    ...(own === ""
+      ? []
+      : [
+          `Instructions for this discussion only. Where they differ from the project's, follow these.\n${own}`,
         ]),
   ];
   return parts.length === 0
@@ -118,8 +127,16 @@ export function withSkillBlock(existing: string, block: string | null): string {
   return next === "" ? "" : `${next}\n`;
 }
 
+/** What a save replaces; what is left out stays as it was. */
+export type ProjectContextChanges = {
+  readonly [Key in "instructions" | "documents" | "addedAt"]?:
+    | StudioProjectContext[Key]
+    | undefined;
+} & { readonly thread?: StudioProjectContextSaveInput["thread"] };
+
 export interface SkillContextInput {
   readonly projectId: ProjectId;
+  readonly threadId?: string;
   readonly messageText: string;
   /** The provider conversation the prompt goes to. */
   readonly conversationId: string;
@@ -151,7 +168,7 @@ export class SkillLibrary extends Context.Service<
     ) => Effect.Effect<StudioProjectContext, LibrarySkillError>;
     readonly saveProjectContext: (
       projectId: ProjectId,
-      context: StudioProjectContext,
+      changes: ProjectContextChanges,
       files?: StudioProjectContextSaveInput["files"],
     ) => Effect.Effect<StudioProjectContext, LibrarySkillError>;
     /** Where a skill stands in the agents' folders, after writing it again when asked. */
@@ -338,7 +355,7 @@ export const make = Effect.fn("SkillLibrary.make")(function* (homeDirectory: str
     const enabled = applicable.filter((skill) => skill.enabled);
     // Asking for a skill by name applies it even while it is switched off.
     const asked = mentionedSkills(input.messageText, applicable);
-    const project = projectContextBlock(yield* readProjectContext(input.projectId));
+    const project = projectContextBlock(yield* readProjectContext(input.projectId), input.threadId);
     const signature = [input.compactions, project, ...enabled.map(renderSkillDocument)].join(" ");
     const sent = delivered.get(input.conversationId);
     const known =
@@ -447,12 +464,19 @@ export const make = Effect.fn("SkillLibrary.make")(function* (homeDirectory: str
   );
   const writeProjectContext = Effect.fn("SkillLibrary.writeProjectContext")(function* (
     projectId: ProjectId,
-    context: StudioProjectContext,
+    changes: ProjectContextChanges,
     files: StudioProjectContextSaveInput["files"],
   ) {
     const folder = path.join(baseDir, "project-documents", encodeURIComponent(projectId));
-    const documents = [...context.documents];
-    const addedAt = { ...context.addedAt };
+    const previous = yield* readProjectContext(projectId);
+    const documents = [...(changes.documents ?? previous.documents)];
+    const addedAt = { ...previous.addedAt, ...changes.addedAt };
+    const threadInstructions = { ...previous.threadInstructions };
+    if (changes.thread) {
+      const { threadId, instructions } = changes.thread;
+      if (instructions.trim() === "") delete threadInstructions[threadId];
+      else threadInstructions[threadId] = instructions;
+    }
     const now = DateTime.formatIso(yield* DateTime.now);
     for (const file of files ?? []) {
       // Only the last part of the name, so a file never lands outside its folder.
@@ -464,15 +488,15 @@ export const make = Effect.fn("SkillLibrary.make")(function* (homeDirectory: str
       if (!documents.includes(target)) documents.push(target);
       addedAt[target] = now;
     }
-    const before = (yield* readProjectContext(projectId)).documents;
-    for (const removed of before) {
+    for (const removed of previous.documents) {
       // The copy goes with its entry; a file of the project is never deleted.
       if (!documents.includes(removed) && path.dirname(removed) === folder) {
         yield* fs.remove(removed, { force: true });
       }
     }
     const saved: StudioProjectContext = {
-      instructions: context.instructions,
+      instructions: changes.instructions ?? previous.instructions,
+      threadInstructions,
       documents: documents.slice(0, 50),
       addedAt: Object.fromEntries(
         Object.entries(addedAt).filter(([file]) => documents.includes(file)),
@@ -485,9 +509,9 @@ export const make = Effect.fn("SkillLibrary.make")(function* (homeDirectory: str
   const saveProjectContext = Effect.fn("SkillLibrary.saveProjectContext")(
     (
       projectId: ProjectId,
-      context: StudioProjectContext,
+      changes: ProjectContextChanges,
       files?: StudioProjectContextSaveInput["files"],
-    ) => writeProjectContext(projectId, context, files),
+    ) => writeProjectContext(projectId, changes, files),
     locked("save the project instructions"),
   );
   const checkSkillLocked = Effect.fn("SkillLibrary.checkSkillLocked")(

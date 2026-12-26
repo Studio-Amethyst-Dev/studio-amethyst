@@ -1,5 +1,5 @@
-import { StudioError, StudioPrompt } from "@t3tools/contracts/studio";
-import type { StudioPromptHistoryInput } from "@t3tools/contracts/studio";
+import { StudioError, StudioPrompt, StudioTranscript } from "@t3tools/contracts/studio";
+import type { StudioPromptHistoryInput, StudioTranscriptInput } from "@t3tools/contracts/studio";
 import * as Effect from "effect/Effect";
 import * as Schema from "effect/Schema";
 import * as SqlClient from "effect/sql/SqlClient";
@@ -7,6 +7,7 @@ import * as SqlClient from "effect/sql/SqlClient";
 /** The newest prompts kept in one answer; older ones keep their number but are left out. */
 const PROMPT_LIMIT = 1_000;
 
+const decodeTranscript = Schema.decodeUnknownEffect(StudioTranscript);
 const decodePrompts = Schema.decodeUnknownEffect(Schema.Array(StudioPrompt));
 
 /** What the user typed, in a thread or across a project. Agent and scheduled messages are not theirs. */
@@ -41,4 +42,29 @@ export const promptHistory = Effect.fn("studio.promptHistory")(
     return { prompts: yield* decodePrompts(rows) };
   },
   Effect.mapError((cause) => new StudioError({ detail: "Could not read the prompts.", cause })),
+);
+
+/** A whole discussion, including what a client's window of it leaves out. */
+export const transcript = Effect.fn("studio.transcript")(
+  function* (input: StudioTranscriptInput) {
+    const sql = yield* SqlClient.SqlClient;
+    const threads = yield* sql<{ readonly title: string }>`
+      SELECT title FROM orchestration_v2_projection_threads
+      WHERE thread_id = ${input.threadId} AND deleted_at IS NULL
+    `;
+    if (threads.length === 0) {
+      return yield* new StudioError({ detail: "This discussion no longer exists." });
+    }
+    const messages = yield* sql`
+      SELECT
+        role AS "role",
+        COALESCE(json_extract(payload_json, '$.text'), '') AS "text",
+        created_at AS "at"
+      FROM orchestration_v2_projection_messages
+      WHERE thread_id = ${input.threadId}
+      ORDER BY created_at, message_id
+    `;
+    return yield* decodeTranscript({ title: threads[0]!.title, messages });
+  },
+  Effect.mapError((cause) => new StudioError({ detail: "Could not read the discussion.", cause })),
 );

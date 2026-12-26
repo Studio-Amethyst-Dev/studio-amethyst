@@ -1,3 +1,4 @@
+import { studioModule } from "../claudeNotice/StudioErrorBoundary";
 import { squashAtomCommandFailure } from "@t3tools/client-runtime/state/runtime";
 import type { EnvironmentId, MessageId, RunId, ThreadId } from "@t3tools/contracts/baseSchemas";
 import type { ScopedThreadRef } from "@t3tools/contracts/environment";
@@ -182,7 +183,7 @@ ${full.text}
   };
 }
 
-export function RunControlButton(props: {
+function RunControlButtonModule(props: {
   readonly runId: RunId | null;
   readonly sourceThreadId: ThreadId | undefined;
   readonly messageId: MessageId;
@@ -229,3 +230,5 @@ export function RunControlButton(props: {
     </SharedTooltipTrigger>
   );
 }
+
+export const RunControlButton = studioModule(RunControlButtonModule);

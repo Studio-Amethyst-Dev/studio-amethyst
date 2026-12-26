@@ -170,6 +170,7 @@ export function ProjectDocuments(props: {
                 size="icon-xs"
                 variant="ghost"
                 disabled={props.busy}
+                data-tip={gt`Delete`}
                 aria-label={gt`Remove ${{ file: name }}`}
                 onClick={() => props.onRemove(path)}
               >

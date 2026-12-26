@@ -1,3 +1,4 @@
+import { studioModule } from "../claudeNotice/StudioErrorBoundary";
 import {
   DndContext,
   type CollisionDetection,
@@ -177,7 +178,7 @@ function useLayout(): SidebarLayoutState {
   return useSyncExternalStore(subscribeSidebarLayout, readSidebarLayout, readSidebarLayout);
 }
 
-export function ClaudeSidebar() {
+function ClaudeSidebarModule() {
   const language = useUiLanguage();
   const gt = useGT();
   const [view, setView] = useState<"threads" | "skills">("threads");
@@ -783,6 +784,7 @@ function SortableSection(props: {
         ref={setActivatorNodeRef}
         data-claude-section-header=""
         data-dragging={dragging ? "true" : undefined}
+        data-tip={props.labels.dragHint}
         aria-label={props.labels.dragHint}
         {...attributes}
         {...listeners}
@@ -869,6 +871,7 @@ function SortableEntryRow(props: {
         type="button"
         ref={setActivatorNodeRef}
         data-claude-icon-button=""
+        data-tip={props.labels.dragHint}
         aria-label={props.labels.dragHint}
         {...attributes}
         {...listeners}
@@ -904,6 +907,7 @@ function SortableEntryRow(props: {
         <button
           type="button"
           data-claude-icon-button=""
+          data-tip={props.labels.rename}
           aria-label={props.labels.rename}
           onClick={(event) => {
             event.stopPropagation();
@@ -916,6 +920,7 @@ function SortableEntryRow(props: {
           type="button"
           data-claude-icon-button=""
           data-pinned={props.pinned ? "true" : undefined}
+          data-tip={props.pinned ? props.labels.unpin : props.labels.pin}
           aria-label={props.pinned ? props.labels.unpin : props.labels.pin}
           onClick={(event) => {
             event.stopPropagation();
@@ -928,3 +933,5 @@ function SortableEntryRow(props: {
     </div>
   );
 }
+
+export const ClaudeSidebar = studioModule(ClaudeSidebarModule);

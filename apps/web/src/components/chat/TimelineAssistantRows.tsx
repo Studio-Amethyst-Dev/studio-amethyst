@@ -1,3 +1,4 @@
+import { MessageTokens } from "../claudeUsage/MessageTokens";
 import { htmlRenderCitation } from "@t3tools/client-runtime/html-render-citation";
 import { ReadAloudButton, toastReadAloudError } from "./ReadAloudButton";
 import {
@@ -321,6 +322,9 @@ function AssistantMessageMeta({
           {formatDayAwareTimestamp(message.updatedAt, ctx.timestampFormat, undefined, undefined, m)}
         </SharedTooltipTrigger>
       )}
+      {!copyStreaming && ctx.threadRef && projectedItem?.item.runId ? (
+        <MessageTokens threadRef={ctx.threadRef} runId={projectedItem.item.runId} />
+      ) : null}
     </div>
   );
 }

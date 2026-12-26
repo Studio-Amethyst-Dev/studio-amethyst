@@ -1630,6 +1630,10 @@ export function createServerEnvironmentAtoms<R, E>(
       tag: WS_METHODS.studioPromptHistory,
       idleTtlMs: 30_000,
     }),
+    studioTranscript: createEnvironmentRpcCommand(runtime, {
+      label: "environment-data:server:studio-transcript",
+      tag: WS_METHODS.studioTranscript,
+    }),
     studioProjectContext: createEnvironmentRpcQueryAtomFamily(runtime, {
       label: "environment-data:server:studio-project-context",
       tag: WS_METHODS.studioProjectContext,

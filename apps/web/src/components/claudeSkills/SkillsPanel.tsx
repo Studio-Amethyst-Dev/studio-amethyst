@@ -1,3 +1,4 @@
+import { studioModule } from "../claudeNotice/StudioErrorBoundary";
 import type { ProjectId } from "@t3tools/contracts/baseSchemas";
 import type { LibrarySkill } from "@t3tools/contracts/skills";
 import { useLocation } from "@tanstack/react-router";
@@ -56,7 +57,7 @@ function useActiveProjectId() {
   );
 }
 
-export function SkillsPanel() {
+function SkillsPanelModule() {
   const gt = useGT();
   const environmentId = usePrimaryEnvironmentId();
   const projects = useProjects();
@@ -200,6 +201,7 @@ export function SkillsPanel() {
                 size="icon-xs"
                 variant="ghost"
                 className="ms-auto"
+                data-tip={gt`Edit`}
                 aria-label={gt`Edit ${{ name: skill.name }}`}
                 onClick={() =>
                   setEditing({
@@ -218,6 +220,7 @@ export function SkillsPanel() {
                 type="button"
                 size="icon-xs"
                 variant="ghost"
+                data-tip={gt`Delete`}
                 aria-label={gt`Delete ${{ name: skill.name }}`}
                 onClick={() => void remove(skill)}
               >
@@ -299,3 +302,5 @@ export function SkillsPanel() {
     </div>
   );
 }
+
+export const SkillsPanel = studioModule(SkillsPanelModule);

@@ -1,10 +1,11 @@
+import { studioModule } from "../claudeNotice/StudioErrorBoundary";
 import type { ProviderDriverKind, ProviderInstanceId } from "@t3tools/contracts/providerInstance";
 import { useGT } from "gt-react";
 
 import type { ProviderInstanceEntry } from "../../providerInstances";
 import { Button } from "../ui/button";
 
-export function RecentModelsStrip(props: {
+function RecentModelsStripModule(props: {
   readonly recents: ReadonlyArray<{ readonly instanceId: string; readonly model: string }>;
   readonly instanceEntries: ReadonlyArray<ProviderInstanceEntry>;
   readonly modelOptionsByInstance:
@@ -42,3 +43,5 @@ export function RecentModelsStrip(props: {
     </div>
   );
 }
+
+export const RecentModelsStrip = studioModule(RecentModelsStripModule);

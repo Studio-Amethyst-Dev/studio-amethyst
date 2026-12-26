@@ -1,3 +1,4 @@
+import { studioModule } from "../claudeNotice/StudioErrorBoundary";
 import { useAtomValue } from "@effect/atom-react";
 import { scopedThreadKey, scopeThreadRef } from "@t3tools/client-runtime/environment";
 import type { EnvironmentThreadShell } from "@t3tools/client-runtime/state/shell";
@@ -225,7 +226,7 @@ function useSoleRunner() {
   return sole;
 }
 
-export function AutoRunner() {
+function AutoRunnerModule() {
   const sole = useSoleRunner();
   const shells = useQuietThreadShells();
   const { store } = useAutoStore();
@@ -261,3 +262,5 @@ export function AutoRunner() {
     </>
   );
 }
+
+export const AutoRunner = studioModule(AutoRunnerModule, { floating: true });

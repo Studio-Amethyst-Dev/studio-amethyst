@@ -1,3 +1,4 @@
+import { studioModule } from "../claudeNotice/StudioErrorBoundary";
 import { squashAtomCommandFailure } from "@t3tools/client-runtime/state/runtime";
 import { turnItemDetailRevision } from "@t3tools/client-runtime/work-log/item-detail";
 import type { EnvironmentId, ThreadId } from "@t3tools/contracts/baseSchemas";
@@ -16,6 +17,7 @@ import { serverEnvironment } from "../../state/server";
 import { useAtomCommand } from "../../state/use-atom-command";
 import { Button } from "../ui/button";
 import { Dialog, DialogHeader, DialogPanel, DialogPopup, DialogTitle } from "../ui/dialog";
+import { downloadText } from "../claudeProject/documents";
 import { asText, skillOfCall } from "./failures";
 
 const Dismissed = Schema.Array(Schema.String);
@@ -24,7 +26,7 @@ const NONE: typeof Dismissed.Type = [];
 type SkillCall = Extract<OrchestrationV2TurnItem, { readonly type: "dynamic_tool" }>;
 
 /** The skills that failed in this discussion, each with its diagnostic. */
-export function SkillFailures(props: {
+function SkillFailuresModule(props: {
   readonly environmentId: EnvironmentId;
   readonly threadId: ThreadId;
 }) {
@@ -92,15 +94,6 @@ export function SkillFailures(props: {
       </Dialog>
     </div>
   );
-}
-
-function download(name: string, text: string) {
-  const url = URL.createObjectURL(new Blob([text], { type: "text/plain" }));
-  const link = document.createElement("a");
-  link.href = url;
-  link.download = name;
-  link.click();
-  URL.revokeObjectURL(url);
 }
 
 function Diagnostic(props: {
@@ -205,7 +198,7 @@ function Diagnostic(props: {
           size="sm"
           variant="outline"
           onClick={() =>
-            download(`skill-${skill.replace(/[^\w-]/g, "_")}-${at.slice(0, 10)}.log`, report)
+            downloadText(`skill-${skill.replace(/[^\w-]/g, "_")}-${at.slice(0, 10)}.log`, report)
           }
         >
           {gt`Download the log`}
@@ -217,3 +210,5 @@ function Diagnostic(props: {
     </div>
   );
 }
+
+export const SkillFailures = studioModule(SkillFailuresModule);

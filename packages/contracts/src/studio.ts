@@ -110,13 +110,37 @@ export const StudioProjectContext = Schema.Struct({
   documents: Schema.Array(Schema.String).check(Schema.isMaxLength(50)),
   /** When each document was added, as an ISO date by its path. */
   addedAt: Schema.optional(Schema.Record(Schema.String, Schema.String)),
+  /** Instructions of one discussion only, by its thread id. */
+  threadInstructions: Schema.optional(Schema.Record(Schema.String, Schema.String)),
 });
 export type StudioProjectContext = typeof StudioProjectContext.Type;
+
+export const StudioTranscriptInput = Schema.Struct({ threadId: TrimmedNonEmptyString });
+export type StudioTranscriptInput = typeof StudioTranscriptInput.Type;
+
+/** Every message of a discussion, oldest first, for the text export. */
+export const StudioTranscript = Schema.Struct({
+  title: Schema.String,
+  messages: Schema.Array(
+    Schema.Struct({ role: Schema.String, text: Schema.String, at: Schema.String }),
+  ),
+});
+export type StudioTranscript = typeof StudioTranscript.Type;
 
 export const StudioProjectContextInput = Schema.Struct({ projectId: ProjectId });
 export const StudioProjectContextSaveInput = Schema.Struct({
   projectId: ProjectId,
-  ...StudioProjectContext.fields,
+  /** What is left out stays as it was. */
+  instructions: Schema.optional(StudioProjectContext.fields.instructions),
+  documents: Schema.optional(StudioProjectContext.fields.documents),
+  addedAt: StudioProjectContext.fields.addedAt,
+  /** One discussion's own instructions; an empty text removes them. */
+  thread: Schema.optional(
+    Schema.Struct({
+      threadId: TrimmedNonEmptyString,
+      instructions: Schema.String.check(Schema.isMaxLength(20_000)),
+    }),
+  ),
   /** Files copied to the environment and attached, for those that are not in the project. */
   files: Schema.optional(
     Schema.Array(

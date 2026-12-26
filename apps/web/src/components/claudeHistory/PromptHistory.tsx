@@ -1,3 +1,4 @@
+import { studioModule } from "../claudeNotice/StudioErrorBoundary";
 import { scopedThreadKey, scopeThreadRef } from "@t3tools/client-runtime/environment";
 import type { EnvironmentId, ProjectId, ThreadId } from "@t3tools/contracts/baseSchemas";
 import type { StudioPrompt } from "@t3tools/contracts/studio";
@@ -35,6 +36,7 @@ function Copy({ text }: { readonly text: string }) {
         type="button"
         size="icon-xs"
         variant="ghost"
+        data-tip={isCopied ? gt`Copied` : gt`Copy`}
         aria-label={isCopied ? gt`Copied` : gt`Copy the prompt`}
         onClick={() => copyToClipboard(text, undefined)}
       >
@@ -159,7 +161,7 @@ function List(props: HistoryProps) {
 }
 
 /** Every request the user sent, under the thread details. Read only while it is unfolded. */
-export function PromptHistory(props: HistoryProps) {
+function PromptHistoryModule(props: HistoryProps) {
   const gt = useGT();
   const [open, setOpen] = useLocalStorage("t3code:prompt-history-open", false, Schema.Boolean);
   return (
@@ -181,3 +183,5 @@ export function PromptHistory(props: HistoryProps) {
     </section>
   );
 }
+
+export const PromptHistory = studioModule(PromptHistoryModule);

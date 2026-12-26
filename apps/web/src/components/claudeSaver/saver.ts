@@ -33,6 +33,8 @@ const Store = Schema.Struct({
   threads: Schema.Record(Schema.String, Settings),
   /** Tokens measured or estimated as removed from each thread's context. */
   saved: Schema.Record(Schema.String, Schema.Number),
+  /** The same, by the id of the message whose sending saved them. */
+  savedByMessage: Schema.optional(Schema.Record(Schema.String, Schema.Number)),
 });
 export type SaverStore = typeof Store.Type;
 
@@ -96,7 +98,7 @@ export function readSaverStore(): SaverStore {
   }
 }
 
-export function addSavedTokens(threadKey: string, tokens: number): void {
+export function addSavedTokens(threadKey: string, tokens: number, messageId?: string): void {
   if (tokens <= 0) return;
   const store = readSaverStore();
   try {
@@ -105,6 +107,15 @@ export function addSavedTokens(threadKey: string, tokens: number): void {
       {
         ...store,
         saved: { ...store.saved, [threadKey]: (store.saved[threadKey] ?? 0) + Math.round(tokens) },
+        ...(messageId === undefined
+          ? {}
+          : {
+              savedByMessage: {
+                // The oldest entries go first, so the store cannot grow without end.
+                ...Object.fromEntries(Object.entries(store.savedByMessage ?? {}).slice(-500)),
+                [messageId]: Math.round(tokens),
+              },
+            }),
       },
       Store,
     );

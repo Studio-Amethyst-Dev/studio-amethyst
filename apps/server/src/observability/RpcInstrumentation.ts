@@ -310,6 +310,7 @@ const RPC_AGGREGATES = {
   [WS_METHODS.studioImport]: "studio",
   [WS_METHODS.studioSummarize]: "studio",
   [WS_METHODS.studioPromptHistory]: "studio",
+  [WS_METHODS.studioTranscript]: "studio",
   [WS_METHODS.studioProjectContext]: "studio",
   [WS_METHODS.studioSaveProjectContext]: "studio",
   [WS_METHODS.studioCheckSkill]: "studio",

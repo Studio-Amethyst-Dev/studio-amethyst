@@ -12,6 +12,31 @@ export function tightestWindow(
   return windows.toSorted((left, right) => right.usedPercent - left.usedPercent)[0];
 }
 
+/** The window a request is measured against: the running session's, when the provider has one. */
+export function requestWindow(
+  windows: ReadonlyArray<ServerProviderUsageWindow>,
+): ServerProviderUsageWindow | undefined {
+  return windows.find((window) => window.kind === "session") ?? tightestWindow(windows);
+}
+
+/**
+ * A window's percentage while a reply is being written: the provider's figure, or what it was
+ * when the reply started plus what was written since, whichever is higher.
+ */
+export function liveUsedPercent(input: {
+  readonly officialPercent: number;
+  readonly startPercent: number;
+  readonly liveTokens: number;
+  readonly recordedTokens: number;
+}): number {
+  const added = limitImpact({
+    requestTokens: input.liveTokens,
+    usedPercent: input.startPercent,
+    recordedTokens: input.recordedTokens,
+  }).percent;
+  return Math.min(100, Math.max(input.officialPercent, input.startPercent + (added ?? 0)));
+}
+
 /** The period to read recorded usage for, to match one of the provider's windows. */
 export function windowBudget(window: ServerProviderUsageWindow, nowMs: number): AccountBudget {
   const length = WINDOW_HOURS[window.kind] * HOUR_MS;

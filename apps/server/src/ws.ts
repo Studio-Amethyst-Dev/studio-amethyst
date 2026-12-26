@@ -288,7 +288,7 @@ import * as StudioImport from "./studio/StudioImport.ts";
 import * as ChildProcessSpawner from "effect/process/ChildProcessSpawner";
 import { studioSummaryPrompt } from "./studio/summaryPrompt.ts";
 import { connectCloudSync, memoryStatus } from "./studio/memory.ts";
-import { promptHistory } from "./studio/promptHistory.ts";
+import { promptHistory, transcript } from "./studio/promptHistory.ts";
 import * as SoftwareConnections from "./software/SoftwareConnections.ts";
 import type { ProjectId } from "@t3tools/contracts/baseSchemas";
 import { LibrarySkillError } from "@t3tools/contracts/skills";
@@ -4834,6 +4834,8 @@ const layerWsRpc = (
             connectCloudSync(cwd).pipe(Effect.provide(memoryContext)),
           [WS_METHODS.studioPromptHistory]: (input) =>
             promptHistory(input).pipe(Effect.provideService(SqlClient.SqlClient, searchSql)),
+          [WS_METHODS.studioTranscript]: (input) =>
+            transcript(input).pipe(Effect.provideService(SqlClient.SqlClient, searchSql)),
           [WS_METHODS.studioProjectContext]: ({ projectId }) =>
             skillLibrary.projectContext(projectId),
           [WS_METHODS.studioSaveProjectContext]: ({ projectId, files, ...context }) =>

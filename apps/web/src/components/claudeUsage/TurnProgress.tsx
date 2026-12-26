@@ -1,3 +1,4 @@
+import { studioModule } from "../claudeNotice/StudioErrorBoundary";
 import { durationClock } from "@t3tools/client-runtime/clock";
 import type { ScopedThreadRef } from "@t3tools/contracts/environment";
 import * as DateTime from "effect/DateTime";
@@ -12,6 +13,8 @@ import { readProject, useQuietThreadProjection } from "../../state/entities";
 import { projectEnvironment } from "../../state/projects";
 import { environmentThreadDetails } from "../../state/threads";
 import { useAtomQueryRunner } from "../../state/use-atom-query-runner";
+import { primaryServerProvidersAtom } from "../../state/server";
+import { useSaverStore } from "../claudeSaver/saver";
 import { useSkillLibrary } from "../claudeSkills/useSkillLibrary";
 import {
   complexityOf,
@@ -22,6 +25,7 @@ import {
   textTokens,
 } from "./estimate";
 import { LimitImpact } from "./LimitImpact";
+import { addLiveUsage } from "./live";
 import { formatClock, useModelSpeeds, useReplyDurations } from "./timing";
 
 /** What the reply has written so far, read without subscribing to every streamed word. */
@@ -40,7 +44,7 @@ function generatedTokens(threadRef: ScopedThreadRef, runId: string): number {
 }
 
 /** The running turn's tokens, time spent and time left. Counted as soon as a message is sent. */
-export function TurnProgress({ threadRef }: { readonly threadRef: ScopedThreadRef }) {
+function TurnProgressModule({ threadRef }: { readonly threadRef: ScopedThreadRef }) {
   const gt = useGT();
   const locale = useLocale();
   const projection = useQuietThreadProjection(threadRef)?.projection;
@@ -113,6 +117,32 @@ export function TurnProgress({ threadRef }: { readonly threadRef: ScopedThreadRe
     };
   }, [runId, messageId]);
 
+  const [saver] = useSaverStore();
+  // Tells the quota gauges what this reply has cost so far.
+  const publish = useEffectEvent(() => {
+    if (!run || counted?.runId !== run.id) return;
+    const instanceId = run.modelSelection.instanceId;
+    addLiveUsage({
+      instanceId,
+      runId: run.id,
+      // Resent history weighs little against a limit.
+      tokens: Math.round(
+        counted.tokens - counted.history * 0.9 + generatedTokens(threadRef, run.id),
+      ),
+      windows:
+        appAtomRegistry
+          .get(primaryServerProvidersAtom)
+          .find((provider) => provider.instanceId === instanceId)?.usageLimits?.windows ?? [],
+    });
+  });
+  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- samples the streamed reply, which this component does not subscribe to
+  useEffect(() => {
+    if (runId === undefined) return;
+    publish();
+    const timer = window.setInterval(publish, 2_000);
+    return () => window.clearInterval(timer);
+  }, [runId]);
+
   if (!run?.startedAt) return null;
   const startMs = DateTime.toEpochMillis(run.startedAt);
   const model = run.modelSelection.model;
@@ -152,7 +182,7 @@ export function TurnProgress({ threadRef }: { readonly threadRef: ScopedThreadRe
             const written = generatedTokens(threadRef, run.id);
             return input === undefined
               ? gt`Counting tokens…`
-              : gt`~${{ input: number.format(input) }} tokens engaged · ~${{ output: number.format(written) }} generated`;
+              : gt`Used: ~${{ total: number.format(input + written) }} tokens (${{ input: number.format(input) }} engaged, ${{ output: number.format(written) }} generated) · Saved: ${{ saved: number.format(saver.savedByMessage?.[run.userMessageId] ?? 0) }} tokens`;
           },
           true,
           host,
@@ -187,3 +217,5 @@ export function TurnProgress({ threadRef }: { readonly threadRef: ScopedThreadRe
     </div>
   );
 }
+
+export const TurnProgress = studioModule(TurnProgressModule);

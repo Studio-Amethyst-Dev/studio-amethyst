@@ -1,3 +1,4 @@
+import { studioModule } from "../claudeNotice/StudioErrorBoundary";
 import type { MessageId } from "@t3tools/contracts/baseSchemas";
 import type { ScopedThreadRef } from "@t3tools/contracts/environment";
 import { scopedThreadKey } from "@t3tools/client-runtime/environment";
@@ -10,7 +11,7 @@ import { SharedTooltipTrigger } from "../ui/shared-tooltip";
 import { type Reply, setReply, useReplyStore } from "./reply";
 
 /** On your own messages; responses already have their own reply button. */
-export function ReplyButton(props: {
+function ReplyButtonModule(props: {
   readonly threadRef: ScopedThreadRef | null;
   readonly messageId: MessageId;
   readonly text: string;
@@ -58,7 +59,7 @@ function Quote({ reply }: { readonly reply: Reply }) {
 }
 
 /** Above the prompt, until it is sent or cancelled. */
-export function ReplyBanner({ threadKey }: { readonly threadKey: string }) {
+function ReplyBannerModule({ threadKey }: { readonly threadKey: string }) {
   const gt = useGT();
   const reply = useReplyStore((state) => state.replies[threadKey]);
   if (!reply) return null;
@@ -69,6 +70,7 @@ export function ReplyBanner({ threadKey }: { readonly threadKey: string }) {
         type="button"
         size="icon-xs"
         variant="ghost"
+        data-tip={gt`Cancel the quote`}
         aria-label={gt`Cancel the quote`}
         onClick={() => setReply(threadKey, null)}
       >
@@ -79,7 +81,7 @@ export function ReplyBanner({ threadKey }: { readonly threadKey: string }) {
 }
 
 /** Inside a sent bubble; a click goes back to the quoted message. */
-export function SentQuote({
+function SentQuoteModule({
   reply,
   threadRef,
 }: {
@@ -96,3 +98,7 @@ export function SentQuote({
     </button>
   );
 }
+
+export const ReplyButton = studioModule(ReplyButtonModule);
+export const ReplyBanner = studioModule(ReplyBannerModule);
+export const SentQuote = studioModule(SentQuoteModule);

@@ -1,3 +1,4 @@
+import { studioModule } from "../claudeNotice/StudioErrorBoundary";
 import { useAtomValue } from "@effect/atom-react";
 import { ProviderInstanceId } from "@t3tools/contracts/providerInstance";
 import { createModelSelection } from "@t3tools/shared/model";
@@ -25,7 +26,7 @@ function lastDiscussion(): string | null {
 }
 
 /** Applies the launch choices of the Studio settings, once per window. */
-export function StudioStartup() {
+function StudioStartupModule() {
   const gt = useGT();
   const router = useRouter();
   const pathname = useLocation({ select: (location) => location.pathname });
@@ -118,3 +119,5 @@ export function StudioStartup() {
     </Dialog>
   );
 }
+
+export const StudioStartup = studioModule(StudioStartupModule, { floating: true });

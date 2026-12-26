@@ -22,6 +22,8 @@ import {
   StudioCloudSyncInput,
   StudioMemoryStatus,
   StudioPromptHistory,
+  StudioTranscript,
+  StudioTranscriptInput,
   StudioProjectContext,
   StudioProjectContextInput,
   StudioProjectContextSaveInput,
@@ -589,6 +591,7 @@ export const WS_METHODS = {
   studioImport: "studio.import",
   studioSummarize: "studio.summarize",
   studioPromptHistory: "studio.promptHistory",
+  studioTranscript: "studio.transcript",
   studioProjectContext: "studio.projectContext",
   studioSaveProjectContext: "studio.saveProjectContext",
   studioCheckSkill: "studio.checkSkill",
@@ -1952,6 +1955,12 @@ const WsStudioPromptHistoryRpc = Rpc.make(WS_METHODS.studioPromptHistory, {
   error: Schema.Union([StudioError, EnvironmentAuthorizationError]),
 });
 
+const WsStudioTranscriptRpc = Rpc.make(WS_METHODS.studioTranscript, {
+  payload: StudioTranscriptInput,
+  success: StudioTranscript,
+  error: Schema.Union([StudioError, EnvironmentAuthorizationError]),
+});
+
 const WsStudioProjectContextRpc = Rpc.make(WS_METHODS.studioProjectContext, {
   payload: StudioProjectContextInput,
   success: StudioProjectContext,
@@ -3148,6 +3157,7 @@ export const WsRpcGroup = RpcGroup.make(
   WsStudioImportRpc,
   WsStudioSummarizeRpc,
   WsStudioPromptHistoryRpc,
+  WsStudioTranscriptRpc,
   WsStudioProjectContextRpc,
   WsStudioSaveProjectContextRpc,
   WsStudioCheckSkillRpc,

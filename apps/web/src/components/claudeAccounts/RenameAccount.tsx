@@ -93,6 +93,7 @@ export function AccountName(props: Props) {
           type="button"
           size="icon-xs"
           variant="ghost"
+          data-tip={gt`Rename`}
           aria-label={gt`Rename ${{ name }}`}
           onClick={() => setEditing(true)}
         >

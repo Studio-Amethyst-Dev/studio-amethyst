@@ -1,30 +1,34 @@
+import { studioModule } from "../claudeNotice/StudioErrorBoundary";
 import { scopeProjectRef, scopeThreadRef } from "@t3tools/client-runtime/environment";
 import { squashAtomCommandFailure } from "@t3tools/client-runtime/state/runtime";
-import type { EnvironmentId, ProjectId } from "@t3tools/contracts/baseSchemas";
+import type { EnvironmentId, ProjectId, ThreadId } from "@t3tools/contracts/baseSchemas";
 import type { StudioProjectContext } from "@t3tools/contracts/studio";
 import { useNavigate } from "@tanstack/react-router";
 import { useGT, useLocale, useMessages } from "gt-react";
-import { SettingsIcon } from "lucide-react";
+import { DownloadIcon, NotebookPenIcon, SettingsIcon, Trash2Icon } from "lucide-react";
 import { useRef, useState } from "react";
 
 import { isElectron } from "../../env";
 import { useHandleNewThread } from "../../hooks/useHandleNewThread";
+import { useThreadActions } from "../../hooks/useThreadActions";
 import { useProjects, useQuietThreadShells } from "../../state/entities";
 import { useEnvironmentQuery } from "../../state/query";
 import { serverEnvironment } from "../../state/server";
 import { useAtomCommand } from "../../state/use-atom-command";
 import { buildThreadRouteParams } from "../../threadRoutes";
 import { Button } from "../ui/button";
+import { Dialog, DialogHeader, DialogPanel, DialogPopup, DialogTitle } from "../ui/dialog";
 import { Input } from "../ui/input";
 import { Spinner } from "../ui/spinner";
 import { Textarea } from "../ui/textarea";
 import { toastManager } from "../ui/toast";
 import { WorkspacePageContainer } from "../WorkspacePageContainer";
 import { WorkspacePageHeader } from "../WorkspacePageHeader";
+import { downloadText, textFileName } from "./documents";
 import { ProjectDocuments } from "./ProjectDocuments";
 import { setQuickStart } from "./quickStart";
 
-export function ProjectPage(props: {
+function ProjectPageModule(props: {
   readonly environmentId: EnvironmentId;
   readonly projectId: ProjectId;
 }) {
@@ -36,6 +40,11 @@ export function ProjectPage(props: {
     (entry) => entry.environmentId === props.environmentId && entry.id === props.projectId,
   );
   const threads = useQuietThreadShells();
+  const { confirmAndDeleteThread } = useThreadActions();
+  const loadTranscript = useAtomCommand(serverEnvironment.studioTranscript, {
+    reportFailure: false,
+  });
+  const [dedicated, setDedicated] = useState<{ id: ThreadId; title: string } | null>(null);
   const [prompt, setPrompt] = useState("");
   const [query, setQuery] = useState("");
   // A discussion is previewed by the last request sent in it, listed oldest first.
@@ -65,6 +74,30 @@ export function ProjectPage(props: {
       prompt: text,
     });
     if (opened) setQuickStart(opened.draftId);
+  };
+
+  const report = (title: string, result: Parameters<typeof squashAtomCommandFailure>[0]) => {
+    const cause = squashAtomCommandFailure(result);
+    toastManager.add({
+      type: "error",
+      title,
+      description: cause instanceof Error ? cause.message : String(cause),
+    });
+  };
+  const downloadDiscussion = async (threadId: ThreadId) => {
+    const result = await loadTranscript({
+      environmentId: props.environmentId,
+      input: { threadId },
+    });
+    if (result._tag === "Failure") {
+      report(gt`The discussion was not downloaded.`, result);
+      return;
+    }
+    const { title, messages } = result.value;
+    const text = messages
+      .map((message) => `[${message.at}] ${message.role}\n${message.text}`)
+      .join("\n\n");
+    downloadText(textFileName(title), `${title}\n\n${text}\n`);
   };
 
   const wanted = query.trim().toLowerCase();
@@ -151,10 +184,10 @@ export function ProjectPage(props: {
               />
               <ul className="flex flex-col gap-1">
                 {listed.map((thread) => (
-                  <li key={thread.id}>
+                  <li key={thread.id} className="flex items-center gap-1">
                     <button
                       type="button"
-                      className="flex w-full flex-col gap-0.5 rounded-lg border bg-card px-3 py-2 text-start hover:border-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"
+                      className="flex min-w-0 flex-1 flex-col gap-0.5 rounded-lg border bg-card px-3 py-2 text-start hover:border-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"
                       onClick={() =>
                         void navigate({
                           to: "/$environmentId/$threadId",
@@ -178,6 +211,46 @@ export function ProjectPage(props: {
                         </span>
                       ) : null}
                     </button>
+                    <Button
+                      type="button"
+                      size="icon-xs"
+                      variant="ghost"
+                      data-tip={gt`Instructions`}
+                      aria-label={gt`Instructions for ${{ title: thread.title }}`}
+                      data-feature="discussion-actions"
+                      onClick={() => setDedicated({ id: thread.id, title: thread.title })}
+                    >
+                      <NotebookPenIcon />
+                    </Button>
+                    <Button
+                      type="button"
+                      size="icon-xs"
+                      variant="ghost"
+                      data-tip={gt`Download .txt`}
+                      aria-label={gt`Download ${{ title: thread.title }} as text`}
+                      onClick={() => void downloadDiscussion(thread.id)}
+                    >
+                      <DownloadIcon />
+                    </Button>
+                    <Button
+                      type="button"
+                      size="icon-xs"
+                      variant="ghost"
+                      data-tip={gt`Delete`}
+                      aria-label={gt`Delete ${{ name: thread.title }}`}
+                      onClick={() =>
+                        void confirmAndDeleteThread(
+                          scopeThreadRef(thread.environmentId, thread.id),
+                          thread.title,
+                        ).then((result) => {
+                          if (result._tag === "Failure") {
+                            report(gt`The discussion was not deleted.`, result);
+                          }
+                        })
+                      }
+                    >
+                      <Trash2Icon />
+                    </Button>
                   </li>
                 ))}
               </ul>
@@ -192,6 +265,115 @@ export function ProjectPage(props: {
             />
           </div>
         </WorkspacePageContainer>
+      </div>
+      <Dialog open={dedicated !== null} onOpenChange={(open) => !open && setDedicated(null)}>
+        <DialogPopup className="max-w-2xl">
+          <DialogHeader>
+            <DialogTitle>{gt`Instructions for ${{ title: dedicated?.title ?? "" }}`}</DialogTitle>
+          </DialogHeader>
+          <DialogPanel>
+            {dedicated ? (
+              <ThreadInstructions
+                key={dedicated.id}
+                environmentId={props.environmentId}
+                projectId={props.projectId}
+                thread={dedicated}
+                close={() => setDedicated(null)}
+              />
+            ) : null}
+          </DialogPanel>
+        </DialogPopup>
+      </Dialog>
+    </div>
+  );
+}
+
+/** Text the agent receives in this one discussion, on top of the project's. */
+function ThreadInstructions(props: {
+  readonly environmentId: EnvironmentId;
+  readonly projectId: ProjectId;
+  readonly thread: { readonly id: ThreadId; readonly title: string };
+  readonly close: () => void;
+}) {
+  const gt = useGT();
+  const saved = useEnvironmentQuery(
+    serverEnvironment.studioProjectContext({
+      environmentId: props.environmentId,
+      input: { projectId: props.projectId },
+    }),
+    useMessages(),
+  );
+  const save = useAtomCommand(serverEnvironment.saveStudioProjectContext, { reportFailure: false });
+  // Untouched, the field shows what is saved.
+  const [edited, setEdited] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [problem, setProblem] = useState("");
+  if (saved.data === null) {
+    return saved.error === null ? (
+      <Spinner aria-label={gt`Working…`} />
+    ) : (
+      <p role="alert" className="text-destructive text-sm">
+        {saved.error}
+      </p>
+    );
+  }
+  const text = edited ?? saved.data.threadInstructions?.[props.thread.id] ?? "";
+
+  const write = async (instructions: string) => {
+    setBusy(true);
+    const result = await save({
+      environmentId: props.environmentId,
+      input: { projectId: props.projectId, thread: { threadId: props.thread.id, instructions } },
+    });
+    setBusy(false);
+    if (result._tag === "Success") {
+      // The cached answer would otherwise show the earlier text for a while.
+      saved.refresh();
+      props.close();
+    } else {
+      const cause = squashAtomCommandFailure(result);
+      setProblem(cause instanceof Error ? cause.message : String(cause));
+    }
+  };
+
+  return (
+    <div className="flex flex-col gap-2">
+      <Textarea
+        rows={10}
+        maxLength={20_000}
+        aria-label={gt`Instructions for this discussion`}
+        value={text}
+        onChange={(event) => setEdited(event.target.value)}
+      />
+      {problem ? (
+        <p role="alert" className="text-destructive text-sm">
+          {problem}
+        </p>
+      ) : null}
+      <div className="flex flex-wrap gap-2">
+        <Button type="button" size="sm" disabled={busy} onClick={() => void write(text)}>
+          {gt`Save`}
+        </Button>
+        <Button
+          type="button"
+          size="sm"
+          variant="outline"
+          disabled={text.trim() === ""}
+          onClick={() => downloadText(textFileName(props.thread.title), text)}
+        >
+          <DownloadIcon />
+          {gt`Download .txt`}
+        </Button>
+        <Button
+          type="button"
+          size="sm"
+          variant="ghost"
+          disabled={busy || text === ""}
+          onClick={() => void write("")}
+        >
+          <Trash2Icon />
+          {gt`Delete`}
+        </Button>
       </div>
     </div>
   );
@@ -219,7 +401,9 @@ function ProjectContextPanel(props: {
       </p>
     );
   }
-  return <ContextEditor key={props.projectId} {...props} initial={saved.data} />;
+  return (
+    <ContextEditor key={props.projectId} {...props} initial={saved.data} onSaved={saved.refresh} />
+  );
 }
 
 function ContextEditor(props: {
@@ -227,6 +411,8 @@ function ContextEditor(props: {
   readonly projectId: ProjectId;
   readonly cwd: string;
   readonly initial: StudioProjectContext;
+  /** Brings the cached copy up to date for the next visit. */
+  readonly onSaved: () => void;
 }) {
   const gt = useGT();
   const save = useAtomCommand(serverEnvironment.saveStudioProjectContext, { reportFailure: false });
@@ -263,6 +449,7 @@ function ContextEditor(props: {
       });
     } else {
       setStatus("saved");
+      props.onSaved();
     }
   };
   const change = (patch: Partial<StudioProjectContext>, delayMs: number) => {
@@ -299,6 +486,7 @@ function ContextEditor(props: {
     }
     uploadingRef.current = false;
     setUploading(false);
+    props.onSaved();
   };
 
   return (
@@ -319,6 +507,29 @@ function ContextEditor(props: {
           onChange={(event) => change({ instructions: event.target.value }, 800)}
           onBlur={() => void flush()}
         />
+        <div className="flex gap-2">
+          <Button
+            type="button"
+            size="xs"
+            variant="outline"
+            disabled={context.instructions.trim() === ""}
+            onClick={() => downloadText("instructions.txt", context.instructions)}
+          >
+            <DownloadIcon />
+            {gt`Download .txt`}
+          </Button>
+          <Button
+            type="button"
+            size="icon-xs"
+            variant="ghost"
+            disabled={context.instructions === ""}
+            data-tip={gt`Delete`}
+            aria-label={gt`Delete the project instructions`}
+            onClick={() => change({ instructions: "" }, 0)}
+          >
+            <Trash2Icon />
+          </Button>
+        </div>
         <p role="status" className="text-muted-foreground text-xs">
           {status === "saving" ? gt`Saving…` : status === "saved" ? gt`Saved` : ""}
         </p>
@@ -345,3 +556,5 @@ function ContextEditor(props: {
     </aside>
   );
 }
+
+export const ProjectPage = studioModule(ProjectPageModule);

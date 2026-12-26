@@ -1,3 +1,4 @@
+import { studioModule } from "../claudeNotice/StudioErrorBoundary";
 import { scopeProjectRef } from "@t3tools/client-runtime/environment";
 import { squashAtomCommandFailure } from "@t3tools/client-runtime/state/runtime";
 import type { EnvironmentId, ProjectId } from "@t3tools/contracts/baseSchemas";
@@ -30,7 +31,7 @@ export function useMemoryState(environmentId: EnvironmentId) {
   return memoryState(status?.cloudSync ?? false, useStudioSettings().compactionEngine);
 }
 
-export function MemoryBadge({ environmentId }: { readonly environmentId: EnvironmentId }) {
+function MemoryBadgeModule({ environmentId }: { readonly environmentId: EnvironmentId }) {
   const gt = useGT();
   const state = useMemoryState(environmentId);
   const badge = "rounded-full px-2 py-0.5 font-medium text-xs";
@@ -56,7 +57,7 @@ export function MemoryBadge({ environmentId }: { readonly environmentId: Environ
 }
 
 /** The two one-click ways to a connected memory. */
-export function MemoryActions({
+function MemoryActionsModule({
   environmentId,
   scope,
 }: {
@@ -181,7 +182,7 @@ function CloudSync({
   );
 }
 
-export function CloudSyncDialog() {
+function CloudSyncDialogModule() {
   const gt = useGT();
   const target = useCloudSyncStore((state) => state.target);
   return (
@@ -198,3 +199,7 @@ export function CloudSyncDialog() {
     </Dialog>
   );
 }
+
+export const CloudSyncDialog = studioModule(CloudSyncDialogModule, { floating: true });
+export const MemoryActions = studioModule(MemoryActionsModule);
+export const MemoryBadge = studioModule(MemoryBadgeModule);
