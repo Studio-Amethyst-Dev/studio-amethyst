@@ -109,5 +109,7 @@ function SoundToggleModule() {
   );
 }
 
-export const CompletionNotices = studioModule(CompletionNoticesModule, { floating: true });
-export const SoundToggle = studioModule(SoundToggleModule);
+export const CompletionNotices = studioModule("CompletionNotices", CompletionNoticesModule, {
+  floating: true,
+});
+export const SoundToggle = studioModule("SoundToggle", SoundToggleModule);

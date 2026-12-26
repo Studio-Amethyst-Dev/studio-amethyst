@@ -200,6 +200,8 @@ function CloudSyncDialogModule() {
   );
 }
 
-export const CloudSyncDialog = studioModule(CloudSyncDialogModule, { floating: true });
-export const MemoryActions = studioModule(MemoryActionsModule);
-export const MemoryBadge = studioModule(MemoryBadgeModule);
+export const CloudSyncDialog = studioModule("CloudSyncDialog", CloudSyncDialogModule, {
+  floating: true,
+});
+export const MemoryActions = studioModule("MemoryActions", MemoryActionsModule);
+export const MemoryBadge = studioModule("MemoryBadge", MemoryBadgeModule);

@@ -303,4 +303,4 @@ function SkillsPanelModule() {
   );
 }
 
-export const SkillsPanel = studioModule(SkillsPanelModule);
+export const SkillsPanel = studioModule("SkillsPanel", SkillsPanelModule);

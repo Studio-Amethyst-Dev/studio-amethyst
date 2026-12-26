@@ -66,4 +66,4 @@ function IconTipsModule() {
     : null;
 }
 
-export const IconTips = studioModule(IconTipsModule, { floating: true });
+export const IconTips = studioModule("IconTips", IconTipsModule, { floating: true });

@@ -104,4 +104,4 @@ function Measured({
   );
 }
 
-export const LimitImpact = studioModule(LimitImpactModule);
+export const LimitImpact = studioModule("LimitImpact", LimitImpactModule);

@@ -73,4 +73,4 @@ function ReasoningMenu(props: {
   );
 }
 
-export const ReasoningButton = studioModule(ReasoningButtonModule);
+export const ReasoningButton = studioModule("ReasoningButton", ReasoningButtonModule);

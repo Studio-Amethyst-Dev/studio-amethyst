@@ -67,4 +67,8 @@ function ConnectorTooltipHostModule() {
   );
 }
 
-export const ConnectorTooltipHost = studioModule(ConnectorTooltipHostModule, { floating: true });
+export const ConnectorTooltipHost = studioModule(
+  "ConnectorTooltipHost",
+  ConnectorTooltipHostModule,
+  { floating: true },
+);

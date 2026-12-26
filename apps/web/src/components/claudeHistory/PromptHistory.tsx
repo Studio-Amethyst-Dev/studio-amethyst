@@ -184,4 +184,4 @@ function PromptHistoryModule(props: HistoryProps) {
   );
 }
 
-export const PromptHistory = studioModule(PromptHistoryModule);
+export const PromptHistory = studioModule("PromptHistory", PromptHistoryModule);

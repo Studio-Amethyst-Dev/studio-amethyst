@@ -218,4 +218,4 @@ function TurnProgressModule({ threadRef }: { readonly threadRef: ScopedThreadRef
   );
 }
 
-export const TurnProgress = studioModule(TurnProgressModule);
+export const TurnProgress = studioModule("TurnProgress", TurnProgressModule);

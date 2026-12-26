@@ -218,6 +218,13 @@ function useVersion03(): ReadonlyArray<Feature> {
       how: gt`Click “Reset this module” in the notice to load the panel again.`,
     },
     {
+      id: "logs",
+      target: sidebar("sidebar-switch"),
+      title: gt`Module error logs`,
+      what: gt`The notice of a stopped panel keeps what went wrong, in words and in technical detail, ready to send to whoever fixes it. The Studio sidebar no longer stops when a draft holds unsent text.`,
+      how: gt`If a panel stops, click “Logs” beside “Reset this module”, then “Copy” to copy the whole report.`,
+    },
+    {
       id: "counters",
       target: thread("estimate"),
       title: gt`Used and saved tokens`,

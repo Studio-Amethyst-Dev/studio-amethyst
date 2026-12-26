@@ -523,4 +523,4 @@ function AccountHubModule() {
   );
 }
 
-export const AccountHub = studioModule(AccountHubModule, { floating: true });
+export const AccountHub = studioModule("AccountHub", AccountHubModule, { floating: true });

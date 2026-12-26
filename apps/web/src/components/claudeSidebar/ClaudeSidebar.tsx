@@ -34,11 +34,7 @@ import { type MouseEvent, useEffect, useState, useSyncExternalStore } from "reac
 import { useGT } from "gt-react";
 import { useShallow } from "zustand/react/shallow";
 
-import {
-  DraftId,
-  composerDraftHasUserContent,
-  useComposerDraftStore,
-} from "../../composerDraftStore";
+import { DraftId, useComposerDraftStore } from "../../composerDraftStore";
 import { useHandleNewThread } from "../../hooks/useHandleNewThread";
 import { setUiLanguage, useUiLanguage } from "../../i18n/localeSwitch";
 import { useProjects, useQuietThreadShells } from "../../state/entities";
@@ -68,6 +64,7 @@ import {
   subscribeSidebarLayout,
   updateSidebarLayout,
 } from "./state";
+import { selectListedDraftKeys } from "./drafts";
 
 interface SidebarEntry {
   readonly key: string;
@@ -210,19 +207,11 @@ function ClaudeSidebarModule() {
     reportFailure: false,
   });
 
-  const drafts = useComposerDraftStore(
-    useShallow((store) => {
-      const listed: { id: DraftId; createdAt: string }[] = [];
-      for (const [draftKey, session] of Object.entries(store.draftThreadsByThreadKey)) {
-        if (session.promotedTo != null) continue;
-        if (composerDraftHasUserContent(store.draftsByThreadKey[draftKey])) {
-          listed.push({ id: DraftId.make(draftKey), createdAt: session.createdAt });
-        }
-      }
-      listed.sort((left, right) => right.createdAt.localeCompare(left.createdAt));
-      return listed;
-    }),
-  );
+  const draftSessions = useComposerDraftStore((store) => store.draftThreadsByThreadKey);
+  const draftKeys = useComposerDraftStore(useShallow(selectListedDraftKeys));
+  const drafts = draftKeys
+    .map((key) => ({ id: DraftId.make(key), createdAt: draftSessions[key]?.createdAt ?? "" }))
+    .toSorted((left, right) => right.createdAt.localeCompare(left.createdAt));
 
   const entries: readonly SidebarEntry[] = (() => {
     const result: SidebarEntry[] = [];
@@ -934,4 +923,4 @@ function SortableEntryRow(props: {
   );
 }
 
-export const ClaudeSidebar = studioModule(ClaudeSidebarModule);
+export const ClaudeSidebar = studioModule("ClaudeSidebar", ClaudeSidebarModule);

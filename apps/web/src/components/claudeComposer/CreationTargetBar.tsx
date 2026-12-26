@@ -239,4 +239,4 @@ function CreationTargetBarModule(props: {
   );
 }
 
-export const CreationTargetBar = studioModule(CreationTargetBarModule);
+export const CreationTargetBar = studioModule("CreationTargetBar", CreationTargetBarModule);

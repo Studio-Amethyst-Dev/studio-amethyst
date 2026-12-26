@@ -231,4 +231,4 @@ function RunControlButtonModule(props: {
   );
 }
 
-export const RunControlButton = studioModule(RunControlButtonModule);
+export const RunControlButton = studioModule("RunControlButton", RunControlButtonModule);

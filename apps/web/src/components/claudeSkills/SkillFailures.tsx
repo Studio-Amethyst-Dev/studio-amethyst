@@ -211,4 +211,4 @@ function Diagnostic(props: {
   );
 }
 
-export const SkillFailures = studioModule(SkillFailuresModule);
+export const SkillFailures = studioModule("SkillFailures", SkillFailuresModule);

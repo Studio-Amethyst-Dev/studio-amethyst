@@ -514,4 +514,4 @@ function QuotaCardModule() {
   );
 }
 
-export const QuotaCard = studioModule(QuotaCardModule);
+export const QuotaCard = studioModule("QuotaCard", QuotaCardModule);

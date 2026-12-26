@@ -342,4 +342,4 @@ function MemoryWarning({
   );
 }
 
-export const EstimateBar = studioModule(EstimateBarModule);
+export const EstimateBar = studioModule("EstimateBar", EstimateBarModule);

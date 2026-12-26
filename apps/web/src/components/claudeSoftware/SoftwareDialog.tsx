@@ -578,4 +578,4 @@ function SoftwareEntryModule() {
   );
 }
 
-export const SoftwareEntry = studioModule(SoftwareEntryModule);
+export const SoftwareEntry = studioModule("SoftwareEntry", SoftwareEntryModule);

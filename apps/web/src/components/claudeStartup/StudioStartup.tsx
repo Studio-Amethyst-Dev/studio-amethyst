@@ -120,4 +120,4 @@ function StudioStartupModule() {
   );
 }
 
-export const StudioStartup = studioModule(StudioStartupModule, { floating: true });
+export const StudioStartup = studioModule("StudioStartup", StudioStartupModule, { floating: true });

@@ -102,7 +102,9 @@ export function writeSidebarLayout(next: SidebarLayoutState): void {
 export function updateSidebarLayout(
   update: (current: SidebarLayoutState) => SidebarLayoutState,
 ): void {
-  writeSidebarLayout(update(readSidebarLayout()));
+  const current = readSidebarLayout();
+  const next = update(current);
+  if (next !== current) writeSidebarLayout(next);
 }
 
 export function subscribeSidebarLayout(listener: () => void): () => void {

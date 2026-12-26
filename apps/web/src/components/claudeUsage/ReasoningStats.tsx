@@ -50,4 +50,4 @@ function ReasoningStatsModule(props: {
   );
 }
 
-export const ReasoningStats = studioModule(ReasoningStatsModule);
+export const ReasoningStats = studioModule("ReasoningStats", ReasoningStatsModule);

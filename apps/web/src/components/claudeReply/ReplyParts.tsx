@@ -99,6 +99,6 @@ function SentQuoteModule({
   );
 }
 
-export const ReplyButton = studioModule(ReplyButtonModule);
-export const ReplyBanner = studioModule(ReplyBannerModule);
-export const SentQuote = studioModule(SentQuoteModule);
+export const ReplyButton = studioModule("ReplyButton", ReplyButtonModule);
+export const ReplyBanner = studioModule("ReplyBanner", ReplyBannerModule);
+export const SentQuote = studioModule("SentQuote", SentQuoteModule);

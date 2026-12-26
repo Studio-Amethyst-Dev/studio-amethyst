@@ -290,4 +290,4 @@ function TokenSaverControlsModule({
   );
 }
 
-export const TokenSaverControls = studioModule(TokenSaverControlsModule);
+export const TokenSaverControls = studioModule("TokenSaverControls", TokenSaverControlsModule);

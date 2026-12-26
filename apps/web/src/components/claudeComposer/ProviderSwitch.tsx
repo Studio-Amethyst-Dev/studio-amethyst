@@ -243,5 +243,5 @@ function AccountBadgeModule(props: ProviderSwitchProps) {
   );
 }
 
-export const AccountBadge = studioModule(AccountBadgeModule);
-export const ConnectorButton = studioModule(ConnectorButtonModule);
+export const AccountBadge = studioModule("AccountBadge", AccountBadgeModule);
+export const ConnectorButton = studioModule("ConnectorButton", ConnectorButtonModule);

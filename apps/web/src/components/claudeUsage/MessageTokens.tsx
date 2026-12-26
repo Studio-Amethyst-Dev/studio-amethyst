@@ -38,4 +38,4 @@ function MessageTokensModule({
   );
 }
 
-export const MessageTokens = studioModule(MessageTokensModule);
+export const MessageTokens = studioModule("MessageTokens", MessageTokensModule);

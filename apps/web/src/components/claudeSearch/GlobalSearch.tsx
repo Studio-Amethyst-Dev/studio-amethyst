@@ -495,4 +495,4 @@ function GlobalSearchModule(props: {
   );
 }
 
-export const GlobalSearch = studioModule(GlobalSearchModule);
+export const GlobalSearch = studioModule("GlobalSearch", GlobalSearchModule);

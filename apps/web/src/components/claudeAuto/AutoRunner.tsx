@@ -263,4 +263,4 @@ function AutoRunnerModule() {
   );
 }
 
-export const AutoRunner = studioModule(AutoRunnerModule, { floating: true });
+export const AutoRunner = studioModule("AutoRunner", AutoRunnerModule, { floating: true });

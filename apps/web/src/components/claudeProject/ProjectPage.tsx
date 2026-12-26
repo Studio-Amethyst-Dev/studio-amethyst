@@ -557,4 +557,4 @@ function ContextEditor(props: {
   );
 }
 
-export const ProjectPage = studioModule(ProjectPageModule);
+export const ProjectPage = studioModule("ProjectPage", ProjectPageModule);

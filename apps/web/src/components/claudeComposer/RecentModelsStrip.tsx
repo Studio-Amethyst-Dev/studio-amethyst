@@ -44,4 +44,4 @@ function RecentModelsStripModule(props: {
   );
 }
 
-export const RecentModelsStrip = studioModule(RecentModelsStripModule);
+export const RecentModelsStrip = studioModule("RecentModelsStrip", RecentModelsStripModule);

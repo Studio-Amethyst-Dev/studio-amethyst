@@ -103,4 +103,7 @@ function StudioSettingsButtonModule() {
   );
 }
 
-export const StudioSettingsButton = studioModule(StudioSettingsButtonModule);
+export const StudioSettingsButton = studioModule(
+  "StudioSettingsButton",
+  StudioSettingsButtonModule,
+);

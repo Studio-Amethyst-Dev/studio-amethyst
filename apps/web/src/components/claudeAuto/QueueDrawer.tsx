@@ -437,5 +437,5 @@ function QueueButtonModule({ threadRef }: { readonly threadRef: ScopedThreadRef 
   );
 }
 
-export const QueueButton = studioModule(QueueButtonModule);
-export const QueueDrawer = studioModule(QueueDrawerModule);
+export const QueueButton = studioModule("QueueButton", QueueButtonModule);
+export const QueueDrawer = studioModule("QueueDrawer", QueueDrawerModule);
