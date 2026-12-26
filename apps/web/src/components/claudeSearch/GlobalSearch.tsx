@@ -113,20 +113,12 @@ export function GlobalSearch(props: {
   // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- window shortcuts, taken before the app's own bindings
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
-      const key = event.key.toLowerCase();
-      if (!(event.ctrlKey || event.metaKey) || event.shiftKey || event.altKey) return;
-      if (key !== "f" && key !== "k") return;
-      const target = event.target as HTMLElement | null;
-      // The terminal and the preview keep their own find.
-      if (target?.closest?.(".xterm, webview, [data-preview-surface]")) return;
-      // A second press from the search field reaches the thread find or the command palette.
-      if (target === inputRef.current) {
-        close();
-        return;
-      }
+      if (!(event.ctrlKey || event.metaKey) || !event.altKey || event.shiftKey) return;
+      // The physical key: with Alt held, some layouts report another character.
+      if (event.code !== "KeyF" && event.code !== "KeyK") return;
       event.preventDefault();
-      event.stopImmediatePropagation();
-      show(key === "f");
+      event.stopPropagation();
+      show(event.code === "KeyF");
     };
     window.addEventListener("keydown", onKeyDown, true);
     return () => window.removeEventListener("keydown", onKeyDown, true);

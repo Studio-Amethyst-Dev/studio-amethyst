@@ -404,7 +404,7 @@ it.each([false])(
     state.shells.set("one", watching("final", "completed", "2026-09-13T07:00:11.000Z", false, []));
     await vi.waitFor(() => expect(TestNotification.sent).toHaveLength(2));
     expect(titles()).toEqual(["Thread completed", "Thread completed"]);
-    expect(state.chime).toHaveBeenCalledTimes(2);
+    expect(state.sound).toHaveBeenCalledTimes(2);
   },
 );
 
@@ -650,7 +650,7 @@ it("notifies when a side chat finishes", async () => {
   });
 });
 
-it.each(["macOS notification", "card"])(
+it.each(["macOS notification", "toast"])(
   "closes a side chat's %s when its parent opens with it in the panel",
   async (surface) => {
     await using app = setup();
@@ -666,7 +666,9 @@ it.each(["macOS notification", "card"])(
     useRightPanelStore.getState().openThread(parentRef, ThreadId.make("side-chat"));
     await using cleanup = new AsyncDisposableStack();
     cleanup.defer(() => useRightPanelStore.getState().removeThread(parentRef));
-    focused = surface === "card";
+    state.inApp = true;
+    focused = surface === "toast";
+    state.toast.mockReturnValue("side-chat-toast");
     state.shells.set("one", sideChat(thread.latestTurn));
     app.start();
     app.openThread("one", "elsewhere");
@@ -674,14 +676,13 @@ it.each(["macOS notification", "card"])(
       "one",
       sideChat({ turnId: "turn", state: "completed", completedAt: "2026-09-13T07:00:01.000Z" }),
     );
-    const sent = () =>
-      surface === "card" ? useCompletionNotices.getState().notices : TestNotification.sent;
+    const sent = () => (surface === "toast" ? state.toast.mock.calls : TestNotification.sent);
     await vi.waitFor(() => expect(sent()).toHaveLength(1));
 
     focused = true;
     window.dispatchEvent(new Event("focus"));
     app.openThread("one", "parent");
-    if (surface === "card") expect(useCompletionNotices.getState().notices).toEqual([]);
+    if (surface === "toast") expect(state.closeToast).toHaveBeenCalledWith("side-chat-toast");
     else expect(TestNotification.sent[0]!.close).toHaveBeenCalledOnce();
   },
 );

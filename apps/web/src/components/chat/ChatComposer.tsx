@@ -1403,11 +1403,18 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
         (skill) => !libraryNames.has(skill.name),
       )
     : NO_PROVIDER_SKILLS;
-  // Run from the menu by the app itself; a skill of the same name wins.
+  const providerCommands = selectedProviderStatus
+    ? resolveProviderSlashCommandsForCwd(selectedProviderStatus, gitCwd)
+    : NO_PROVIDER_SLASH_COMMANDS;
+  // Run from the menu by the app itself; a skill or provider command of the same name wins.
   const appCommands = [
     { name: "account", description: gt`Switch account` },
     { name: "export", description: gt`Download this conversation as Markdown` },
-  ].filter((command) => !libraryNames.has(command.name));
+  ].filter(
+    (command) =>
+      !libraryNames.has(command.name) &&
+      !providerCommands.some((provided) => provided.name === command.name),
+  );
   const appCommandNames = new Set(appCommands.map((command) => command.name));
   const selectedProviderSlashCommands = [
     ...appCommands,
@@ -1417,10 +1424,7 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
         ? gt`Active skill. ${{ description: skill.description }}`
         : gt`Inactive skill. ${{ description: skill.description }}`,
     })),
-    ...(selectedProviderStatus
-      ? resolveProviderSlashCommandsForCwd(selectedProviderStatus, gitCwd)
-      : NO_PROVIDER_SLASH_COMMANDS
-    ).filter((command) => !libraryNames.has(command.name) && !appCommandNames.has(command.name)),
+    ...providerCommands.filter((command) => !libraryNames.has(command.name)),
   ];
   const { refresh: refreshWorkspaceSnapshotOnTyping, scanning: workspaceSkillsScanning } =
     useProviderWorkspaceSnapshotRefresh({

@@ -479,7 +479,7 @@ export function useComposerMenuItems({
   const references = useHashReferences(composerTrigger, environmentId);
   const { items, trigger: settledTrigger } = settleComposerSearch({
     trigger: composerTrigger,
-    results: references.length > 0 ? [...references, ...results] : results,
+    results: references.length > 0 ? [...results, ...references] : results,
     isPending: workspaceEntries.isPending || isThreadSearchPending,
   });
   const isLoading =

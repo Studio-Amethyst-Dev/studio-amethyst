@@ -470,15 +470,13 @@ function WorkEntryLogRow(props: WorkEntryRowProps) {
     : "";
   const isThinking = workEntry.toolLifecycleStatus === "inProgress";
   const previewText =
-    isReasoning && (expanded || !isThinking)
+    isReasoning && expanded
       ? isThinking
         ? gt`Thinking`
         : gt`Reasoning finished`
       : questionHeading || (displayLabel ?? workEntryDisplayLabel(workEntry, workspaceRoot, m));
   const thoughtPreview =
-    isReasoning && !expanded && isThinking
-      ? sliceThoughtPreviewSource(workEntry.detail ?? previewText)
-      : null;
+    isReasoning && !expanded ? sliceThoughtPreviewSource(workEntry.detail ?? previewText) : null;
   const item = workEntry.projectedItem?.item;
   const labelOnly = item !== undefined && inspectorRepeatsLabel(item, previewText);
   // An opened edit row wraps a cut-off file name, since its panel no longer repeats the path.

@@ -231,8 +231,8 @@ export function ComposerControlsBar(props: {
         MODEL_TRIGGER_STATES,
         composerControlsCollapsed ? "min-w-13 shrink text-xs!" : "min-w-13",
       )}
-      // Effort has its own button beside this one.
-      triggerSuffix={null}
+      // A level name has its own button beside this one; the bars stay here.
+      triggerSuffix={props.effortDisplay === "bars" ? effort.suffix : null}
       triggerDetail={effort.detail}
       triggerShortcuts={
         pickerOwnsModeShortcut ? "composer.effort composer.mode" : "composer.effort"

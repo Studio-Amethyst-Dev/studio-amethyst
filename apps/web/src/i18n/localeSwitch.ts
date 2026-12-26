@@ -2,6 +2,7 @@ import { setLocale } from "gt-react";
 import { useSyncExternalStore } from "react";
 
 import {
+  ensureClientSettingsHydrated,
   getClientSettings,
   subscribeClientSettings,
   updateClientSettings,
@@ -38,9 +39,7 @@ function emitChange(): void {
 }
 
 export function getUiLanguage(): UiLanguage {
-  const stored = readStoredLanguage();
-  if (stored !== null) return stored;
-  return normalizeLanguage(getClientSettings().language) ?? DEFAULT_UI_LANGUAGE;
+  return normalizeLanguage(getClientSettings().language) ?? "en";
 }
 
 export function setUiLanguage(language: UiLanguage): void {
@@ -61,12 +60,16 @@ export function setUiLanguage(language: UiLanguage): void {
   emitChange();
 }
 
-/** Defaults to French on a fresh client while honoring an explicit saved choice. */
+/**
+ * French on a client's first run. Afterwards the language setting is left alone, so a choice
+ * made in Settings, in any of its languages, is kept.
+ */
 export function startUiLanguage(): void {
-  if (typeof window === "undefined") return;
-  const stored = readStoredLanguage();
-  const language = stored ?? normalizeLanguage(getClientSettings().language) ?? DEFAULT_UI_LANGUAGE;
-  setUiLanguage(language);
+  if (typeof window === "undefined" || readStoredLanguage() !== null) return;
+  void ensureClientSettingsHydrated().then(() => {
+    // "en" is the schema default; any other value was chosen.
+    if (getClientSettings().language === "en") setUiLanguage(DEFAULT_UI_LANGUAGE);
+  });
 }
 
 export function subscribeUiLanguage(listener: () => void): () => void {
