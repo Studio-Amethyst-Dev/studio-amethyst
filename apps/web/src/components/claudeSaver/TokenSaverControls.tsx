@@ -1,4 +1,5 @@
 import { useAtomValue } from "@effect/atom-react";
+import type { EnvironmentId } from "@t3tools/contracts/baseSchemas";
 import { useGT } from "gt-react";
 import { ChevronDownIcon } from "lucide-react";
 import { useState } from "react";
@@ -9,6 +10,7 @@ import { Button } from "../ui/button";
 import { Dialog, DialogHeader, DialogPanel, DialogPopup, DialogTitle } from "../ui/dialog";
 import { Input } from "../ui/input";
 import { Menu, MenuPopup, MenuTrigger } from "../ui/menu";
+import { MemoryActions, MemoryBadge } from "../claudeMemory/MemoryStatus";
 import { useStudioSettings, writeStudioSettings } from "../claudeSettings/studioSettings";
 import {
   applyToProject,
@@ -72,7 +74,13 @@ function NumberSetting(props: {
   );
 }
 
-export function TokenSaverControls({ scope }: { readonly scope: SaverScope }) {
+export function TokenSaverControls({
+  scope,
+  environmentId,
+}: {
+  readonly scope: SaverScope;
+  readonly environmentId: EnvironmentId;
+}) {
   const gt = useGT();
   const [store, setStore] = useSaverStore();
   const studio = useStudioSettings();
@@ -172,6 +180,10 @@ export function TokenSaverControls({ scope }: { readonly scope: SaverScope }) {
         </MenuTrigger>
         <MenuPopup align="start">
           <div className="flex w-80 flex-col gap-1 p-1">
+            <div className="flex flex-col gap-1.5 border-b px-1.5 pb-2">
+              <MemoryBadge environmentId={environmentId} />
+              <MemoryActions environmentId={environmentId} scope={scope} />
+            </div>
             {methods.map((method) => (
               <div key={method.id} className="flex items-start gap-2">
                 <button

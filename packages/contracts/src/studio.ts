@@ -109,3 +109,22 @@ export class StudioError extends Schema.TaggedError<StudioError>()("StudioError"
     return this.detail;
   }
 }
+
+/** claude-mem on the environment's machine. No token or account detail ever leaves it. */
+export const StudioMemoryStatus = Schema.Struct({
+  installed: Schema.Boolean,
+  cloudSync: Schema.Boolean,
+});
+export type StudioMemoryStatus = typeof StudioMemoryStatus.Type;
+
+export const StudioCloudSyncInput = Schema.Struct({
+  /** The project folder claude-mem connects from. */
+  cwd: TrimmedNonEmptyString,
+});
+export type StudioCloudSyncInput = typeof StudioCloudSyncInput.Type;
+
+export const StudioCloudSync = Schema.Struct({
+  /** The cmem.ai page where this computer is approved. */
+  url: Schema.String,
+});
+export type StudioCloudSync = typeof StudioCloudSync.Type;

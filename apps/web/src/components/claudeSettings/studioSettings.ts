@@ -27,6 +27,13 @@ const Fields = {
   mentionMenu: Schema.Boolean,
   hashMenu: Schema.Boolean,
   maxRetries: Schema.Number,
+  /** `last` keeps whichever sidebar was in use. */
+  startupInterface: Schema.Literals(["last", "studio", "t3"]),
+  /** `auto` opens what T3 Code opens by itself. */
+  startupScreen: Schema.Literals(["auto", "last", "new"]),
+  startupModel: Schema.Literals(["last", "ask", "fixed"]),
+  fixedInstanceId: Schema.String,
+  fixedModel: Schema.String,
 };
 
 const Saved = Schema.Struct(
@@ -56,6 +63,11 @@ export const DEFAULT_STUDIO_SETTINGS: StudioSettings = {
   mentionMenu: true,
   hashMenu: true,
   maxRetries: 3,
+  startupInterface: "last",
+  startupScreen: "auto",
+  startupModel: "last",
+  fixedInstanceId: "",
+  fixedModel: "",
 };
 
 /** Numbers an imported file or an edited field may not push out of range. */

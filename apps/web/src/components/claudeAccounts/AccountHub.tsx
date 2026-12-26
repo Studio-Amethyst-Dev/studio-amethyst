@@ -48,6 +48,7 @@ import {
   OPENROUTER_FREE_MODELS,
   openRouterAccount,
 } from "./accounts";
+import { AccountName } from "./RenameAccount";
 import { closeAccountHub, openAccountHub, useAccountHubStore } from "./hubStore";
 
 const CLAUDE = ProviderDriverKind.make("claudeAgent");
@@ -253,9 +254,8 @@ function Hub({ environmentId }: { readonly environmentId: EnvironmentId }) {
     signedOut: gt`Signed out`,
     unconfigured: gt`Not configured`,
   };
-  const listed = deriveProviderInstanceEntries(providers).filter(
-    (entry) => entry.enabled || instances[entry.instanceId] !== undefined,
-  );
+  const all = deriveProviderInstanceEntries(providers);
+  const listed = all.filter((entry) => entry.enabled || instances[entry.instanceId] !== undefined);
 
   return (
     <div className="flex max-h-[70dvh] flex-col gap-4 overflow-y-auto p-4 text-sm">
@@ -275,7 +275,7 @@ function Hub({ environmentId }: { readonly environmentId: EnvironmentId }) {
                 accentColor={entry.accentColor}
                 className="size-4"
               />
-              <span className="min-w-0 flex-1 truncate">{entry.displayName}</span>
+              <AccountName environmentId={environmentId} entry={entry} entries={all} />
               <span
                 className={`shrink-0 rounded-full px-2 text-xs ${
                   status === "connected"

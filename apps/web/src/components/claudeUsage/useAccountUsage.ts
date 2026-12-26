@@ -77,7 +77,7 @@ export function useAccountUsage(
     ),
     shared,
     period,
-    ...accountSpend(buckets, budget, eurPerUsd),
+    ...accountSpend(buckets, eurPerUsd),
     refresh: () => void view.refresh(),
   };
 }

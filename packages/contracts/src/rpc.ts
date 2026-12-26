@@ -18,6 +18,9 @@ import {
   StudioImportPreview,
   StudioImportPreviewInput,
   StudioImportResult,
+  StudioCloudSync,
+  StudioCloudSyncInput,
+  StudioMemoryStatus,
   StudioPromptHistory,
   StudioPromptHistoryInput,
   StudioSummarizeInput,
@@ -581,6 +584,8 @@ export const WS_METHODS = {
   studioImport: "studio.import",
   studioSummarize: "studio.summarize",
   studioPromptHistory: "studio.promptHistory",
+  studioMemoryStatus: "studio.memoryStatus",
+  studioConnectCloudSync: "studio.connectCloudSync",
   softwareList: "software.list",
   softwareConnect: "software.connect",
   softwareTest: "software.test",
@@ -1939,6 +1944,18 @@ const WsStudioPromptHistoryRpc = Rpc.make(WS_METHODS.studioPromptHistory, {
   error: Schema.Union([StudioError, EnvironmentAuthorizationError]),
 });
 
+const WsStudioMemoryStatusRpc = Rpc.make(WS_METHODS.studioMemoryStatus, {
+  payload: Schema.Struct({}),
+  success: StudioMemoryStatus,
+  error: Schema.Union([StudioError, EnvironmentAuthorizationError]),
+});
+
+const WsStudioConnectCloudSyncRpc = Rpc.make(WS_METHODS.studioConnectCloudSync, {
+  payload: StudioCloudSyncInput,
+  success: StudioCloudSync,
+  error: Schema.Union([StudioError, EnvironmentAuthorizationError]),
+});
+
 const WsSoftwareRemoveLogsRpc = Rpc.make(WS_METHODS.softwareRemoveLogs, {
   payload: SoftwareRemoveLogsInput,
   success: SoftwareSnapshot,
@@ -3105,6 +3122,8 @@ export const WsRpcGroup = RpcGroup.make(
   WsStudioImportRpc,
   WsStudioSummarizeRpc,
   WsStudioPromptHistoryRpc,
+  WsStudioMemoryStatusRpc,
+  WsStudioConnectCloudSyncRpc,
   WsSoftwareRemoveLogsRpc,
   WsSoftwareListRpc,
   WsSoftwareConnectRpc,

@@ -1,3 +1,6 @@
+import { MemoryActions, MemoryBadge } from "../claudeMemory/MemoryStatus";
+import { scopedThreadKey } from "@t3tools/client-runtime/environment";
+import { useQuietThreadProjection } from "../../state/entities";
 import { ReasoningStats } from "../claudeUsage/ReasoningStats";
 import { TimelinePendingApprovalRow } from "./TimelinePendingApprovalRow";
 import { workEntryIconName } from "@t3tools/client-runtime/work-log/entry-icon";
@@ -367,10 +370,34 @@ function rowRelatedThreads(
   return reference ? [reference] : [];
 }
 
+function MemoryNotice({ threadId }: { readonly threadId: ThreadId }) {
+  const environmentId = use(TimelineRowCtx).activeThreadEnvironmentId;
+  const threadRef = scopeThreadRef(environmentId, threadId);
+  const projectId = useQuietThreadProjection(threadRef)?.projection.thread.projectId;
+  const scope = {
+    projectKey: projectId ? `${environmentId}:${projectId}` : null,
+    threadKey: scopedThreadKey(threadRef),
+  };
+  return (
+    <div className="flex flex-wrap items-center gap-2 py-1" data-memory-notice="">
+      <MemoryBadge environmentId={environmentId} />
+      <MemoryActions environmentId={environmentId} scope={scope} />
+    </div>
+  );
+}
+
 export const SimpleWorkEntryRow = memo(function SimpleWorkEntryRow(props: WorkEntryRowProps) {
   const item = props.workEntry.projectedItem?.item;
   const childThreadId =
     item?.type === "notification" ? notificationChildThreadId(item.source) : undefined;
+  if (item?.type === "system_notice" && /cloud sync/i.test(item.message)) {
+    return (
+      <>
+        <MemoryNotice threadId={item.threadId} />
+        <WorkEntryLogRow {...props} />
+      </>
+    );
+  }
   if (item?.type !== "notification" || childThreadId === undefined) {
     return <WorkEntryLogRow {...props} />;
   }

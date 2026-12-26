@@ -1,3 +1,5 @@
+import { useAccountName } from "../claudeAccounts/names";
+import { ProviderInstanceIcon } from "../chat/ProviderInstanceIcon";
 import { useAtomValue } from "@effect/atom-react";
 import { scopedThreadKey } from "@t3tools/client-runtime/environment";
 import { PROVIDER_DISPLAY_NAMES } from "@t3tools/contracts/model";
@@ -190,6 +192,7 @@ export function QueueDrawer({ threadRef }: { readonly threadRef: ScopedThreadRef
     shell ? view.overBudget[shell.modelSelection.instanceId] : undefined,
   );
   const providers = deriveProviderInstanceEntries(useAtomValue(primaryServerProvidersAtom));
+  const accountName = useAccountName();
   const startTurn = useOrchestrationCommand(threadEnvironment.startTurn, { reportFailure: false });
   const interrupt = useOrchestrationCommand(threadEnvironment.interruptTurn, {
     reportFailure: false,
@@ -290,8 +293,8 @@ export function QueueDrawer({ threadRef }: { readonly threadRef: ScopedThreadRef
         <div className="flex flex-col gap-1 rounded-md border border-warning/50 p-2">
           <p className="text-sm">
             {resetMs
-              ? gt`Limit reached with ${{ name: entry?.displayName ?? shell?.modelSelection.model ?? "" }} until ${{ date: new Intl.DateTimeFormat(locale, { dateStyle: "short", timeStyle: "short" }).format(resetMs) }}`
-              : gt`Limit reached with ${{ name: entry?.displayName ?? shell?.modelSelection.model ?? "" }}. The reset time is unknown.`}{" "}
+              ? gt`Limit reached with ${{ name: entry ? accountName(entry, providers) : (shell?.modelSelection.model ?? "") }} until ${{ date: new Intl.DateTimeFormat(locale, { dateStyle: "short", timeStyle: "short" }).format(resetMs) }}`
+              : gt`Limit reached with ${{ name: entry ? accountName(entry, providers) : (shell?.modelSelection.model ?? "") }}. The reset time is unknown.`}{" "}
             {resetMs ? <Countdown untilMs={resetMs} /> : null}
           </p>
           <Menu>
@@ -309,7 +312,13 @@ export function QueueDrawer({ threadRef }: { readonly threadRef: ScopedThreadRef
                     onClick={() => void runElsewhere(item.instanceId)}
                   >
                     {PROVIDER_DISPLAY_NAMES[item.driverKind] ?? item.driverKind} ·{" "}
-                    {item.displayName}
+                    <ProviderInstanceIcon
+                      driverKind={item.driverKind}
+                      displayName={item.displayName}
+                      accentColor={item.accentColor}
+                      className="size-4"
+                    />
+                    {accountName(item, providers)}
                   </MenuItem>
                 ))}
             </MenuPopup>

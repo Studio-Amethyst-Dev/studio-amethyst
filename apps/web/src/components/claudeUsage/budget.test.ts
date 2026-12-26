@@ -20,47 +20,23 @@ const bucket = (
     reasoningTokens: 0,
   },
   costUsd: usd.input + usd.output,
-  categoryCostUsd: { input: usd.input, cacheRead: 0, cacheWrite: 0, output: usd.output },
   costSource,
 });
 
 describe("accountSpend", () => {
-  const budget: AccountBudget = { cycle: "monthly" };
-
   it("converts the recorded dollars into euros", () => {
     const spend = accountSpend(
       [bucket(1_000_000, 200_000, { input: 3, output: 3 }), bucket(0, 0, { input: 4, output: 0 })],
-      budget,
       0.9,
     );
     expect(spend.spentEur).toBeCloseTo(9);
     expect(spend.totalTokens).toBe(1_200_000);
-    expect(spend.autoInput).toBeCloseTo(6.3);
-    expect(spend.autoOutput).toBeCloseTo(13.5);
   });
 
-  it("uses the user's euro rates, keeping the recorded price for a side left unset", () => {
-    const usage = [bucket(2_000_000, 1_000_000, { input: 6, output: 15 })];
-    expect(
-      accountSpend(usage, { ...budget, inputEurPerM: 1, outputEurPerM: 2 }, 0.9).spentEur,
-    ).toBeCloseTo(4);
-    expect(accountSpend(usage, { ...budget, inputEurPerM: 1 }, 0.9).spentEur).toBeCloseTo(15.5);
-  });
-
-  it("costs nothing for a free model and flags an unpriced one until a rate is set", () => {
-    const local = [bucket(500, 500, { input: 0, output: 0 })];
-    expect(accountSpend(local, budget, 0.92).spentEur).toBe(0);
+  it("costs nothing for a free model and flags an unpriced one", () => {
+    expect(accountSpend([bucket(500, 500, { input: 0, output: 0 })], 0.92).spentEur).toBe(0);
     const unknown = [bucket(500, 500, { input: 0, output: 0 }, "unpriced")];
-    expect(accountSpend(unknown, budget, 0.92).unpriced).toBe(true);
-    expect(accountSpend(unknown, { ...budget, inputEurPerM: 1 }, 0.92).unpriced).toBe(false);
-  });
-
-  it("is zero with nothing recorded", () => {
-    expect(accountSpend([], budget, 0.92)).toMatchObject({
-      spentEur: 0,
-      totalTokens: 0,
-      autoInput: null,
-    });
+    expect(accountSpend(unknown, 0.92).unpriced).toBe(true);
   });
 });
 

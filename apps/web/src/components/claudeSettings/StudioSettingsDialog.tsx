@@ -9,14 +9,23 @@ import { CompactionSection } from "./CompactionSection";
 import { DataSection } from "./DataSection";
 import { NotificationSection } from "./NotificationSection";
 import { LayoutSection, WatchdogSection } from "./PreferenceSections";
+import { StartupSection } from "./StartupSection";
 
-type SectionId = "changelog" | "data" | "compaction" | "notifications" | "layout" | "watchdog";
+type SectionId =
+  | "changelog"
+  | "startup"
+  | "data"
+  | "compaction"
+  | "notifications"
+  | "layout"
+  | "watchdog";
 
 function StudioSettingsWindow() {
   const gt = useGT();
   const [section, setSection] = useState<SectionId>("changelog");
   const sections: ReadonlyArray<{ readonly id: SectionId; readonly label: string }> = [
     { id: "changelog", label: gt`What's new & guide · v0.1` },
+    { id: "startup", label: gt`Startup & behaviour` },
     { id: "data", label: gt`Data & migration` },
     { id: "compaction", label: gt`Compaction` },
     { id: "notifications", label: gt`Notifications` },
@@ -44,6 +53,7 @@ function StudioSettingsWindow() {
       </nav>
       <div className="flex min-h-0 min-w-0 flex-1 flex-col gap-4 overflow-y-auto pe-1 text-sm">
         {section === "changelog" ? <ChangelogSection /> : null}
+        {section === "startup" ? <StartupSection /> : null}
         {section === "data" ? <DataSection /> : null}
         {section === "compaction" ? <CompactionSection /> : null}
         {section === "notifications" ? <NotificationSection /> : null}

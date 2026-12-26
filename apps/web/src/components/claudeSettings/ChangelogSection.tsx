@@ -20,6 +20,18 @@ function useVersion01(): ReadonlyArray<Feature> {
       how: gt`Use “Connect an AI account” in the account menu above a discussion or in the Studio sidebar. An expired account has a “Reconnect now” button beside its name.`,
     },
     {
+      id: "names",
+      title: gt`Account names`,
+      what: gt`Each account shows its connector's logo and a name: “Account 1”, “Account 2”, or the one you choose.`,
+      how: gt`Click the pencil or double-click a name in the connection window or in “Quotas and budget”, or choose “Rename this account” in the account menu. An empty name brings back the number.`,
+    },
+    {
+      id: "startup",
+      title: gt`Startup and default behaviour`,
+      what: gt`Chooses the interface, the first screen and the connector and model used when the app starts.`,
+      how: gt`Open the violet gear, then “Startup & behaviour”. Nothing changes until you choose something else.`,
+    },
+    {
       id: "panel",
       title: gt`Thread details on the right`,
       what: gt`The machine, checkout, actions, branch, changes and agents of the discussion stay in one place, and share that side with the search results.`,
@@ -57,9 +69,15 @@ function useVersion01(): ReadonlyArray<Feature> {
     },
     {
       id: "tokens",
-      title: gt`Tokens, time and budgets`,
-      what: gt`Estimates the tokens before sending, times each answer and follows a budget for each account.`,
-      how: gt`Read the bar above the message field. Open the quota card at the bottom of the Studio sidebar to set a budget.`,
+      title: gt`Tokens and time on demand`,
+      what: gt`Estimates one request: your text, mentioned and attached files, skills and the discussion's context, then the time from the model's measured speed. Token counts are approximate.`,
+      how: gt`Write your message, then click “Calculate tokens & time” above the field. The result clears when you send or rewrite the message.`,
+    },
+    {
+      id: "usage",
+      title: gt`Quotas and subscriptions`,
+      what: gt`Plans show their monthly price and the provider's own limits, as on the Usage page, with the reset time. API keys are followed in euros.`,
+      how: gt`Open the quota card at the bottom of the Studio sidebar. Set the price of a plan, or the budget and reset cycle of an API key.`,
     },
     {
       id: "skills",
@@ -90,6 +108,12 @@ function useVersion01(): ReadonlyArray<Feature> {
       title: gt`Token saver`,
       what: gt`Reduces what each request costs, per project or discussion, and shows what was saved.`,
       how: gt`Turn on “Token saver” above the message field and choose the methods in its menu.`,
+    },
+    {
+      id: "memory",
+      title: gt`Memory and compaction status`,
+      what: gt`Shows whether your memory is kept locally for free, synced by the paid claude-mem Cloud Sync, or not connected.`,
+      how: gt`In the Token saver menu, or above a “Cloud Sync” notice, use “Connect locally” or “Connect Cloud Sync”. Cloud Sync opens cmem.ai and needs a paid account.`,
     },
     {
       id: "queue",

@@ -7,10 +7,11 @@ import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { deriveProviderInstanceEntries, type ProviderInstanceEntry } from "../../providerInstances";
 import { newMessageId } from "../../lib/utils";
 import { useQuietThreadShells, useThreadProjection } from "../../state/entities";
-import { primaryServerProvidersAtom } from "../../state/server";
+import { primaryServerProvidersAtom, primaryServerSettingsAtom } from "../../state/server";
 import { threadEnvironment } from "../../state/threads";
 import { useOrchestrationCommand } from "../../state/use-orchestration-command";
 import { DEFAULT_INTERACTION_MODE } from "../../types";
+import { billingOf } from "../claudeUsage/billing";
 import { useBudgets } from "../claudeUsage/budget";
 import { useAccountUsage } from "../claudeUsage/useAccountUsage";
 import { useStudioSettings } from "../claudeSettings/studioSettings";
@@ -229,6 +230,7 @@ export function AutoRunner() {
   const shells = useQuietThreadShells();
   const { store } = useAutoStore();
   const budgets = useBudgets();
+  const instances = useAtomValue(primaryServerSettingsAtom).providerInstances;
   const entries = deriveProviderInstanceEntries(useAtomValue(primaryServerProvidersAtom));
   if (!sole) return null;
   const watched = shells.filter((shell) => {
@@ -243,7 +245,16 @@ export function AutoRunner() {
         <ThreadRunner key={`${shell.environmentId}:${shell.id}`} shell={shell} />
       ))}
       {entries
-        .filter((entry) => budgets.budgetFor(entry.instanceId).budgetEur !== undefined)
+        .filter(
+          (entry) =>
+            budgets.budgetFor(entry.instanceId).budgetEur !== undefined &&
+            // A plan is held back by its provider's limits, not by a price per token.
+            billingOf(
+              entry.snapshot.auth,
+              instances[entry.instanceId],
+              (entry.snapshot.usageLimits?.windows.length ?? 0) > 0,
+            ) !== "subscription",
+        )
         .map((entry) => (
           <BudgetProbe key={entry.instanceId} entry={entry} entries={entries} />
         ))}

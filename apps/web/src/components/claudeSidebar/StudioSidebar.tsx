@@ -6,10 +6,14 @@ import { useLocalStorage } from "../../hooks/useLocalStorage";
 import ThreadSidebar from "../Sidebar";
 import { SidebarChromeFooter, SidebarChromeHeader } from "../sidebar/SidebarChrome";
 import type { SidebarRouteReveal } from "../sidebar/routeReveal";
+import { applyStartupInterface } from "../claudeStartup/launch";
 import { Button } from "../ui/button";
 import { ClaudeSidebar } from "./ClaudeSidebar";
 
 const View = Schema.Literals(["t3", "studio"]);
+
+// Before the first render, which reads the sidebar in use.
+applyStartupInterface();
 
 /**
  * T3 Code's own sidebar beside the studio one. The native list stays mounted while hidden,

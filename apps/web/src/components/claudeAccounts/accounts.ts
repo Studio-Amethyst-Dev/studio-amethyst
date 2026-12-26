@@ -64,6 +64,8 @@ function save(
   instances: Instances,
   instance: ProviderInstanceConfig,
   same: (other: ProviderInstanceConfig) => boolean,
+  /** Names the new id when the account itself is left to its number. */
+  label = instance.displayName ?? instance.driver,
 ): ProviderInstanceMutation {
   const existing = Object.entries(instances).find(([, other]) => same(other));
   if (existing) {
@@ -72,7 +74,7 @@ function save(
   const instanceId = newProviderInstanceId(
     {
       driver: instance.driver,
-      label: instance.displayName ?? instance.driver,
+      label,
       instanceIdOverride: null,
     },
     takenProviderInstanceIds({ providerInstances: instances }),
@@ -156,11 +158,11 @@ export function isolatedClaudeAccount(instances: Instances): ProviderInstanceMut
     instances,
     {
       driver: ProviderDriverKind.make("claudeAgent"),
-      displayName: `Claude ${number}`,
       enabled: true,
       config: { enabled: true, homePath: `~/.claude_compte${number}` },
     },
     () => false,
+    `Claude ${number}`,
   );
 }
 

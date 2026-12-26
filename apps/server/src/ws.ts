@@ -285,7 +285,9 @@ import * as ServerSecretStore from "./auth/ServerSecretStore.ts";
 import { StudioError } from "@t3tools/contracts/studio";
 import { ProviderInstanceId } from "@t3tools/contracts/providerInstance";
 import * as StudioImport from "./studio/StudioImport.ts";
+import * as ChildProcessSpawner from "effect/process/ChildProcessSpawner";
 import { studioSummaryPrompt } from "./studio/summaryPrompt.ts";
+import { connectCloudSync, memoryStatus } from "./studio/memory.ts";
 import { promptHistory } from "./studio/promptHistory.ts";
 import * as SoftwareConnections from "./software/SoftwareConnections.ts";
 import type { ProjectId } from "@t3tools/contracts/baseSchemas";
@@ -3569,6 +3571,9 @@ const layerWsRpc = (
         const skillLibrary = yield* SkillLibrary.SkillLibrary;
         const software = yield* SoftwareConnections.SoftwareConnections;
         const searchSql = yield* SqlClient.SqlClient;
+        const memoryContext = yield* Effect.context<
+          FileSystem.FileSystem | Path.Path | ChildProcessSpawner.ChildProcessSpawner
+        >();
         const studioContext = yield* Effect.context<
           | FileSystem.FileSystem
           | Path.Path
@@ -4824,6 +4829,9 @@ const layerWsRpc = (
                 Effect.map((summary) => ({ summary })),
                 Effect.mapError((error) => new StudioError({ detail: error.detail })),
               ),
+          [WS_METHODS.studioMemoryStatus]: () => memoryStatus.pipe(Effect.provide(memoryContext)),
+          [WS_METHODS.studioConnectCloudSync]: ({ cwd }) =>
+            connectCloudSync(cwd).pipe(Effect.provide(memoryContext)),
           [WS_METHODS.studioPromptHistory]: (input) =>
             promptHistory(input).pipe(Effect.provideService(SqlClient.SqlClient, searchSql)),
           [WS_METHODS.softwareList]: () => software.list,

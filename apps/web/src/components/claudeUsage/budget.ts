@@ -10,8 +10,8 @@ const AccountBudget = Schema.Struct({
   cycle: Schema.Literals(BUDGET_CYCLES),
   budgetEur: Schema.optional(Schema.Number),
   tokenCap: Schema.optional(Schema.Number),
-  inputEurPerM: Schema.optional(Schema.Number),
-  outputEurPerM: Schema.optional(Schema.Number),
+  /** The price of a monthly plan, when the user set it. */
+  monthlyEur: Schema.optional(Schema.Number),
   /** For 5h, when a window starts; for custom, when the period being counted started. */
   anchorMs: Schema.optional(Schema.Number),
   customResetMs: Schema.optional(Schema.Number),
@@ -127,47 +127,24 @@ const USAGE_KINDS: Readonly<Record<string, UsageProviderKind>> = {
 /** Null for agents T3 Code keeps no usage records for. */
 export const usageKind = (driver: string): UsageProviderKind | null => USAGE_KINDS[driver] ?? null;
 
-/** Tokens and euros for the recorded usage. A rate the user set replaces the recorded price. */
+/** Tokens and euros for the usage T3 Code recorded, at its own prices. */
 export function accountSpend(
-  buckets: ReadonlyArray<
-    Pick<UsageBucket, "totals" | "costUsd" | "categoryCostUsd" | "costSource">
-  >,
-  budget: AccountBudget,
+  buckets: ReadonlyArray<Pick<UsageBucket, "totals" | "costUsd" | "costSource">>,
   eurPerUsd: number,
 ) {
-  let inputTokens = 0;
-  let outputTokens = 0;
-  let inputUsd = 0;
-  let outputUsd = 0;
+  let totalTokens = 0;
   let costUsd = 0;
   let unpriced = false;
   for (const bucket of buckets) {
     const { totals } = bucket;
-    inputTokens +=
-      totals.uncachedInputTokens + totals.cachedInputTokens + totals.cacheCreationTokens;
     // Reasoning is already part of output.
-    outputTokens += totals.outputTokens;
+    totalTokens +=
+      totals.uncachedInputTokens +
+      totals.cachedInputTokens +
+      totals.cacheCreationTokens +
+      totals.outputTokens;
     costUsd += bucket.costUsd;
-    const split = bucket.categoryCostUsd;
-    if (split) {
-      inputUsd += split.input + split.cacheRead + split.cacheWrite;
-      outputUsd += split.output;
-    }
     if (bucket.costSource === "unpriced") unpriced = true;
   }
-  const autoInput = inputTokens > 0 ? ((inputUsd * eurPerUsd) / inputTokens) * 1e6 : null;
-  const autoOutput = outputTokens > 0 ? ((outputUsd * eurPerUsd) / outputTokens) * 1e6 : null;
-  const manual = budget.inputEurPerM !== undefined || budget.outputEurPerM !== undefined;
-  const spentEur = manual
-    ? (inputTokens * (budget.inputEurPerM ?? autoInput ?? 0) +
-        outputTokens * (budget.outputEurPerM ?? autoOutput ?? 0)) /
-      1e6
-    : costUsd * eurPerUsd;
-  return {
-    totalTokens: inputTokens + outputTokens,
-    autoInput,
-    autoOutput,
-    spentEur,
-    unpriced: unpriced && !manual,
-  };
+  return { totalTokens, spentEur: costUsd * eurPerUsd, unpriced };
 }

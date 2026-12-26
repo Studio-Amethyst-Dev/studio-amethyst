@@ -310,6 +310,8 @@ const RPC_AGGREGATES = {
   [WS_METHODS.studioImport]: "studio",
   [WS_METHODS.studioSummarize]: "studio",
   [WS_METHODS.studioPromptHistory]: "studio",
+  [WS_METHODS.studioMemoryStatus]: "studio",
+  [WS_METHODS.studioConnectCloudSync]: "studio",
   [WS_METHODS.subscribeAuthAccess]: "auth",
 } as const satisfies Readonly<Record<WsRpcMethod, string>>;
 

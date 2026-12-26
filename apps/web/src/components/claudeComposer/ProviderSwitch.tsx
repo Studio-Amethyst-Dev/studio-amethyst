@@ -1,11 +1,17 @@
 import { PROVIDER_DISPLAY_NAMES } from "@t3tools/contracts/model";
+import type { EnvironmentId } from "@t3tools/contracts/baseSchemas";
 import type { ProviderDriverKind, ProviderInstanceId } from "@t3tools/contracts/providerInstance";
+import { useParams } from "@tanstack/react-router";
 import { useGT } from "gt-react";
-import { CheckIcon, ChevronDownIcon, PlugIcon } from "lucide-react";
-import { createContext, use } from "react";
+import { CheckIcon, ChevronDownIcon, PencilIcon, PlugIcon } from "lucide-react";
+import { createContext, use, useState } from "react";
 import { createPortal } from "react-dom";
 
 import { isProviderInstancePickerReady, type ProviderInstanceEntry } from "../../providerInstances";
+import { usePrimaryEnvironmentId } from "../../state/environments";
+import { useAccountName } from "../claudeAccounts/names";
+import { RenameAccountForm } from "../claudeAccounts/RenameAccount";
+import { Dialog, DialogHeader, DialogPanel, DialogPopup, DialogTitle } from "../ui/dialog";
 import { ComposerControl, type ComposerControlSize } from "../chat/ComposerControl";
 import { composerFloatingLayerProps } from "../chat/composerEventScope";
 import { ProviderInstanceIcon } from "../chat/ProviderInstanceIcon";
@@ -75,6 +81,7 @@ function Entries(
     readonly label: (entry: ProviderInstanceEntry) => string;
     /** Ends the list with the way to another account. */
     readonly connect?: boolean;
+    readonly onRename?: () => void;
   },
 ) {
   const gt = useGT();
@@ -97,6 +104,12 @@ function Entries(
       {props.connect ? (
         <>
           <MenuSeparator />
+          {props.onRename ? (
+            <MenuItem onClick={props.onRename}>
+              <PencilIcon />
+              {gt`Rename this account`}
+            </MenuItem>
+          ) : null}
           <MenuItem onClick={() => openAccountHub()}>
             <PlugIcon />
             {gt`Connect an AI account`}
@@ -155,6 +168,14 @@ export function ConnectorButton(
 export function AccountBadge(props: ProviderSwitchProps) {
   const gt = useGT();
   const slot = use(AccountSlotContext);
+  const accountName = useAccountName();
+  const routed = useParams({
+    strict: false,
+    select: (params) => ("environmentId" in params ? (params.environmentId ?? null) : null),
+  }) as EnvironmentId | null;
+  const primary = usePrimaryEnvironmentId();
+  const environmentId = routed ?? primary;
+  const [renaming, setRenaming] = useState(false);
   const active = props.entries.find((entry) => entry.instanceId === props.activeInstanceId);
   if (!slot) return null;
   if (!active) return createPortal(<ConnectAccountButton />, slot);
@@ -166,12 +187,12 @@ export function AccountBadge(props: ProviderSwitchProps) {
             <ComposerControl
               size="xs"
               data-account-badge=""
-              aria-label={gt`Account: ${{ name: active.displayName }}`}
+              aria-label={gt`Account: ${{ name: accountName(active, props.entries) }}`}
             />
           }
         >
           <ProviderIcon entry={active} />
-          <span className="max-w-32 truncate">{active.displayName}</span>
+          <span className="max-w-32 truncate">{accountName(active, props.entries)}</span>
           <ChevronDownIcon />
         </MenuTrigger>
         <Entries
@@ -180,10 +201,30 @@ export function AccountBadge(props: ProviderSwitchProps) {
             (entry) => entry.enabled && entry.driverKind === active.driverKind,
           )}
           isActive={(entry) => entry.instanceId === props.activeInstanceId}
-          label={(entry) => entry.displayName}
+          label={(entry) => accountName(entry, props.entries)}
           connect
+          onRename={() => setRenaming(true)}
         />
       </Menu>
+      {environmentId === null ? null : (
+        <Dialog open={renaming} onOpenChange={setRenaming}>
+          <DialogPopup className="max-w-sm">
+            <DialogHeader>
+              <DialogTitle>{gt`Rename this account`}</DialogTitle>
+            </DialogHeader>
+            <DialogPanel>
+              {renaming ? (
+                <RenameAccountForm
+                  environmentId={environmentId}
+                  entry={active}
+                  entries={props.entries}
+                  onDone={() => setRenaming(false)}
+                />
+              ) : null}
+            </DialogPanel>
+          </DialogPopup>
+        </Dialog>
+      )}
       {active.snapshot.auth.status === "unauthenticated" ? (
         <Button type="button" size="xs" onClick={() => openAccountHub(active.instanceId, true)}>
           {gt`Reconnect now`}

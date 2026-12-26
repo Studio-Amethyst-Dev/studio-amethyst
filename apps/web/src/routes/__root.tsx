@@ -1,4 +1,6 @@
 import { AccountHub } from "../components/claudeAccounts/AccountHub";
+import { CloudSyncDialog } from "../components/claudeMemory/MemoryStatus";
+import { StudioStartup } from "../components/claudeStartup/StudioStartup";
 import { AutoRunner } from "../components/claudeAuto/AutoRunner";
 import { CompletionNotices } from "../components/claudeNotice/CompletionNotices";
 import { useBroadcastMode } from "~/hooks/useBroadcastMode";
@@ -239,6 +241,8 @@ function RootRouteBranch() {
       <AutoRunner />
       {/* The Welcome page has its own way to connect accounts. */}
       {isWelcome ? null : <AccountHub />}
+      <StudioStartup />
+      <CloudSyncDialog />
       <AppSidebarLayout showSidebar={!isWelcome}>
         <Outlet />
       </AppSidebarLayout>

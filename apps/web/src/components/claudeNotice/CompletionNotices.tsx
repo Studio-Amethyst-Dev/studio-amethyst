@@ -7,6 +7,7 @@ import { deriveProviderInstanceEntries } from "../../providerInstances";
 import { useProjects } from "../../state/entities";
 import { serverEnvironment } from "../../state/server";
 import { unlockNotificationAudio } from "../../threadNotifications";
+import { useAccountName } from "../claudeAccounts/names";
 import { readStudioSettings, useStudioSettings } from "../claudeSettings/studioSettings";
 import { ProviderInstanceIcon } from "../chat/ProviderInstanceIcon";
 import { Button } from "../ui/button";
@@ -23,9 +24,9 @@ function Notice({ notice }: { readonly notice: CompletionNotice }) {
   // Read when the card appears, like its timer.
   const [seconds] = useState(() => readStudioSettings().noticeSeconds);
   const config = useAtomValue(serverEnvironment.configValueAtom(notice.environmentId));
-  const entry = deriveProviderInstanceEntries(config?.providers ?? []).find(
-    (candidate) => candidate.instanceId === notice.instanceId,
-  );
+  const entries = deriveProviderInstanceEntries(config?.providers ?? []);
+  const entry = entries.find((candidate) => candidate.instanceId === notice.instanceId);
+  const accountName = useAccountName();
   const model = entry?.models.find((candidate) => candidate.slug === notice.model)?.name;
   const project = useProjects().find(
     (candidate) =>
@@ -51,7 +52,10 @@ function Notice({ notice }: { readonly notice: CompletionNotice }) {
             className="size-4"
           />
         ) : null}
-        <span className="min-w-0 truncate">{model ?? notice.model}</span>
+        <span className="min-w-0 truncate">
+          {entry ? `${accountName(entry, entries)} · ` : ""}
+          {model ?? notice.model}
+        </span>
       </span>
       <span className="font-medium text-sm">{gt`AI has finished responding`}</span>
       <span className="truncate text-xs opacity-80">

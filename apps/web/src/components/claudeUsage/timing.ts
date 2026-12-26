@@ -2,6 +2,17 @@ import * as Schema from "effect/Schema";
 
 import { useLocalStorage } from "../../hooks/useLocalStorage";
 
+const Speeds = Schema.Record(
+  Schema.String,
+  Schema.Struct({ tokensPerSecond: Schema.Number, outputTokens: Schema.Number }),
+);
+const NO_SPEEDS: typeof Speeds.Type = {};
+
+/** What each model's replies measured in the threads opened here. */
+export function useModelSpeeds() {
+  return useLocalStorage("t3code:model-speeds:v1", NO_SPEEDS, Speeds);
+}
+
 const Durations = Schema.Record(Schema.String, Schema.Number);
 const NO_DURATIONS: typeof Durations.Type = {};
 

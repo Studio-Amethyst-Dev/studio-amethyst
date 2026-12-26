@@ -1630,6 +1630,15 @@ export function createServerEnvironmentAtoms<R, E>(
       tag: WS_METHODS.studioPromptHistory,
       idleTtlMs: 30_000,
     }),
+    studioMemoryStatus: createEnvironmentRpcQueryAtomFamily(runtime, {
+      label: "environment-data:server:studio-memory-status",
+      tag: WS_METHODS.studioMemoryStatus,
+      idleTtlMs: 30_000,
+    }),
+    studioConnectCloudSync: createEnvironmentRpcCommand(runtime, {
+      label: "environment-data:server:studio-connect-cloud-sync",
+      tag: WS_METHODS.studioConnectCloudSync,
+    }),
     previewStudioImport: createEnvironmentRpcCommand(runtime, {
       label: "environment-data:server:preview-studio-import",
       tag: WS_METHODS.studioImportPreview,
