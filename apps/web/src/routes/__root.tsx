@@ -1,3 +1,4 @@
+import { AccountHub } from "../components/claudeAccounts/AccountHub";
 import { AutoRunner } from "../components/claudeAuto/AutoRunner";
 import { CompletionNotices } from "../components/claudeNotice/CompletionNotices";
 import { useBroadcastMode } from "~/hooks/useBroadcastMode";
@@ -236,6 +237,8 @@ function RootRouteBranch() {
       {/* Setup starts with an empty workspace, so the Welcome page has no thread list. */}
       <CompletionNotices />
       <AutoRunner />
+      {/* The Welcome page has its own way to connect accounts. */}
+      {isWelcome ? null : <AccountHub />}
       <AppSidebarLayout showSidebar={!isWelcome}>
         <Outlet />
       </AppSidebarLayout>

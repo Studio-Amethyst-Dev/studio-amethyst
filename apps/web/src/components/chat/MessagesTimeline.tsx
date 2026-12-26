@@ -916,7 +916,11 @@ const ConversationTimeline = memo(function ConversationTimeline({
           (row) =>
             (row.kind === "message" || row.kind === "assistant-meta") && row.message.id === id,
         );
-        if (index === -1) return false;
+        if (index === -1) {
+          // An older message: ask for its page, and the rows that arrive try again.
+          if (historyControls && !historyControls.loading) historyControls.onLoadEarlier(id);
+          return false;
+        }
         navigateTimeline();
         void listRef.current?.scrollToIndex({
           index,
@@ -925,7 +929,7 @@ const ConversationTimeline = memo(function ConversationTimeline({
         });
         return true;
       }),
-    [rows, routeThreadKey, listRef, navigateTimeline],
+    [rows, routeThreadKey, listRef, navigateTimeline, historyControls],
   );
   const restoreReady = restoringThreadPosition && rows.length > 0;
   const reportLeftEnd = useStableCallback(() => onIsAtEndChange(false));

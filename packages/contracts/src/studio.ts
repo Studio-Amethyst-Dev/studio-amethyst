@@ -78,6 +78,29 @@ export type StudioSummarizeInput = typeof StudioSummarizeInput.Type;
 export const StudioSummary = Schema.Struct({ summary: Schema.String });
 export type StudioSummary = typeof StudioSummary.Type;
 
+export const StudioPromptHistoryInput = Schema.Struct({
+  scope: Schema.Literals(["thread", "project"]),
+  /** The thread or project id. */
+  id: TrimmedNonEmptyString,
+  /** Changes when a new message is sent, so a cached answer is asked again. */
+  revision: Schema.optional(Schema.String),
+});
+export type StudioPromptHistoryInput = typeof StudioPromptHistoryInput.Type;
+
+export const StudioPrompt = Schema.Struct({
+  messageId: Schema.String,
+  threadId: Schema.String,
+  threadTitle: Schema.String,
+  text: Schema.String,
+  at: Schema.String,
+  /** Its place among every prompt of the scope, from 1. */
+  number: Schema.Number,
+});
+export type StudioPrompt = typeof StudioPrompt.Type;
+
+export const StudioPromptHistory = Schema.Struct({ prompts: Schema.Array(StudioPrompt) });
+export type StudioPromptHistory = typeof StudioPromptHistory.Type;
+
 export class StudioError extends Schema.TaggedError<StudioError>()("StudioError", {
   detail: Schema.String,
   cause: Schema.optional(Schema.Defect()),

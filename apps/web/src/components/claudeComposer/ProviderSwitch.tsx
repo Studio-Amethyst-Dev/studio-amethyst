@@ -9,7 +9,10 @@ import { isProviderInstancePickerReady, type ProviderInstanceEntry } from "../..
 import { ComposerControl, type ComposerControlSize } from "../chat/ComposerControl";
 import { composerFloatingLayerProps } from "../chat/composerEventScope";
 import { ProviderInstanceIcon } from "../chat/ProviderInstanceIcon";
-import { Menu, MenuItem, MenuPopup, MenuTrigger } from "../ui/menu";
+import { ConnectAccountButton } from "../claudeAccounts/AccountHub";
+import { openAccountHub } from "../claudeAccounts/hubStore";
+import { Button } from "../ui/button";
+import { Menu, MenuItem, MenuPopup, MenuSeparator, MenuTrigger } from "../ui/menu";
 
 /** The spot beside the header title where the account badge is drawn. */
 export const AccountSlotContext = createContext<HTMLElement | null>(null);
@@ -70,8 +73,11 @@ function Entries(
     readonly listed: ReadonlyArray<ProviderInstanceEntry>;
     readonly isActive: (entry: ProviderInstanceEntry) => boolean;
     readonly label: (entry: ProviderInstanceEntry) => string;
+    /** Ends the list with the way to another account. */
+    readonly connect?: boolean;
   },
 ) {
+  const gt = useGT();
   return (
     <MenuPopup align="end" {...composerFloatingLayerProps}>
       {props.listed.map((entry) => (
@@ -88,6 +94,15 @@ function Entries(
           {props.isActive(entry) ? <CheckIcon className="ms-auto size-4" /> : null}
         </MenuItem>
       ))}
+      {props.connect ? (
+        <>
+          <MenuSeparator />
+          <MenuItem onClick={() => openAccountHub()}>
+            <PlugIcon />
+            {gt`Connect an AI account`}
+          </MenuItem>
+        </>
+      ) : null}
     </MenuPopup>
   );
 }
@@ -141,31 +156,40 @@ export function AccountBadge(props: ProviderSwitchProps) {
   const gt = useGT();
   const slot = use(AccountSlotContext);
   const active = props.entries.find((entry) => entry.instanceId === props.activeInstanceId);
-  if (!slot || !active) return null;
+  if (!slot) return null;
+  if (!active) return createPortal(<ConnectAccountButton />, slot);
   return createPortal(
-    <Menu>
-      <MenuTrigger
-        render={
-          <ComposerControl
-            size="xs"
-            data-account-badge=""
-            aria-label={gt`Account: ${{ name: active.displayName }}`}
-          />
-        }
-      >
-        <ProviderIcon entry={active} />
-        <span className="max-w-32 truncate">{active.displayName}</span>
-        <ChevronDownIcon />
-      </MenuTrigger>
-      <Entries
-        {...props}
-        listed={props.entries.filter(
-          (entry) => entry.enabled && entry.driverKind === active.driverKind,
-        )}
-        isActive={(entry) => entry.instanceId === props.activeInstanceId}
-        label={(entry) => entry.displayName}
-      />
-    </Menu>,
+    <>
+      <Menu>
+        <MenuTrigger
+          render={
+            <ComposerControl
+              size="xs"
+              data-account-badge=""
+              aria-label={gt`Account: ${{ name: active.displayName }}`}
+            />
+          }
+        >
+          <ProviderIcon entry={active} />
+          <span className="max-w-32 truncate">{active.displayName}</span>
+          <ChevronDownIcon />
+        </MenuTrigger>
+        <Entries
+          {...props}
+          listed={props.entries.filter(
+            (entry) => entry.enabled && entry.driverKind === active.driverKind,
+          )}
+          isActive={(entry) => entry.instanceId === props.activeInstanceId}
+          label={(entry) => entry.displayName}
+          connect
+        />
+      </Menu>
+      {active.snapshot.auth.status === "unauthenticated" ? (
+        <Button type="button" size="xs" onClick={() => openAccountHub(active.instanceId, true)}>
+          {gt`Reconnect now`}
+        </Button>
+      ) : null}
+    </>,
     slot,
   );
 }

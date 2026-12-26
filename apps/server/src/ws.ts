@@ -286,6 +286,7 @@ import { StudioError } from "@t3tools/contracts/studio";
 import { ProviderInstanceId } from "@t3tools/contracts/providerInstance";
 import * as StudioImport from "./studio/StudioImport.ts";
 import { studioSummaryPrompt } from "./studio/summaryPrompt.ts";
+import { promptHistory } from "./studio/promptHistory.ts";
 import * as SoftwareConnections from "./software/SoftwareConnections.ts";
 import type { ProjectId } from "@t3tools/contracts/baseSchemas";
 import { LibrarySkillError } from "@t3tools/contracts/skills";
@@ -4823,6 +4824,8 @@ const layerWsRpc = (
                 Effect.map((summary) => ({ summary })),
                 Effect.mapError((error) => new StudioError({ detail: error.detail })),
               ),
+          [WS_METHODS.studioPromptHistory]: (input) =>
+            promptHistory(input).pipe(Effect.provideService(SqlClient.SqlClient, searchSql)),
           [WS_METHODS.softwareList]: () => software.list,
           [WS_METHODS.softwareConnect]: (input) => software.connect(input),
           [WS_METHODS.softwareTest]: ({ id }) => software.test(id),

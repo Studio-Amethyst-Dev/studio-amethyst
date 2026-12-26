@@ -4,17 +4,19 @@ import { useState } from "react";
 
 import { Button } from "../ui/button";
 import { Dialog, DialogHeader, DialogPanel, DialogPopup, DialogTitle } from "../ui/dialog";
+import { ChangelogSection } from "./ChangelogSection";
 import { CompactionSection } from "./CompactionSection";
 import { DataSection } from "./DataSection";
 import { NotificationSection } from "./NotificationSection";
 import { LayoutSection, WatchdogSection } from "./PreferenceSections";
 
-type SectionId = "data" | "compaction" | "notifications" | "layout" | "watchdog";
+type SectionId = "changelog" | "data" | "compaction" | "notifications" | "layout" | "watchdog";
 
 function StudioSettingsWindow() {
   const gt = useGT();
-  const [section, setSection] = useState<SectionId>("data");
+  const [section, setSection] = useState<SectionId>("changelog");
   const sections: ReadonlyArray<{ readonly id: SectionId; readonly label: string }> = [
+    { id: "changelog", label: gt`What's new & guide · v0.1` },
     { id: "data", label: gt`Data & migration` },
     { id: "compaction", label: gt`Compaction` },
     { id: "notifications", label: gt`Notifications` },
@@ -25,7 +27,7 @@ function StudioSettingsWindow() {
     <div className="flex h-[min(34rem,70dvh)] gap-3 max-sm:flex-col">
       <nav
         aria-label={gt`Studio settings`}
-        className="flex w-44 shrink-0 flex-col gap-1 max-sm:w-full max-sm:flex-row max-sm:flex-wrap"
+        className="flex w-52 shrink-0 flex-col gap-1 max-sm:w-full max-sm:flex-row max-sm:flex-wrap"
       >
         {sections.map((entry) => (
           <Button
@@ -41,6 +43,7 @@ function StudioSettingsWindow() {
         ))}
       </nav>
       <div className="flex min-h-0 min-w-0 flex-1 flex-col gap-4 overflow-y-auto pe-1 text-sm">
+        {section === "changelog" ? <ChangelogSection /> : null}
         {section === "data" ? <DataSection /> : null}
         {section === "compaction" ? <CompactionSection /> : null}
         {section === "notifications" ? <NotificationSection /> : null}

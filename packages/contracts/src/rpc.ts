@@ -18,6 +18,8 @@ import {
   StudioImportPreview,
   StudioImportPreviewInput,
   StudioImportResult,
+  StudioPromptHistory,
+  StudioPromptHistoryInput,
   StudioSummarizeInput,
   StudioSummary,
 } from "./studio.ts";
@@ -578,6 +580,7 @@ export const WS_METHODS = {
   studioImportPreview: "studio.importPreview",
   studioImport: "studio.import",
   studioSummarize: "studio.summarize",
+  studioPromptHistory: "studio.promptHistory",
   softwareList: "software.list",
   softwareConnect: "software.connect",
   softwareTest: "software.test",
@@ -1930,6 +1933,12 @@ const WsStudioSummarizeRpc = Rpc.make(WS_METHODS.studioSummarize, {
   error: Schema.Union([StudioError, EnvironmentAuthorizationError]),
 });
 
+const WsStudioPromptHistoryRpc = Rpc.make(WS_METHODS.studioPromptHistory, {
+  payload: StudioPromptHistoryInput,
+  success: StudioPromptHistory,
+  error: Schema.Union([StudioError, EnvironmentAuthorizationError]),
+});
+
 const WsSoftwareRemoveLogsRpc = Rpc.make(WS_METHODS.softwareRemoveLogs, {
   payload: SoftwareRemoveLogsInput,
   success: SoftwareSnapshot,
@@ -3095,6 +3104,7 @@ export const WsRpcGroup = RpcGroup.make(
   WsStudioImportPreviewRpc,
   WsStudioImportRpc,
   WsStudioSummarizeRpc,
+  WsStudioPromptHistoryRpc,
   WsSoftwareRemoveLogsRpc,
   WsSoftwareListRpc,
   WsSoftwareConnectRpc,

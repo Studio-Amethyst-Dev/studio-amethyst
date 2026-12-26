@@ -362,3 +362,14 @@ html[data-theme-id="amethyst-dusk"] [data-app-sidebar] {
   height: 0.625rem;
   background: #262136;
 }
+
+/* The thread details panel sits on the toolbar violet, with its own border. */
+html[data-theme-id="amethyst-dusk"] [data-thread-details-card] {
+  --popover: #191722;
+  border: 1px solid #262136;
+}
+
+html[data-theme-id="amethyst-dusk"] [data-thread-details-card] [data-prompt-history] li button {
+  background: #121118;
+  border-color: #262136;
+}

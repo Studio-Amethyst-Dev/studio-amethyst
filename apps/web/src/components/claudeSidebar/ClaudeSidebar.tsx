@@ -49,6 +49,7 @@ import { SoundToggle } from "../claudeNotice/CompletionNotices";
 import { SkillsPanel } from "../claudeSkills/SkillsPanel";
 import { SoftwareEntry } from "../claudeSoftware/SoftwareDialog";
 import { StudioSettingsButton } from "../claudeSettings/StudioSettingsDialog";
+import { ConnectAccountButton } from "../claudeAccounts/AccountHub";
 import { useStudioSettings } from "../claudeSettings/studioSettings";
 import { QuotaCard } from "../claudeUsage/QuotaCard";
 import { Button } from "../ui/button";
@@ -570,6 +571,8 @@ export function ClaudeSidebar() {
           <StudioSettingsButton />
         </div>
       </div>
+
+      <ConnectAccountButton className="mx-2 mb-2" />
 
       <div
         role="tablist"

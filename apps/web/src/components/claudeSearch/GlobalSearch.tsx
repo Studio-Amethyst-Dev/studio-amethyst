@@ -3,12 +3,14 @@ import { scopedThreadKey, scopeThreadRef } from "@t3tools/client-runtime/environ
 import type { MessageSearchMatch } from "@t3tools/contracts/messageSearch";
 import { MESSAGE_SEARCH_CONTAINS, MESSAGE_SEARCH_FLAGS } from "@t3tools/contracts/messageSearch";
 import { useNavigate } from "@tanstack/react-router";
+import type { ThreadId } from "@t3tools/contracts/baseSchemas";
 import { useGT, useMessages } from "gt-react";
 import { SearchIcon, XIcon } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 
 import { openCommandPalette } from "../../commandPaletteBus";
+import { useRightPanelStore } from "../../rightPanelStore";
 import { deriveProviderInstanceEntries } from "../../providerInstances";
 import { useProjects, useQuietThreadShells } from "../../state/entities";
 import { usePrimaryEnvironmentId } from "../../state/environments";
@@ -80,6 +82,7 @@ export function GlobalSearch(props: {
   const [filters, setFilters] = useState<ReadonlyArray<Filter>>([]);
   const [text, setText] = useState("");
   const [highlighted, setHighlighted] = useState(0);
+  const [detailsShown, setDetailsShown] = useState(false);
   const inputRef = useRef<HTMLInputElement>(null);
 
   // Read once: the offset only matters for hour filters.
@@ -93,7 +96,37 @@ export function GlobalSearch(props: {
     useMessages(),
   );
 
+  const threadId = props.thread?.id;
+  const threadRef =
+    environmentId !== null && threadId !== undefined
+      ? scopeThreadRef(environmentId, threadId as ThreadId)
+      : null;
+
+  const showDetails = () => {
+    if (!threadRef) return;
+    setDetailsShown(true);
+    // The card moves this to its inline place when there is room beside the chat.
+    useRightPanelStore.getState().setThreadPanelOpen(threadRef, "popover", true);
+  };
+
+  // The window's own details button brings the card forward, even when the results were covering
+  // an open card that the press would otherwise close.
+  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- follows the right panel store, which the header button writes
+  useEffect(() => {
+    if (!open || detailsShown) return;
+    const unsubscribe = useRightPanelStore.subscribe((state, previous) => {
+      if (state.threadPanelVisibilityByThreadKey === previous.threadPanelVisibilityByThreadKey) {
+        return;
+      }
+      unsubscribe();
+      // After the press has finished writing.
+      queueMicrotask(showDetails);
+    });
+    return unsubscribe;
+  });
+
   const show = (scoped: boolean) => {
+    setDetailsShown(false);
     setOpen(true);
     setMenuOpen(true);
     setFilters(
@@ -284,7 +317,7 @@ export function GlobalSearch(props: {
           <button
             key={`${filter.op}:${filter.value}`}
             type="button"
-            className="max-w-full truncate rounded bg-primary/25 px-1 text-xs"
+            className="max-w-32 truncate rounded bg-primary/25 px-1 text-xs"
             aria-label={gt`Remove the filter ${{ name: filter.label }}`}
             onClick={() => setFilters(filters.filter((other) => other !== filter))}
           >
@@ -300,6 +333,7 @@ export function GlobalSearch(props: {
           value={text}
           onFocus={() => setMenuOpen(true)}
           onChange={(event) => {
+            setDetailsShown(false);
             setText(event.target.value);
             setMenuOpen(true);
             setHighlighted(0);
@@ -324,6 +358,16 @@ export function GlobalSearch(props: {
             } else if (event.key === "Enter") setMenuOpen(false);
           }}
         />
+        {input && detailsShown ? (
+          <Button
+            type="button"
+            size="xs"
+            variant="secondary"
+            onClick={() => setDetailsShown(false)}
+          >
+            {gt`Results: ${{ count: results.data?.matches.length ?? 0 }}`}
+          </Button>
+        ) : null}
         <Button type="button" size="icon-xs" variant="ghost" aria-label={gt`Close`} onClick={close}>
           <XIcon />
         </Button>
@@ -374,13 +418,23 @@ export function GlobalSearch(props: {
             document.body,
           )
         : null}
-      {input
+      {input && !detailsShown
         ? createPortal(
             <aside
               aria-label={gt`Search results`}
               data-search-results=""
               className="fixed end-0 top-14 bottom-0 z-40 flex w-80 max-w-full flex-col gap-1 overflow-y-auto border-s bg-popover p-2 shadow-xl"
             >
+              {threadRef ? (
+                <div role="group" aria-label={gt`Right panel`} className="flex gap-1">
+                  <Button type="button" size="xs" variant="ghost" onClick={showDetails}>
+                    {gt`Thread details`}
+                  </Button>
+                  <Button type="button" size="xs" variant="secondary" aria-pressed>
+                    {gt`Search results`}
+                  </Button>
+                </div>
+              ) : null}
               <div className="flex items-center justify-between gap-2">
                 <p className="text-muted-foreground text-xs">
                   {results.isPending

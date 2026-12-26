@@ -1625,6 +1625,11 @@ export function createServerEnvironmentAtoms<R, E>(
       tag: WS_METHODS.messagesSearch,
       idleTtlMs: 30_000,
     }),
+    studioPromptHistory: createEnvironmentRpcQueryAtomFamily(runtime, {
+      label: "environment-data:server:studio-prompt-history",
+      tag: WS_METHODS.studioPromptHistory,
+      idleTtlMs: 30_000,
+    }),
     previewStudioImport: createEnvironmentRpcCommand(runtime, {
       label: "environment-data:server:preview-studio-import",
       tag: WS_METHODS.studioImportPreview,
