@@ -312,6 +312,7 @@ const RPC_AGGREGATES = {
   [WS_METHODS.studioPromptHistory]: "studio",
   [WS_METHODS.studioProjectContext]: "studio",
   [WS_METHODS.studioSaveProjectContext]: "studio",
+  [WS_METHODS.studioCheckSkill]: "studio",
   [WS_METHODS.studioMemoryStatus]: "studio",
   [WS_METHODS.studioConnectCloudSync]: "studio",
   [WS_METHODS.subscribeAuthAccess]: "auth",

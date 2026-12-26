@@ -134,6 +134,7 @@ export function accountSpend(
 ) {
   let totalTokens = 0;
   let costUsd = 0;
+  let weightedTokens = 0;
   let unpriced = false;
   for (const bucket of buckets) {
     const { totals } = bucket;
@@ -143,8 +144,14 @@ export function accountSpend(
       totals.cachedInputTokens +
       totals.cacheCreationTokens +
       totals.outputTokens;
+    // A provider's limit counts a cached read for far less than a new token.
+    weightedTokens +=
+      totals.uncachedInputTokens +
+      totals.cacheCreationTokens +
+      totals.outputTokens +
+      totals.cachedInputTokens / 10;
     costUsd += bucket.costUsd;
     if (bucket.costSource === "unpriced") unpriced = true;
   }
-  return { totalTokens, spentEur: costUsd * eurPerUsd, unpriced };
+  return { totalTokens, weightedTokens, spentEur: costUsd * eurPerUsd, unpriced };
 }

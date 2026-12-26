@@ -16,6 +16,7 @@ import { T } from "gt-react";
 import { useState, type ComponentProps, type ReactNode } from "react";
 import { ThreadDetailsCard } from "./ThreadDetailsCard";
 import { PromptHistory } from "../claudeHistory/PromptHistory";
+import { SkillFailures } from "../claudeSkills/SkillFailures";
 import { OpenInPicker } from "./OpenInPicker";
 import { ThreadDetailsMachineLoad } from "./ThreadDetailsMachineLoad";
 import { ThreadAutomationsPanel } from "./ThreadAutomationsPanel";
@@ -363,6 +364,9 @@ export function ThreadDetailsPanel(props: ThreadDetailsPanelProps) {
           <>
             <div className="group/details-items">
               <ThreadDetailsBlocks order={order} blocks={blocks} />
+              {props.isServerThread ? (
+                <SkillFailures environmentId={props.environmentId} threadId={props.threadId} />
+              ) : null}
               <PromptHistory
                 environmentId={props.environmentId}
                 threadId={props.threadId}

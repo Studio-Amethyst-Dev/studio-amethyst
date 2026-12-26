@@ -5,8 +5,13 @@ import {
   type LibrarySkillSaveInput,
   LibrarySkillName,
 } from "@t3tools/contracts/skills";
-import { StudioProjectContext } from "@t3tools/contracts/studio";
+import {
+  StudioProjectContext,
+  type StudioProjectContextSaveInput,
+  type StudioSkillCheck,
+} from "@t3tools/contracts/studio";
 import * as Context from "effect/Context";
+import * as DateTime from "effect/DateTime";
 import * as Effect from "effect/Effect";
 import * as FileSystem from "effect/FileSystem";
 import * as Layer from "effect/Layer";
@@ -41,7 +46,7 @@ export function projectContextBlock({ instructions, documents }: StudioProjectCo
       ? []
       : [
           [
-            "Reference documents of this project, relative to its folder. Read the relevant ones before answering:",
+            "Reference documents of this project, relative to its folder unless the path is absolute. Read the relevant ones before answering:",
             ...documents.map((file) => `- ${file}`),
           ].join("\n"),
         ]),
@@ -147,7 +152,14 @@ export class SkillLibrary extends Context.Service<
     readonly saveProjectContext: (
       projectId: ProjectId,
       context: StudioProjectContext,
+      files?: StudioProjectContextSaveInput["files"],
     ) => Effect.Effect<StudioProjectContext, LibrarySkillError>;
+    /** Where a skill stands in the agents' folders, after writing it again when asked. */
+    readonly checkSkill: (
+      name: string,
+      repair: boolean,
+      projectRoots: ReadonlyMap<ProjectId, string>,
+    ) => Effect.Effect<StudioSkillCheck, LibrarySkillError>;
     /** Text to put ahead of a prompt, or "" when the conversation already has it. */
     readonly contextFor: (input: SkillContextInput) => Effect.Effect<string, LibrarySkillError>;
   }
@@ -372,6 +384,42 @@ export const make = Effect.fn("SkillLibrary.make")(function* (homeDirectory: str
     );
   });
 
+  const checkSkill = Effect.fn("SkillLibrary.checkSkill")(function* (
+    name: string,
+    repair: boolean,
+    projectRoots: ReadonlyMap<ProjectId, string>,
+  ) {
+    let skill = (yield* readAll).find((entry) => entry.name === name);
+    if (repair) {
+      // A deleted skill that ships with the app can be written again.
+      const builtin = BUILTIN_SKILLS.find((entry) => entry.name === name);
+      if (skill === undefined && builtin !== undefined) {
+        yield* writeSkill(builtin);
+        skill = builtin;
+      }
+      if (skill !== undefined) yield* syncAll(projectRoots);
+    }
+    const projectRoot =
+      skill?.projectId === undefined ? undefined : projectRoots.get(skill.projectId);
+    const targets = !isSkillName(name)
+      ? []
+      : projectRoot === undefined
+        ? [
+            path.join(homeDirectory, ".claude", "skills"),
+            path.join(homeDirectory, ".config", "opencode", "skills"),
+          ]
+        : [
+            path.join(projectRoot, ".claude", "skills"),
+            path.join(projectRoot, ".opencode", "skills"),
+          ];
+    const folders: Array<{ path: string; present: boolean }> = [];
+    for (const target of targets) {
+      const file = path.join(target, name, "SKILL.md");
+      folders.push({ path: file, present: yield* fs.exists(file) });
+    }
+    return { inLibrary: skill !== undefined, enabled: skill?.enabled === true, folders };
+  });
+
   const locked =
     (operation: string) =>
     <A, E, R>(effect: Effect.Effect<A, E, R>) =>
@@ -397,20 +445,61 @@ export const make = Effect.fn("SkillLibrary.make")(function* (homeDirectory: str
     (projectId: ProjectId) => readProjectContext(projectId),
     locked("read the project instructions"),
   );
+  const writeProjectContext = Effect.fn("SkillLibrary.writeProjectContext")(function* (
+    projectId: ProjectId,
+    context: StudioProjectContext,
+    files: StudioProjectContextSaveInput["files"],
+  ) {
+    const folder = path.join(baseDir, "project-documents", encodeURIComponent(projectId));
+    const documents = [...context.documents];
+    const addedAt = { ...context.addedAt };
+    const now = DateTime.formatIso(yield* DateTime.now);
+    for (const file of files ?? []) {
+      // Only the last part of the name, so a file never lands outside its folder.
+      const name = (file.name.split(/[\\/]/).pop() ?? "").replace(/[<>:"|?*\u0000-\u001f]/g, "_");
+      if (name === "" || name === "." || name === "..") continue;
+      yield* fs.makeDirectory(folder, { recursive: true });
+      const target = path.join(folder, name);
+      yield* fs.writeFile(target, Buffer.from(file.contentBase64, "base64"));
+      if (!documents.includes(target)) documents.push(target);
+      addedAt[target] = now;
+    }
+    const before = (yield* readProjectContext(projectId)).documents;
+    for (const removed of before) {
+      // The copy goes with its entry; a file of the project is never deleted.
+      if (!documents.includes(removed) && path.dirname(removed) === folder) {
+        yield* fs.remove(removed, { force: true });
+      }
+    }
+    const saved: StudioProjectContext = {
+      instructions: context.instructions,
+      documents: documents.slice(0, 50),
+      addedAt: Object.fromEntries(
+        Object.entries(addedAt).filter(([file]) => documents.includes(file)),
+      ),
+    };
+    yield* fs.makeDirectory(path.dirname(contextFile(projectId)), { recursive: true });
+    yield* fs.writeFileString(contextFile(projectId), encodeProjectContext(saved));
+    return saved;
+  });
   const saveProjectContext = Effect.fn("SkillLibrary.saveProjectContext")(
-    (projectId: ProjectId, context: StudioProjectContext) =>
-      fs
-        .makeDirectory(path.dirname(contextFile(projectId)), { recursive: true })
-        .pipe(
-          Effect.andThen(fs.writeFileString(contextFile(projectId), encodeProjectContext(context))),
-          Effect.as(context),
-        ),
+    (
+      projectId: ProjectId,
+      context: StudioProjectContext,
+      files?: StudioProjectContextSaveInput["files"],
+    ) => writeProjectContext(projectId, context, files),
     locked("save the project instructions"),
+  );
+  const checkSkillLocked = Effect.fn("SkillLibrary.checkSkillLocked")(
+    (name: string, repair: boolean, projectRoots: ReadonlyMap<ProjectId, string>) =>
+      checkSkill(name, repair, projectRoots),
+    locked("check the skill"),
   );
 
   return SkillLibrary.of({
     projectContext,
     saveProjectContext,
+    checkSkill: checkSkillLocked,
     list,
     save: saveLocked,
     remove: removeLocked,

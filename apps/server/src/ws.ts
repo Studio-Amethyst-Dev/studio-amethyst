@@ -4836,8 +4836,15 @@ const layerWsRpc = (
             promptHistory(input).pipe(Effect.provideService(SqlClient.SqlClient, searchSql)),
           [WS_METHODS.studioProjectContext]: ({ projectId }) =>
             skillLibrary.projectContext(projectId),
-          [WS_METHODS.studioSaveProjectContext]: ({ projectId, ...context }) =>
-            skillLibrary.saveProjectContext(projectId, context),
+          [WS_METHODS.studioSaveProjectContext]: ({ projectId, files, ...context }) =>
+            skillLibrary.saveProjectContext(projectId, context, files),
+          [WS_METHODS.studioCheckSkill]: Effect.fn("studio.checkSkill")(function* ({
+            name,
+            repair,
+          }) {
+            const roots = yield* skillProjectRoots(yield* skillLibrary.list);
+            return yield* skillLibrary.checkSkill(name, repair, roots);
+          }),
           [WS_METHODS.softwareList]: () => software.list,
           [WS_METHODS.softwareConnect]: (input) => software.connect(input),
           [WS_METHODS.softwareTest]: ({ id }) => software.test(id),

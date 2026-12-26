@@ -25,6 +25,8 @@ import {
   StudioProjectContext,
   StudioProjectContextInput,
   StudioProjectContextSaveInput,
+  StudioSkillCheck,
+  StudioSkillCheckInput,
   StudioPromptHistoryInput,
   StudioSummarizeInput,
   StudioSummary,
@@ -589,6 +591,7 @@ export const WS_METHODS = {
   studioPromptHistory: "studio.promptHistory",
   studioProjectContext: "studio.projectContext",
   studioSaveProjectContext: "studio.saveProjectContext",
+  studioCheckSkill: "studio.checkSkill",
   studioMemoryStatus: "studio.memoryStatus",
   studioConnectCloudSync: "studio.connectCloudSync",
   softwareList: "software.list",
@@ -1961,6 +1964,12 @@ const WsStudioSaveProjectContextRpc = Rpc.make(WS_METHODS.studioSaveProjectConte
   error: Schema.Union([LibrarySkillError, EnvironmentAuthorizationError]),
 });
 
+const WsStudioCheckSkillRpc = Rpc.make(WS_METHODS.studioCheckSkill, {
+  payload: StudioSkillCheckInput,
+  success: StudioSkillCheck,
+  error: Schema.Union([LibrarySkillError, EnvironmentAuthorizationError]),
+});
+
 const WsStudioMemoryStatusRpc = Rpc.make(WS_METHODS.studioMemoryStatus, {
   payload: Schema.Struct({}),
   success: StudioMemoryStatus,
@@ -3141,6 +3150,7 @@ export const WsRpcGroup = RpcGroup.make(
   WsStudioPromptHistoryRpc,
   WsStudioProjectContextRpc,
   WsStudioSaveProjectContextRpc,
+  WsStudioCheckSkillRpc,
   WsStudioMemoryStatusRpc,
   WsStudioConnectCloudSyncRpc,
   WsSoftwareRemoveLogsRpc,

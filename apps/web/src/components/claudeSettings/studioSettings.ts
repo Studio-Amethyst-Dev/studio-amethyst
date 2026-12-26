@@ -4,6 +4,29 @@ import { useSyncExternalStore } from "react";
 
 export const STUDIO_SETTINGS_KEY = "t3code:studio-settings:v1";
 
+export const THEME_COLOR_KEYS = [
+  "canvas",
+  "sidebar",
+  "card",
+  "accent",
+  "border",
+  "text",
+  "textMuted",
+  "bubble",
+] as const;
+export type ThemeColorKey = (typeof THEME_COLOR_KEYS)[number];
+
+export const DEFAULT_THEME_COLORS: Readonly<Record<ThemeColorKey, string>> = {
+  canvas: "#121118",
+  sidebar: "#191722",
+  card: "#191722",
+  accent: "#8b5cf6",
+  border: "#262136",
+  text: "#ece9f5",
+  textMuted: "#a9a0c2",
+  bubble: "#191722",
+};
+
 const Fields = {
   compactionEngine: Schema.Literals(["native", "local", "model"]),
   /** Context size, in tokens, past which the saver compacts or restarts. */
@@ -37,6 +60,8 @@ const Fields = {
   /** The frame drawn around a feature opened from the guide. */
   highlightColor: Schema.String,
   highlightSeconds: Schema.Number,
+  themeMode: Schema.Literals(["default", "custom"]),
+  themeColors: Schema.Record(Schema.Literals(THEME_COLOR_KEYS), Schema.String),
 };
 
 const Saved = Schema.Struct(
@@ -73,6 +98,8 @@ export const DEFAULT_STUDIO_SETTINGS: StudioSettings = {
   fixedModel: "",
   highlightColor: "#facc15",
   highlightSeconds: 3,
+  themeMode: "default",
+  themeColors: DEFAULT_THEME_COLORS,
 };
 
 /** Numbers an imported file or an edited field may not push out of range. */
@@ -98,7 +125,14 @@ export function parseStudioSettings(raw: string | null): StudioSettings {
   for (const [key, [min, max]] of Object.entries(STUDIO_RANGES)) {
     clamped[key] = Math.min(max, Math.max(min, next[key as keyof typeof STUDIO_RANGES]));
   }
-  return { ...next, ...clamped };
+  // An imported file may not put anything but a color into the stylesheet.
+  const themeColors = Object.fromEntries(
+    THEME_COLOR_KEYS.map((key) => {
+      const color = next.themeColors[key];
+      return [key, /^#[0-9a-f]{6}$/i.test(color ?? "") ? color : DEFAULT_THEME_COLORS[key]];
+    }),
+  ) as StudioSettings["themeColors"];
+  return { ...next, ...clamped, themeColors };
 }
 
 const listeners = new Set<() => void>();
@@ -127,7 +161,7 @@ export function writeStudioSettings(patch: Partial<StudioSettings>): void {
   for (const listener of listeners) listener();
 }
 
-function subscribe(listener: () => void) {
+export function subscribeStudioSettings(listener: () => void) {
   listeners.add(listener);
   window.addEventListener("storage", listener);
   return () => {
@@ -137,4 +171,4 @@ function subscribe(listener: () => void) {
 }
 
 export const useStudioSettings = () =>
-  useSyncExternalStore(subscribe, readStudioSettings, () => DEFAULT_STUDIO_SETTINGS);
+  useSyncExternalStore(subscribeStudioSettings, readStudioSettings, () => DEFAULT_STUDIO_SETTINGS);

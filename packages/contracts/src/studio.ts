@@ -108,6 +108,8 @@ export const StudioProjectContext = Schema.Struct({
   instructions: Schema.String.check(Schema.isMaxLength(20_000)),
   /** Paths relative to the project's folder. */
   documents: Schema.Array(Schema.String).check(Schema.isMaxLength(50)),
+  /** When each document was added, as an ISO date by its path. */
+  addedAt: Schema.optional(Schema.Record(Schema.String, Schema.String)),
 });
 export type StudioProjectContext = typeof StudioProjectContext.Type;
 
@@ -115,6 +117,15 @@ export const StudioProjectContextInput = Schema.Struct({ projectId: ProjectId })
 export const StudioProjectContextSaveInput = Schema.Struct({
   projectId: ProjectId,
   ...StudioProjectContext.fields,
+  /** Files copied to the environment and attached, for those that are not in the project. */
+  files: Schema.optional(
+    Schema.Array(
+      Schema.Struct({
+        name: TrimmedNonEmptyString,
+        contentBase64: Schema.String.check(Schema.isMaxLength(7_000_000)),
+      }),
+    ).check(Schema.isMaxLength(10)),
+  ),
 });
 export type StudioProjectContextSaveInput = typeof StudioProjectContextSaveInput.Type;
 
@@ -145,3 +156,18 @@ export const StudioCloudSync = Schema.Struct({
   url: Schema.String,
 });
 export type StudioCloudSync = typeof StudioCloudSync.Type;
+
+export const StudioSkillCheckInput = Schema.Struct({
+  name: TrimmedNonEmptyString,
+  /** Writes the skill again into the agents' folders before checking. */
+  repair: Schema.Boolean,
+});
+export type StudioSkillCheckInput = typeof StudioSkillCheckInput.Type;
+
+/** Where a skill stands on the environment's machine. */
+export const StudioSkillCheck = Schema.Struct({
+  inLibrary: Schema.Boolean,
+  enabled: Schema.Boolean,
+  folders: Schema.Array(Schema.Struct({ path: Schema.String, present: Schema.Boolean })),
+});
+export type StudioSkillCheck = typeof StudioSkillCheck.Type;

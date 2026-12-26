@@ -21,13 +21,8 @@ import {
   remainingSeconds,
   textTokens,
 } from "./estimate";
-import { useModelSpeeds, useReplyDurations } from "./timing";
-
-const clock = (ms: number) => {
-  const seconds = Math.max(0, Math.round(ms / 1000));
-  const two = (value: number) => String(value).padStart(2, "0");
-  return `${two(Math.floor(seconds / 60))}m ${two(seconds % 60)}s`;
-};
+import { LimitImpact } from "./LimitImpact";
+import { formatClock, useModelSpeeds, useReplyDurations } from "./timing";
 
 /** What the reply has written so far, read without subscribing to every streamed word. */
 function generatedTokens(threadRef: ScopedThreadRef, runId: string): number {
@@ -57,13 +52,17 @@ export function TurnProgress({ threadRef }: { readonly threadRef: ScopedThreadRe
   const [durations] = useReplyDurations();
   const { skills } = useSkillLibrary(threadRef.environmentId);
   const readFile = useAtomQueryRunner(projectEnvironment.readFile, { reportFailure: false });
-  const [counted, setCounted] = useState<{ readonly runId: string; readonly tokens: number }>();
+  const [counted, setCounted] = useState<{
+    readonly runId: string;
+    readonly tokens: number;
+    readonly history: number;
+  }>();
 
   const runId = run?.id;
   const messageId = message?.id;
   // Reads the latest projection, but only runs when a request is sent.
   const countSent = useEffectEvent(async () => {
-    if (message === undefined || projection === undefined) return 0;
+    if (message === undefined || projection === undefined) return { tokens: 0, history: 0 };
     const project = readProject({
       environmentId: threadRef.environmentId,
       projectId: projection.thread.projectId,
@@ -96,18 +95,18 @@ export function TurnProgress({ threadRef }: { readonly threadRef: ScopedThreadRe
       }
     }
     // The context the conversation already held before this request.
-    tokens +=
+    const history =
       projection.providerTurns.findLast(
         (turn) => turn.runAttemptId !== run?.activeAttemptId && turn.tokenUsage,
       )?.tokenUsage?.usedTokens ?? 0;
-    return tokens;
+    return { tokens: tokens + history, history };
   });
   // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- counts the sent request once, reading its mentioned files from the environment
   useEffect(() => {
     if (runId === undefined || messageId === undefined) return;
     let cancelled = false;
-    void countSent().then((tokens) => {
-      if (!cancelled) setCounted({ runId, tokens });
+    void countSent().then((count) => {
+      if (!cancelled) setCounted({ runId, ...count });
     });
     return () => {
       cancelled = true;
@@ -138,6 +137,15 @@ export function TurnProgress({ threadRef }: { readonly threadRef: ScopedThreadRe
       data-feature="turn-progress"
       className="flex flex-wrap gap-x-3 px-1 text-muted-foreground text-xs tabular-nums"
     >
+      {counted?.runId === run.id ? (
+        <LimitImpact
+          instanceId={run.modelSelection.instanceId}
+          request={{
+            id: run.id,
+            tokens: Math.round(counted.tokens - counted.history * 0.9 + (expectedOutput ?? 0)),
+          }}
+        />
+      ) : null}
       <span
         ref={tickTextContent(
           () => {
@@ -152,7 +160,7 @@ export function TurnProgress({ threadRef }: { readonly threadRef: ScopedThreadRe
       />
       <span
         ref={tickTextContent(
-          (nowMs) => gt`Elapsed: ${{ time: clock(nowMs - startMs) }}`,
+          (nowMs) => gt`Elapsed: ${{ time: formatClock(nowMs - startMs) }}`,
           true,
           host,
         )}
@@ -170,7 +178,7 @@ export function TurnProgress({ threadRef }: { readonly threadRef: ScopedThreadRe
               ? gt`Estimated remaining: unknown`
               : left === 0
                 ? gt`Estimated remaining: finishing…`
-                : gt`Estimated remaining: ~${{ time: clock(left * 1000) }}`;
+                : gt`Estimated remaining: ~${{ time: formatClock(left * 1000) }}`;
           },
           true,
           host,

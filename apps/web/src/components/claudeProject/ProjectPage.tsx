@@ -4,7 +4,7 @@ import type { EnvironmentId, ProjectId } from "@t3tools/contracts/baseSchemas";
 import type { StudioProjectContext } from "@t3tools/contracts/studio";
 import { useNavigate } from "@tanstack/react-router";
 import { useGT, useLocale, useMessages } from "gt-react";
-import { FileTextIcon, SettingsIcon, XIcon } from "lucide-react";
+import { SettingsIcon } from "lucide-react";
 import { useRef, useState } from "react";
 
 import { isElectron } from "../../env";
@@ -14,7 +14,6 @@ import { useEnvironmentQuery } from "../../state/query";
 import { serverEnvironment } from "../../state/server";
 import { useAtomCommand } from "../../state/use-atom-command";
 import { buildThreadRouteParams } from "../../threadRoutes";
-import { useProjectEntriesQuery } from "../files/projectFilesQueryState";
 import { Button } from "../ui/button";
 import { Input } from "../ui/input";
 import { Spinner } from "../ui/spinner";
@@ -22,9 +21,8 @@ import { Textarea } from "../ui/textarea";
 import { toastManager } from "../ui/toast";
 import { WorkspacePageContainer } from "../WorkspacePageContainer";
 import { WorkspacePageHeader } from "../WorkspacePageHeader";
+import { ProjectDocuments } from "./ProjectDocuments";
 import { setQuickStart } from "./quickStart";
-
-const MAX_LISTED_FILES = 100;
 
 export function ProjectPage(props: {
   readonly environmentId: EnvironmentId;
@@ -234,8 +232,8 @@ function ContextEditor(props: {
   const save = useAtomCommand(serverEnvironment.saveStudioProjectContext, { reportFailure: false });
   const [context, setContext] = useState(props.initial);
   const [status, setStatus] = useState<"idle" | "saving" | "saved">("idle");
-  const [filter, setFilter] = useState("");
-  const entries = useProjectEntriesQuery(props.environmentId, props.cwd);
+  const [uploading, setUploading] = useState(false);
+  const uploadingRef = useRef(false);
   const timer = useRef<number | undefined>(undefined);
   const latest = useRef(context);
   const unsaved = useRef(false);
@@ -243,6 +241,11 @@ function ContextEditor(props: {
   const flush = async () => {
     window.clearTimeout(timer.current);
     if (!unsaved.current) return;
+    // A save sent now would not know the files being added and would delete them.
+    if (uploadingRef.current) {
+      timer.current = window.setTimeout(() => void flush(), 500);
+      return;
+    }
     unsaved.current = false;
     setStatus("saving");
     const result = await save({
@@ -271,13 +274,32 @@ function ContextEditor(props: {
     timer.current = window.setTimeout(() => void flush(), delayMs);
   };
 
-  const wanted = filter.trim().toLowerCase();
-  const files = (entries.data?.entries ?? []).filter(
-    (entry) =>
-      entry.kind === "file" &&
-      !context.documents.includes(entry.path) &&
-      entry.path.toLowerCase().includes(wanted),
-  );
+  const upload = async (files: ReadonlyArray<{ name: string; contentBase64: string }>) => {
+    await flush();
+    uploadingRef.current = true;
+    setUploading(true);
+    // One at a time, so no message to the environment grows too large.
+    for (const file of files) {
+      const result = await save({
+        environmentId: props.environmentId,
+        input: { projectId: props.projectId, ...latest.current, files: [file] },
+      });
+      if (result._tag === "Failure") {
+        const cause = squashAtomCommandFailure(result);
+        toastManager.add({
+          type: "error",
+          title: gt`The document was not added.`,
+          description: cause instanceof Error ? cause.message : String(cause),
+        });
+        break;
+      }
+      const { documents, addedAt } = result.value;
+      latest.current = { ...latest.current, documents, addedAt };
+      setContext(latest.current);
+    }
+    uploadingRef.current = false;
+    setUploading(false);
+  };
 
   return (
     <aside className="flex min-w-0 flex-col gap-4">
@@ -301,58 +323,25 @@ function ContextEditor(props: {
           {status === "saving" ? gt`Saving…` : status === "saved" ? gt`Saved` : ""}
         </p>
       </section>
-      <section
-        data-feature="project-documents"
-        className="flex flex-col gap-2 rounded-lg border bg-card p-3"
-      >
-        <h2 className="font-medium text-primary">{gt`Documents & project files`}</h2>
-        {context.documents.map((file) => (
-          <span
-            key={file}
-            className="flex items-center gap-1 rounded-md bg-primary/25 px-2 text-xs"
-          >
-            <FileTextIcon className="size-3 shrink-0" />
-            <span className="min-w-0 flex-1 truncate">{file}</span>
-            <Button
-              type="button"
-              size="icon-xs"
-              variant="ghost"
-              aria-label={gt`Remove ${{ file }}`}
-              onClick={() =>
-                change({ documents: context.documents.filter((other) => other !== file) }, 0)
-              }
-            >
-              <XIcon />
-            </Button>
-          </span>
-        ))}
-        <Input
-          size="sm"
-          type="search"
-          aria-label={gt`Search a file to attach`}
-          placeholder={gt`Search a file to attach`}
-          value={filter}
-          onChange={(event) => setFilter(event.target.value)}
-        />
-        {entries.error ? <p className="text-destructive text-xs">{entries.error}</p> : null}
-        <ul className="flex max-h-64 flex-col overflow-y-auto">
-          {files.slice(0, MAX_LISTED_FILES).map((entry) => (
-            <li key={entry.path}>
-              <button
-                type="button"
-                className="w-full truncate rounded px-2 py-0.5 text-start text-xs hover:bg-primary/25 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"
-                disabled={context.documents.length >= 50}
-                onClick={() => change({ documents: [...context.documents, entry.path] }, 0)}
-              >
-                {entry.path}
-              </button>
-            </li>
-          ))}
-        </ul>
-        {files.length > MAX_LISTED_FILES || entries.data?.truncated ? (
-          <p className="text-muted-foreground text-xs">{gt`Type to find more files.`}</p>
-        ) : null}
-      </section>
+      <ProjectDocuments
+        environmentId={props.environmentId}
+        cwd={props.cwd}
+        context={context}
+        busy={uploading}
+        onAddPath={(path) =>
+          change(
+            {
+              documents: [...context.documents, path],
+              addedAt: { ...context.addedAt, [path]: new Date().toISOString() },
+            },
+            0,
+          )
+        }
+        onRemove={(path) =>
+          change({ documents: context.documents.filter((other) => other !== path) }, 0)
+        }
+        onUpload={(files) => void upload(files)}
+      />
     </aside>
   );
 }

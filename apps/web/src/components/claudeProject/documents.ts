@@ -1,0 +1,11 @@
+export const fileNameOf = (path: string) => path.split(/[\\/]/).pop() ?? path;
+
+export const isAbsolutePath = (path: string) => /^([a-z]:[\\/]|\\\\|\/)/i.test(path);
+
+/** DD/MM/YYYY HH:MM in local time, or "" for a document added before dates were kept. */
+export function addedStamp(iso: string | undefined): string {
+  const date = new Date(iso ?? "");
+  if (Number.isNaN(date.getTime())) return "";
+  const two = (value: number) => String(value).padStart(2, "0");
+  return `${two(date.getDate())}/${two(date.getMonth() + 1)}/${date.getFullYear()} ${two(date.getHours())}:${two(date.getMinutes())}`;
+}

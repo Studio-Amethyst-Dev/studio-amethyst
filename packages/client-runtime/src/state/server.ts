@@ -1639,6 +1639,10 @@ export function createServerEnvironmentAtoms<R, E>(
       label: "environment-data:server:save-studio-project-context",
       tag: WS_METHODS.studioSaveProjectContext,
     }),
+    checkStudioSkill: createEnvironmentRpcCommand(runtime, {
+      label: "environment-data:server:check-studio-skill",
+      tag: WS_METHODS.studioCheckSkill,
+    }),
     studioMemoryStatus: createEnvironmentRpcQueryAtomFamily(runtime, {
       label: "environment-data:server:studio-memory-status",
       tag: WS_METHODS.studioMemoryStatus,

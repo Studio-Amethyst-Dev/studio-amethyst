@@ -20,8 +20,15 @@ import { TokenSaverControls } from "../claudeSaver/TokenSaverControls";
 import { useSkillLibrary } from "../claudeSkills/useSkillLibrary";
 import { Button } from "../ui/button";
 import { Spinner } from "../ui/spinner";
-import { complexityOf, estimateSeconds, imageTokens, textTokens } from "./estimate";
-import { useModelSpeeds, useReplyDurations } from "./timing";
+import {
+  complexityOf,
+  estimateSeconds,
+  expectedOutputTokens,
+  imageTokens,
+  textTokens,
+} from "./estimate";
+import { LimitImpact } from "./LimitImpact";
+import { formatClock, useModelSpeeds, useReplyDurations } from "./timing";
 
 /** The strip above the prompt where the estimate is drawn. */
 export const EstimateSlotContext = createContext<HTMLElement | null>(null);
@@ -85,6 +92,8 @@ interface Result {
   readonly context: number;
   readonly seconds: number | null;
   readonly skipped: number;
+  /** Tokens as a limit counts them: resent history weighs little, the expected reply counts. */
+  readonly weighted: number;
 }
 
 /** Sending, or rewriting more than a small part of the text, makes a count out of date. */
@@ -201,18 +210,21 @@ function Calculate(props: {
 
     const written = textTokens(prompt);
     const context = history + attached;
+    const request = {
+      measured: speed,
+      complexity: complexityOf(prompt),
+      effort: typeof effort === "string" ? effort : undefined,
+    };
     setResult({
       key,
       prompt,
       written,
       context,
       skipped,
-      seconds: estimateSeconds({
-        measured: speed,
-        complexity: complexityOf(prompt),
-        effort: typeof effort === "string" ? effort : undefined,
-        inputTokens: written + context,
-      }),
+      seconds: estimateSeconds({ ...request, inputTokens: written + context }),
+      weighted: Math.round(
+        written + attached + history / 10 + (expectedOutputTokens(request) ?? 0),
+      ),
     });
     setBusy(false);
   };
@@ -227,7 +239,12 @@ function Calculate(props: {
           {" · "}
           {shown.seconds === null
             ? gt`Estimated time: unknown until this model has answered`
-            : gt`Estimated time: ~${{ seconds: shown.seconds }} s`}
+            : gt`Estimated time: ~${{ time: formatClock(shown.seconds * 1000) }}`}
+          {" · "}
+          <LimitImpact
+            instanceId={selection?.instanceId}
+            request={{ id: `${shown.key}\n${shown.prompt}`, tokens: shown.weighted }}
+          />
           {shown.skipped > 0 ? ` · ${gt`${{ count: shown.skipped }} not counted`}` : ""}
         </span>
       ) : null}

@@ -1,127 +1,146 @@
+/* The Studio palette. Custom mode sets these inline on <html>, see claudeSettings/studioTheme.ts. */
+:root {
+  --studio-canvas: #121118;
+  --studio-sidebar: #191722;
+  --studio-card: #191722;
+  --studio-bubble: #191722;
+  --studio-raised: #262136;
+  --studio-border: #262136;
+  --studio-subtle: #221e2f;
+  --studio-hover: #342c4a;
+  --studio-accent: #8b5cf6;
+  --studio-accent-hover: #a78bfa;
+  --studio-accent-soft: #c4b5fd;
+  --studio-accent-surface: #32294a;
+  --studio-selected: #3a2d5c;
+  --studio-text: #ece9f5;
+  --studio-muted: #a9a0c2;
+}
+
 /* Dark amethyst palette inspired by Claude Desktop's calm, low-glare surfaces.
    `!important` keeps the exact hex values authoritative over inline role writes
    made by the runtime theme applier. */
 html[data-theme-id="amethyst-dusk"] {
-  --app-theme-canvas: #121118 !important;
-  --app-theme-chrome: #121118 !important;
-  --app-theme-toolbar: #191722 !important;
-  --app-theme-toolbar-foreground: #c4b5fd !important;
-  --app-theme-toolbar-border: #262136 !important;
-  --app-theme-toolbar-control: #262136 !important;
-  --app-theme-toolbar-control-foreground: #c4b5fd !important;
-  --app-theme-toolbar-control-hover: #342c4a !important;
-  --app-theme-surface: #191722 !important;
-  --app-theme-surface-raised: #262136 !important;
-  --app-theme-surface-overlay: #262136 !important;
-  --app-theme-text: #ece9f5 !important;
-  --app-theme-text-muted: #a9a0c2 !important;
-  --app-theme-border: #262136 !important;
-  --app-theme-input: #262136 !important;
-  --app-theme-focus: #8b5cf6 !important;
-  --app-theme-accent: #8b5cf6 !important;
+  --app-theme-canvas: var(--studio-canvas) !important;
+  --app-theme-chrome: var(--studio-canvas) !important;
+  --app-theme-toolbar: var(--studio-sidebar) !important;
+  --app-theme-toolbar-foreground: var(--studio-accent-soft) !important;
+  --app-theme-toolbar-border: var(--studio-border) !important;
+  --app-theme-toolbar-control: var(--studio-raised) !important;
+  --app-theme-toolbar-control-foreground: var(--studio-accent-soft) !important;
+  --app-theme-toolbar-control-hover: var(--studio-hover) !important;
+  --app-theme-surface: var(--studio-card) !important;
+  --app-theme-surface-raised: var(--studio-raised) !important;
+  --app-theme-surface-overlay: var(--studio-raised) !important;
+  --app-theme-text: var(--studio-text) !important;
+  --app-theme-text-muted: var(--studio-muted) !important;
+  --app-theme-border: var(--studio-border) !important;
+  --app-theme-input: var(--studio-border) !important;
+  --app-theme-focus: var(--studio-accent) !important;
+  --app-theme-accent: var(--studio-accent) !important;
   --app-theme-accent-foreground: #ffffff !important;
-  --app-theme-accent-surface: #32294a !important;
-  --app-theme-accent-surface-foreground: #c4b5fd !important;
-  --app-theme-secondary: #262136 !important;
-  --app-theme-secondary-foreground: #c4b5fd !important;
-  --app-theme-muted: #221e2f !important;
-  --app-theme-muted-foreground: #a9a0c2 !important;
+  --app-theme-accent-surface: var(--studio-accent-surface) !important;
+  --app-theme-accent-surface-foreground: var(--studio-accent-soft) !important;
+  --app-theme-secondary: var(--studio-raised) !important;
+  --app-theme-secondary-foreground: var(--studio-accent-soft) !important;
+  --app-theme-muted: var(--studio-subtle) !important;
+  --app-theme-muted-foreground: var(--studio-muted) !important;
   --app-theme-placeholder: #8f86a8 !important;
-  --app-theme-secondary-label: #c4b5fd !important;
+  --app-theme-secondary-label: var(--studio-accent-soft) !important;
   --app-theme-icon-muted: #9f96b8 !important;
-  --app-theme-message-surface: #191722 !important;
-  --app-theme-message-foreground: #ece9f5 !important;
-  --app-theme-message-action: #8b5cf6 !important;
+  --app-theme-message-surface: var(--studio-bubble) !important;
+  --app-theme-message-foreground: var(--studio-text) !important;
+  --app-theme-message-action: var(--studio-accent) !important;
   --app-theme-message-action-foreground: #ffffff !important;
-  --app-theme-message-action-hover: #a78bfa !important;
-  --app-theme-code-background: #191722 !important;
-  --app-theme-code-foreground: #c4b5fd !important;
+  --app-theme-message-action-hover: var(--studio-accent-hover) !important;
+  --app-theme-code-background: var(--studio-card) !important;
+  --app-theme-code-foreground: var(--studio-accent-soft) !important;
   --app-theme-error: #e06c88 !important;
   --app-theme-error-foreground: #fda4af !important;
   --app-theme-error-surface: #3a1d2b !important;
   --app-theme-warning: #d4a05a !important;
   --app-theme-warning-foreground: #f3c98b !important;
   --app-theme-warning-surface: #352a1f !important;
-  --app-theme-update: #8b5cf6 !important;
-  --app-theme-update-foreground: #c4b5fd !important;
-  --app-theme-update-surface: #262136 !important;
-  --app-theme-sidebar: #191722 !important;
-  --app-theme-sidebar-foreground: #ece9f5 !important;
-  --app-theme-sidebar-muted-foreground: #a9a0c2 !important;
-  --app-theme-sidebar-control-surface: #262136 !important;
-  --app-theme-sidebar-row-hover: #262136 !important;
-  --app-theme-sidebar-row-active: #32294a !important;
-  --app-theme-sidebar-row-selected: #3a2d5c !important;
-  --app-theme-sidebar-border: #262136 !important;
-  --app-theme-terminal-background: #121118 !important;
-  --app-theme-terminal-foreground: #ece9f5 !important;
-  --app-theme-terminal-cursor: #c4b5fd !important;
+  --app-theme-update: var(--studio-accent) !important;
+  --app-theme-update-foreground: var(--studio-accent-soft) !important;
+  --app-theme-update-surface: var(--studio-raised) !important;
+  --app-theme-sidebar: var(--studio-sidebar) !important;
+  --app-theme-sidebar-foreground: var(--studio-text) !important;
+  --app-theme-sidebar-muted-foreground: var(--studio-muted) !important;
+  --app-theme-sidebar-control-surface: var(--studio-raised) !important;
+  --app-theme-sidebar-row-hover: var(--studio-raised) !important;
+  --app-theme-sidebar-row-active: var(--studio-accent-surface) !important;
+  --app-theme-sidebar-row-selected: var(--studio-selected) !important;
+  --app-theme-sidebar-border: var(--studio-border) !important;
+  --app-theme-terminal-background: var(--studio-canvas) !important;
+  --app-theme-terminal-foreground: var(--studio-text) !important;
+  --app-theme-terminal-cursor: var(--studio-accent-soft) !important;
   --app-theme-terminal-selection-background: #4c3a75 !important;
   --app-theme-terminal-scrollbar: #3b3250 !important;
-  --app-theme-terminal-scrollbar-hover: #8b5cf6 !important;
+  --app-theme-terminal-scrollbar-hover: var(--studio-accent) !important;
   --app-theme-search-match-background: #4c3a75 !important;
   --app-theme-search-match-foreground: #f5f3ff !important;
-  --app-theme-search-match-active-background: #8b5cf6 !important;
+  --app-theme-search-match-active-background: var(--studio-accent) !important;
   --app-theme-search-match-active-foreground: #ffffff !important;
 }
 
 /* First paint, before the custom theme is installed and selected. */
 :root:not([data-theme-selected="true"]) {
-  --background: #121118;
-  --foreground: #ece9f5;
-  --card: #191722;
-  --card-foreground: #ece9f5;
-  --popover: #262136;
-  --popover-foreground: #ece9f5;
-  --primary: #8b5cf6;
+  --background: var(--studio-canvas);
+  --foreground: var(--studio-text);
+  --card: var(--studio-card);
+  --card-foreground: var(--studio-text);
+  --popover: var(--studio-raised);
+  --popover-foreground: var(--studio-text);
+  --primary: var(--studio-accent);
   --primary-foreground: #ffffff;
-  --secondary: #262136;
-  --secondary-foreground: #c4b5fd;
-  --muted: #221e2f;
-  --muted-foreground: #a9a0c2;
-  --accent: #32294a;
-  --accent-foreground: #c4b5fd;
-  --border: #262136;
-  --input: #262136;
-  --ring: #8b5cf6;
-  --sidebar: #191722;
-  --sidebar-foreground: #ece9f5;
-  --sidebar-muted-foreground: #a9a0c2;
-  --sidebar-control-surface: #262136;
-  --sidebar-row-hover: #262136;
-  --sidebar-row-active: #32294a;
-  --sidebar-row-selected: #3a2d5c;
-  --sidebar-border: #262136;
-  --app-chrome-background: #121118;
-  --toolbar-background: #191722;
-  --toolbar-foreground: #c4b5fd;
-  --toolbar-border: #262136;
-  --message-surface: #191722;
-  --message-foreground: #ece9f5;
-  --code-background: #191722;
-  --code-foreground: #c4b5fd;
+  --secondary: var(--studio-raised);
+  --secondary-foreground: var(--studio-accent-soft);
+  --muted: var(--studio-subtle);
+  --muted-foreground: var(--studio-muted);
+  --accent: var(--studio-accent-surface);
+  --accent-foreground: var(--studio-accent-soft);
+  --border: var(--studio-border);
+  --input: var(--studio-border);
+  --ring: var(--studio-accent);
+  --sidebar: var(--studio-sidebar);
+  --sidebar-foreground: var(--studio-text);
+  --sidebar-muted-foreground: var(--studio-muted);
+  --sidebar-control-surface: var(--studio-raised);
+  --sidebar-row-hover: var(--studio-raised);
+  --sidebar-row-active: var(--studio-accent-surface);
+  --sidebar-row-selected: var(--studio-selected);
+  --sidebar-border: var(--studio-border);
+  --app-chrome-background: var(--studio-canvas);
+  --toolbar-background: var(--studio-sidebar);
+  --toolbar-foreground: var(--studio-accent-soft);
+  --toolbar-border: var(--studio-border);
+  --message-surface: var(--studio-bubble);
+  --message-foreground: var(--studio-text);
+  --code-background: var(--studio-card);
+  --code-foreground: var(--studio-accent-soft);
 }
 
 html[data-theme-id="amethyst-dusk"] body {
-  background: #121118;
-  color: #ece9f5;
+  background: var(--studio-canvas);
+  color: var(--studio-text);
 }
 
 html[data-theme-id="amethyst-dusk"] [data-app-sidebar] {
-  background: #191722;
-  border-color: #262136;
-  color: #ece9f5;
+  background: var(--studio-sidebar);
+  border-color: var(--studio-border);
+  color: var(--studio-text);
 }
 
 /* Claude Desktop-inspired custom sidebar */
 [data-claude-sidebar] {
-  --claude-bg: #191722;
-  --claude-canvas: #121118;
-  --claude-card: #262136;
-  --claude-accent: #8b5cf6;
-  --claude-lavender: #c4b5fd;
-  --claude-text: #ece9f5;
-  --claude-muted: #a9a0c2;
+  --claude-bg: var(--studio-sidebar);
+  --claude-canvas: var(--studio-canvas);
+  --claude-card: var(--studio-raised);
+  --claude-accent: var(--studio-accent);
+  --claude-lavender: var(--studio-accent-soft);
+  --claude-text: var(--studio-text);
+  --claude-muted: var(--studio-muted);
   display: flex;
   flex-direction: column;
   /* The lists scroll inside; the sidebar itself only does on a very short window. */
@@ -133,7 +152,7 @@ html[data-theme-id="amethyst-dusk"] [data-app-sidebar] {
 }
 
 [data-claude-sidebar] ::selection {
-  background: #8b5cf6;
+  background: var(--studio-accent);
   color: #ffffff;
 }
 
@@ -152,7 +171,7 @@ html[data-theme-id="amethyst-dusk"] [data-app-sidebar] {
   justify-content: space-between;
   gap: 0.5rem;
   padding: 0.75rem 0.75rem 0.5rem;
-  border-bottom: 1px solid #262136;
+  border-bottom: 1px solid var(--studio-border);
 }
 
 [data-claude-sidebar] [data-claude-new] {
@@ -162,9 +181,9 @@ html[data-theme-id="amethyst-dusk"] [data-app-sidebar] {
   width: calc(100% - 1rem);
   margin: 0.625rem 0.5rem 0;
   padding: 0.5rem 0.625rem;
-  border: 1px solid #262136;
+  border: 1px solid var(--studio-border);
   border-radius: 0.625rem;
-  background: #262136;
+  background: var(--studio-raised);
   color: var(--claude-lavender);
   font-weight: 500;
   text-align: left;
@@ -175,8 +194,8 @@ html[data-theme-id="amethyst-dusk"] [data-app-sidebar] {
 }
 
 [data-claude-sidebar] [data-claude-new]:hover {
-  background: #32294a;
-  border-color: #8b5cf6;
+  background: var(--studio-accent-surface);
+  border-color: var(--studio-accent);
   color: #ffffff;
 }
 
@@ -201,7 +220,7 @@ html[data-theme-id="amethyst-dusk"] [data-app-sidebar] {
 
 [data-claude-sidebar] [data-claude-section-header]:hover,
 [data-claude-sidebar] [data-claude-section-header][data-dragging="true"] {
-  background: #262136;
+  background: var(--studio-raised);
   color: var(--claude-lavender);
 }
 
@@ -224,14 +243,14 @@ html[data-theme-id="amethyst-dusk"] [data-app-sidebar] {
 
 [data-claude-sidebar] [data-claude-row]:hover,
 [data-claude-sidebar] [data-claude-row][data-dragging="true"] {
-  background: #262136;
+  background: var(--studio-raised);
   border-color: #3b3250;
   color: var(--claude-lavender);
 }
 
 [data-claude-sidebar] [data-claude-row][data-active="true"] {
-  background: #32294a;
-  border-color: #8b5cf6;
+  background: var(--studio-accent-surface);
+  border-color: var(--studio-accent);
   color: var(--claude-lavender);
 }
 
@@ -288,9 +307,9 @@ html[data-theme-id="amethyst-dusk"] [data-app-sidebar] {
   min-width: 0;
   height: 1.5rem;
   padding: 0 0.375rem;
-  border: 1px solid #8b5cf6;
+  border: 1px solid var(--studio-accent);
   border-radius: 0.375rem;
-  background: #121118;
+  background: var(--studio-canvas);
   color: var(--claude-text);
   font: inherit;
   outline: none;
@@ -301,9 +320,9 @@ html[data-theme-id="amethyst-dusk"] [data-app-sidebar] {
   z-index: 60;
   min-width: 9.5rem;
   padding: 0.25rem;
-  border: 1px solid #262136;
+  border: 1px solid var(--studio-border);
   border-radius: 0.5rem;
-  background: #262136;
+  background: var(--studio-raised);
   box-shadow: 0 12px 28px rgb(0 0 0 / 45%);
 }
 
@@ -323,7 +342,7 @@ html[data-theme-id="amethyst-dusk"] [data-app-sidebar] {
 }
 
 [data-claude-sidebar] [data-claude-context-item]:hover {
-  background: #32294a;
+  background: var(--studio-accent-surface);
   color: var(--claude-lavender);
 }
 
@@ -331,9 +350,9 @@ html[data-theme-id="amethyst-dusk"] [data-app-sidebar] {
   display: inline-flex;
   align-items: center;
   padding: 0.125rem;
-  border: 1px solid #262136;
+  border: 1px solid var(--studio-border);
   border-radius: 0.5rem;
-  background: #121118;
+  background: var(--studio-canvas);
 }
 
 [data-claude-sidebar] [data-language-option] {
@@ -349,7 +368,7 @@ html[data-theme-id="amethyst-dusk"] [data-app-sidebar] {
 }
 
 [data-claude-sidebar] [data-language-option][data-active="true"] {
-  background: #8b5cf6;
+  background: var(--studio-accent);
   color: #ffffff;
 }
 
@@ -360,16 +379,34 @@ html[data-theme-id="amethyst-dusk"] [data-app-sidebar] {
 [data-claude-sidebar] [data-language-divider] {
   width: 1px;
   height: 0.625rem;
-  background: #262136;
+  background: var(--studio-border);
 }
 
 /* The thread details panel sits on the toolbar violet, with its own border. */
 html[data-theme-id="amethyst-dusk"] [data-thread-details-card] {
-  --popover: #191722;
-  border: 1px solid #262136;
+  --popover: var(--studio-sidebar);
+  border: 1px solid var(--studio-border);
 }
 
 html[data-theme-id="amethyst-dusk"] [data-thread-details-card] [data-prompt-history] li button {
-  background: #121118;
-  border-color: #262136;
+  background: var(--studio-canvas);
+  border-color: var(--studio-border);
+}
+
+/* A request over the account's limit: blinks a few times, then stays red. */
+[data-limit-exceeded] {
+  color: #ef4444;
+  animation: studio-limit-blink 1s steps(1, end) 8;
+}
+
+@keyframes studio-limit-blink {
+  50% {
+    opacity: 0.25;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  [data-limit-exceeded] {
+    animation: none;
+  }
 }

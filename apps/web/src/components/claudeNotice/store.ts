@@ -57,6 +57,31 @@ export function showCompletionNotice(notice: Omit<CompletionNotice, "id">): void
   );
 }
 
+let alerted = "";
+
+/** Two short low notes; the speaker button silences them too. */
+export function playAlertSound(requestId: string): void {
+  if (requestId === alerted || !isSoundOn()) return;
+  alerted = requestId;
+  try {
+    const context = new AudioContext();
+    for (const [index, frequency] of [440, 330].entries()) {
+      const start = context.currentTime + index * 0.18;
+      const oscillator = context.createOscillator();
+      const gain = context.createGain();
+      oscillator.frequency.value = frequency;
+      gain.gain.setValueAtTime(0.08, start);
+      gain.gain.exponentialRampToValueAtTime(0.0001, start + 0.16);
+      oscillator.connect(gain).connect(context.destination);
+      oscillator.start(start);
+      oscillator.stop(start + 0.17);
+      if (index === 1) oscillator.onended = () => void context.close();
+    }
+  } catch {
+    // No audio device: the red text still warns.
+  }
+}
+
 const soundListeners = new Set<() => void>();
 let soundOverride: boolean | null = null;
 

@@ -364,9 +364,7 @@ function AssistantReplyButton({ message, itemId }: { message: ChatMessage; itemI
         />
       }
       label={
-        <>
-          <T>Reply to this response</T>
-        </>
+        <>{gt`Quotes this response in your reply, so the agent knows exactly what you mean.`}</>
       }
     >
       <ReplyIcon className="size-3" />

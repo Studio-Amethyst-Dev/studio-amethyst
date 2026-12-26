@@ -177,3 +177,36 @@ it.effect("gives a project's instructions to its conversations once, and takes t
     }),
   ),
 );
+
+it.effect("copies an added document into its own folder and deletes it with its entry", () =>
+  run(
+    Effect.gen(function* () {
+      const { fs, path, library } = yield* setup;
+      const saved = yield* library.saveProjectContext(
+        project,
+        { instructions: "", documents: ["docs/spec.md"] },
+        [{ name: "../../abc.txt", contentBase64: "eA==" }],
+      );
+      const added = saved.documents[1]!;
+      expect(path.basename(added)).toBe("abc.txt");
+      expect(saved.addedAt?.[added]).toBeDefined();
+      expect(yield* fs.readFileString(added)).toBe("x");
+      yield* library.saveProjectContext(project, { instructions: "", documents: ["docs/spec.md"] });
+      expect(yield* fs.exists(added)).toBe(false);
+    }),
+  ),
+);
+
+it.effect("reinstalls a skill missing from an agent's folder", () =>
+  run(
+    Effect.gen(function* () {
+      const { fs, path, home, library } = yield* setup;
+      const name = "cli-anything";
+      expect((yield* library.checkSkill(name, false, new Map())).folders[0]?.present).toBe(false);
+      yield* library.remove(name, null);
+      const repaired = yield* library.checkSkill(name, true, new Map());
+      expect(repaired.folders.map((folder) => folder.present)).toEqual([true, true]);
+      expect(yield* fs.exists(path.join(home, ".claude", "skills", name, "SKILL.md"))).toBe(true);
+    }),
+  ),
+);

@@ -36,7 +36,7 @@ export function ReasoningStats(props: {
   const elapsed = (nowMs: number) => formatClock((live ? nowMs : (endMs ?? startMs)) - startMs);
   const remaining = (nowMs: number) => {
     const left = expectedMs === undefined ? 0 : expectedMs - (nowMs - runStartMs);
-    return left > 0 ? gt`~${{ seconds: Math.ceil(left / 1000) }} s left` : "";
+    return left > 0 ? gt`~${{ time: formatClock(Math.ceil(left / 1000) * 1000) }} left` : "";
   };
   return (
     <p className="flex flex-wrap gap-x-3 text-muted-foreground text-xs tabular-nums">

@@ -32,6 +32,7 @@ export const CLIENT_GUARDED_RPC_SCOPES = {
   [WS_METHODS.softwareRemove]: AuthEnvironmentMaintainScope,
   [WS_METHODS.skillsSave]: AuthProvidersManageScope,
   [WS_METHODS.studioSaveProjectContext]: AuthOrchestrationOperateScope,
+  [WS_METHODS.studioCheckSkill]: AuthOrchestrationOperateScope,
   [WS_METHODS.skillsRemove]: AuthProvidersManageScope,
   [WS_METHODS.previewClose]: AuthPreviewOperateScope,
   // Stopping a server signals its processes, as closing a terminal does.

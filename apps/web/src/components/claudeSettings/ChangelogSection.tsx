@@ -202,7 +202,46 @@ function useVersion02(): ReadonlyArray<Feature> {
       target: { where: "project", selector: '[data-feature="project-instructions"]' },
       title: gt`Project instructions and documents`,
       what: gt`Text and reference files that the agent receives in every discussion of the project.`,
-      how: gt`On the project page, write the instructions and click files to attach them. Saving is automatic.`,
+      how: gt`On the project page, write the instructions and add files under “Added documents”. Saving is automatic.`,
+    },
+    {
+      id: "impact",
+      target: thread("estimate"),
+      title: gt`Limit impact and alert`,
+      what: gt`Shows what share of the account's limit, or of an API key's budget, a request will take, with times in hours, minutes and seconds. A request over what is left turns red, blinks and sounds. The share is an approximation from your recorded usage.`,
+      how: gt`Click “Calculate tokens & time”, or send your message. The speaker button also silences the alert.`,
+    },
+    {
+      id: "documents",
+      target: { where: "project", selector: '[data-feature="project-documents"]' },
+      title: gt`Added documents`,
+      what: gt`Files given as reference to every discussion of a project, each with the date it was added.`,
+      how: gt`On the project page, type a path or a file name, click “Browse…” or drop files from Windows. Files added this way are copied, 5 MB each at most. The bin removes one.`,
+    },
+    {
+      id: "explanations",
+      target: thread("quote"),
+      title: gt`Pause and reply explanations`,
+      what: gt`The Pause, Resume and Reply buttons of each message say what they do.`,
+      how: gt`Point at one of these buttons under a message.`,
+    },
+    {
+      id: "diagnostic",
+      target: {
+        where: "thread",
+        selector: '[data-feature="skill-failures"]',
+        open: ['[data-feature="details"]'],
+      },
+      title: gt`Skill failure diagnostic`,
+      what: gt`Explains why a skill failed, reinstalls it and keeps or deletes the log.`,
+      how: gt`In the thread details, unfold “Skill failures” and click “Expand”.`,
+    },
+    {
+      id: "appearance",
+      target: settings("appearance", '[data-feature="appearance-settings"]'),
+      title: gt`Studio theme editor`,
+      what: gt`Changes every main color of the Studio, with a preview, or brings back the violet theme.`,
+      how: gt`Open the violet gear, then “Appearance & Studio theme”. Choose “Custom”, pick the colors and click “Save and apply”.`,
     },
   ];
 }

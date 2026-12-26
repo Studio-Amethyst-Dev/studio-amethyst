@@ -4,6 +4,7 @@ import { useState } from "react";
 
 import { Button } from "../ui/button";
 import { Dialog, DialogHeader, DialogPanel, DialogPopup, DialogTitle } from "../ui/dialog";
+import { AppearanceSection } from "./AppearanceSection";
 import { ChangelogSection } from "./ChangelogSection";
 import { CompactionSection } from "./CompactionSection";
 import { DataSection } from "./DataSection";
@@ -14,6 +15,7 @@ import { StartupSection } from "./StartupSection";
 export type SectionId =
   | "changelog"
   | "startup"
+  | "appearance"
   | "data"
   | "compaction"
   | "notifications"
@@ -26,6 +28,7 @@ function StudioSettingsWindow({ close }: { readonly close: () => void }) {
   const sections: ReadonlyArray<{ readonly id: SectionId; readonly label: string }> = [
     { id: "changelog", label: gt`What's new & guide · v0.2` },
     { id: "startup", label: gt`Startup & behaviour` },
+    { id: "appearance", label: gt`Appearance & Studio theme` },
     { id: "data", label: gt`Data & migration` },
     { id: "compaction", label: gt`Compaction` },
     { id: "notifications", label: gt`Notifications` },
@@ -59,6 +62,7 @@ function StudioSettingsWindow({ close }: { readonly close: () => void }) {
           <ChangelogSection close={close} showSection={setSection} />
         ) : null}
         {section === "startup" ? <StartupSection /> : null}
+        {section === "appearance" ? <AppearanceSection /> : null}
         {section === "data" ? <DataSection /> : null}
         {section === "compaction" ? <CompactionSection /> : null}
         {section === "notifications" ? <NotificationSection /> : null}

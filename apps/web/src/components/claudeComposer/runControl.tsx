@@ -18,6 +18,7 @@ import { useAtomQueryRunner } from "../../state/use-atom-query-runner";
 import { useOrchestrationCommand } from "../../state/use-orchestration-command";
 import { DEFAULT_INTERACTION_MODE } from "../../types";
 import { Button } from "../ui/button";
+import { SharedTooltipTrigger } from "../ui/shared-tooltip";
 import { toastManager } from "../ui/toast";
 
 /** What a resume on another model carries over, newest kept when it is longer. */
@@ -194,26 +195,37 @@ export function RunControlButton(props: {
   if (!inPlace && sourceThreadId === undefined) return null;
   const pausing = inPlace && control.state === "running";
   return (
-    <Button
-      type="button"
-      size="icon-xs"
-      variant="ghost"
-      disabled={control.busy}
-      aria-label={
+    <SharedTooltipTrigger
+      label={
         pausing
-          ? gt`Pause reasoning`
+          ? gt`Pauses the answer being written. Resume here later, and switch model or account if you like.`
           : inPlace
-            ? gt`Resume reasoning`
-            : gt`Resume from here in a new branch`
+            ? gt`Takes up the answer where it stopped, with the model or account now selected.`
+            : gt`Takes up the answer from this message in a new branch, with the model or account now selected.`
       }
-      data-run-control={props.messageId}
-      onClick={() =>
-        inPlace || sourceThreadId === undefined
-          ? control.toggle()
-          : control.branch(runId, sourceThreadId)
+      render={
+        <Button
+          type="button"
+          size="icon-xs"
+          variant="ghost"
+          disabled={control.busy}
+          aria-label={
+            pausing
+              ? gt`Pause reasoning`
+              : inPlace
+                ? gt`Resume reasoning`
+                : gt`Resume from here in a new branch`
+          }
+          data-run-control={props.messageId}
+          onClick={() =>
+            inPlace || sourceThreadId === undefined
+              ? control.toggle()
+              : control.branch(runId, sourceThreadId)
+          }
+        />
       }
     >
       {pausing ? <PauseIcon /> : <PlayIcon />}
-    </Button>
+    </SharedTooltipTrigger>
   );
 }

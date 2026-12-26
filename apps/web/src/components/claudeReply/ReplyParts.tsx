@@ -6,6 +6,7 @@ import { ReplyIcon, XIcon } from "lucide-react";
 
 import { revealMessage } from "../claudeSearch/reveal";
 import { Button } from "../ui/button";
+import { SharedTooltipTrigger } from "../ui/shared-tooltip";
 import { type Reply, setReply, useReplyStore } from "./reply";
 
 /** On your own messages; responses already have their own reply button. */
@@ -18,24 +19,32 @@ export function ReplyButton(props: {
   const { threadRef } = props;
   if (!threadRef || props.text.trim() === "") return null;
   return (
-    <Button
-      type="button"
-      size="icon-xs"
-      variant="ghost"
-      aria-label={gt`Reply`}
-      onClick={() => {
-        setReply(scopedThreadKey(threadRef), {
-          messageId: props.messageId,
-          author: gt`You`,
-          text: props.text,
-        });
-        document
-          .querySelector<HTMLElement>('[data-chat-composer-form="true"] [contenteditable="true"]')
-          ?.focus();
-      }}
+    <SharedTooltipTrigger
+      label={gt`Quotes this message in your reply, so the agent knows exactly what you mean.`}
+      render={
+        <Button
+          type="button"
+          size="icon-xs"
+          variant="ghost"
+          aria-label={gt`Reply`}
+          data-feature="quote"
+          onClick={() => {
+            setReply(scopedThreadKey(threadRef), {
+              messageId: props.messageId,
+              author: gt`You`,
+              text: props.text,
+            });
+            document
+              .querySelector<HTMLElement>(
+                '[data-chat-composer-form="true"] [contenteditable="true"]',
+              )
+              ?.focus();
+          }}
+        />
+      }
     >
       <ReplyIcon />
-    </Button>
+    </SharedTooltipTrigger>
   );
 }
 
