@@ -1,3 +1,6 @@
+import { scopedThreadKey } from "@t3tools/client-runtime/environment";
+import { useSaverStore } from "../claudeSaver/saver";
+import { TokenSaverControls } from "../claudeSaver/TokenSaverControls";
 import type { ScopedThreadRef } from "@t3tools/contracts/environment";
 import * as DateTime from "effect/DateTime";
 import { useGT, useLocale } from "gt-react";
@@ -24,6 +27,17 @@ export function EstimateBar(props: {
   );
   const projection = useQuietThreadProjection(props.threadRef)?.projection;
   const [durations, setDurations] = useReplyDurations();
+  const [saver] = useSaverStore();
+  const session = useComposerDraftStore((store) =>
+    typeof props.draftTarget === "string" ? store.getDraftSession(props.draftTarget) : null,
+  );
+  const threadKey = props.threadRef ? scopedThreadKey(props.threadRef) : null;
+  const projectKey = projection
+    ? `${props.threadRef!.environmentId}:${projection.thread.projectId}`
+    : session
+      ? `${session.environmentId}:${session.projectId}`
+      : null;
+  const saved = threadKey === null ? 0 : (saver.saved[threadKey] ?? 0);
 
   const context = projection?.providerTurns.findLast((turn) => turn.tokenUsage)?.tokenUsage;
   // Roughly four characters a token; the context is what the last turn reported.
@@ -49,14 +63,20 @@ export function EstimateBar(props: {
   if (!slot) return null;
   const expected = measured ?? durations[props.model];
   return createPortal(
-    <p className="pointer-events-auto flex justify-end gap-3 px-3 pb-1 text-muted-foreground text-xs tabular-nums">
+    <div className="pointer-events-auto flex flex-wrap items-center justify-end gap-3 px-3 pb-1 text-muted-foreground text-xs tabular-nums">
+      <TokenSaverControls scope={{ projectKey, threadKey }} />
+      {saved > 0 ? (
+        <span className="text-success-foreground">
+          {gt`~${{ tokens: new Intl.NumberFormat(locale).format(saved) }} tokens saved`}
+        </span>
+      ) : null}
       <span>{gt`~${{ tokens: new Intl.NumberFormat(locale).format(tokens) }} tokens`}</span>
       <span>
         {expected === undefined
           ? gt`Response time unknown`
           : gt`~${{ seconds: Math.max(1, Math.round(expected / 1000)) }} s`}
       </span>
-    </p>,
+    </div>,
     slot,
   );
 }

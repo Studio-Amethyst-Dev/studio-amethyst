@@ -1,3 +1,5 @@
+import { planTokenSaving } from "../claudeSaver/plan";
+import { addSavedTokens } from "../claudeSaver/saver";
 import { setReply, useReplyStore, withReply } from "../claudeReply/reply";
 import * as Equal from "effect/Equal";
 import { type M, useMessages, msg } from "gt-react";
@@ -1042,6 +1044,13 @@ export function useComposerSend(input: ComposerSendInput) {
       writeToEditor("");
       return;
     }
+    const saving = planTokenSaving({
+      threadRef: scopeThreadRef(environmentId, activeThread.id),
+      projectKey: activeProject ? `${environmentId}:${activeProject.id}` : null,
+      text: trimmed,
+      canStartFresh: freshSessionAvailable,
+    });
+    if (saving.freshSession) armFreshSession(routeThreadKey);
     // Read once: an arm made while this send is in flight belongs to the next message.
     const freshArm = freshSessionAvailable ? readFreshSessionArm(routeThreadKey) : undefined;
     if (!hasSendableContent) {
@@ -1235,10 +1244,12 @@ export function useComposerSend(input: ComposerSendInput) {
       model: ctxSelectedModel,
       models: ctxSelectedProviderModels,
       effort: ctxSelectedPromptEffort,
-      text: withReply(
-        useReplyStore.getState().replies[routeThreadKey],
-        messageTextForSend || ATTACHMENT_ONLY_BOOTSTRAP_PROMPT,
-      ),
+      text:
+        saving.prefix +
+        withReply(
+          useReplyStore.getState().replies[routeThreadKey],
+          messageTextForSend || ATTACHMENT_ONLY_BOOTSTRAP_PROMPT,
+        ),
     });
     if (
       isCurrentRouteThread() &&
@@ -1246,6 +1257,7 @@ export function useComposerSend(input: ComposerSendInput) {
     ) {
       return;
     }
+    addSavedTokens(routeThreadKey, saving.savedTokens);
     // The quote is in the outgoing message now.
     setReply(routeThreadKey, null);
 

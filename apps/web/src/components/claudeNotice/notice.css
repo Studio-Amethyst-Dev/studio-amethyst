@@ -51,3 +51,36 @@
     0 0 0 2px #8b5cf6,
     0 0 22px 4px rgb(139 92 246 / 0.45);
 }
+
+[data-saver-switch] {
+  display: inline-flex;
+  width: 30px;
+  height: 17px;
+  flex-shrink: 0;
+  align-items: center;
+  padding: 2px;
+  border-radius: 999px;
+  background: #ef4444;
+  cursor: pointer;
+}
+
+[data-saver-switch] > span {
+  width: 13px;
+  height: 13px;
+  border-radius: 999px;
+  background: #ffffff;
+  transition: transform 0.15s;
+}
+
+[data-saver-switch][aria-checked="true"] {
+  background: #22c55e;
+}
+
+[data-saver-switch][aria-checked="true"] > span {
+  transform: translateX(13px);
+}
+
+[data-saver-switch]:disabled {
+  opacity: 0.55;
+  cursor: default;
+}

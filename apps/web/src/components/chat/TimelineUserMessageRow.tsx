@@ -1,3 +1,4 @@
+import { stripSaverBlock } from "../claudeSaver/saver";
 import { parseReply } from "../claudeReply/reply";
 import { ReplyButton, SentQuote } from "../claudeReply/ReplyParts";
 import type { ProviderMentionSkill } from "@t3tools/client-runtime/providerSkills";
@@ -761,7 +762,7 @@ function UserTimelineRow({
     sender?.title?.trim();
   const senderLabel =
     senderTitle || gt({ context: "sender of a message from another agent" })`Agent`;
-  const quoted = parseReply(userMessage.text);
+  const quoted = parseReply(stripSaverBlock(userMessage.text));
   const resolvedContext = resolveUserMessageContext({ ...row.message, text: quoted.body });
   const body = splitUserMessageFileQuotes(resolvedContext.text, resolvedContext.records);
   const annotationImages = new Map(
@@ -1154,7 +1155,7 @@ function UserTimelineRow({
         <ReplyButton
           threadRef={ctx.threadRef}
           messageId={row.message.id}
-          text={parseReply(row.message.text).body}
+          text={parseReply(stripSaverBlock(row.message.text)).body}
         />
         <RunControlButton
           runId={row.message.runId}

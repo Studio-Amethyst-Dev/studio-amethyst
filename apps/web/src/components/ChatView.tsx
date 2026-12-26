@@ -1,3 +1,4 @@
+import { useAutoCompaction } from "./claudeSaver/useAutoCompaction";
 import { GlobalSearch } from "./claudeSearch/GlobalSearch";
 import { ReplyBanner } from "./claudeReply/ReplyParts";
 import {
@@ -3618,6 +3619,12 @@ export default function ChatView(props: ChatViewProps) {
     if (compactDisabled) return;
     void sendStandaloneCommand("/compact", gt`Failed to compact context.`);
   };
+  const autoCompact = useStableCallback(onCompactContext);
+  useAutoCompaction({
+    threadRef: isServerThread ? routeThreadRef : null,
+    projectKey: activeProject ? `${environmentId}:${activeProject.id}` : null,
+    compact: compactDisabled || !canOperateThread || phase !== "ready" ? null : autoCompact,
+  });
 
   const {
     getModelDisabledReason,
