@@ -9,6 +9,16 @@
   width: min(20rem, calc(100vw - 40px));
 }
 
+[data-completion-notices][data-position="bottom-left"] {
+  right: auto;
+  left: 20px;
+}
+
+[data-completion-notices][data-position="top-right"] {
+  top: 60px;
+  bottom: auto;
+}
+
 [data-completion-notice] {
   position: relative;
   display: flex;

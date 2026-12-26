@@ -71,6 +71,7 @@ export function decide(input: {
   /** Also restart runs the user started by hand. */
   readonly restartManual: boolean;
   readonly now: number;
+  readonly maxRetries?: number;
 }): Action {
   const { queue, run, problem } = input;
   const ours = queue.sent !== undefined && run?.userMessageId === queue.sent.messageId;
@@ -87,7 +88,7 @@ export function decide(input: {
   if (run && queue.interrupting?.runId === run.id) {
     if (run.status === "completed") return next(queue, input.waiting);
     const { cause } = queue.interrupting;
-    return queue.attempts < MAX_RETRIES
+    return queue.attempts < (input.maxRetries ?? MAX_RETRIES)
       ? { type: "retry", attempt: queue.attempts + 1, cause }
       : { type: "fail", cause };
   }
@@ -230,7 +231,7 @@ export function parseWatchdog(text: string): { attempt: string | null; body: str
 }
 
 /** The message a retry sends. It is read by the agent, so it stays English. */
-export function retryMessage(attempt: number, cause: Cause): string {
+export function retryMessage(attempt: number, cause: Cause, max = MAX_RETRIES): string {
   const what =
     cause.kind === "tool-loop"
       ? `You were interrupted for repeating the same call without progress: ${cause.detail}. Do not run it again with those arguments.`
@@ -238,5 +239,5 @@ export function retryMessage(attempt: number, cause: Cause): string {
         ? `You were interrupted for repeating the same text: "${cause.detail}". Do not write it again.`
         : "You were interrupted after producing nothing for a long time. Work in smaller steps and avoid the last action if it cannot finish.";
   // oxlint-disable-next-line t3code/no-untranslated-copy -- agent prompt
-  return `<watchdog attempt="${attempt}/${MAX_RETRIES}">\n${what}\n</watchdog>\n\nContinue the task from where it stopped, using a different approach.`;
+  return `<watchdog attempt="${attempt}/${max}">\n${what}\n</watchdog>\n\nContinue the task from where it stopped, using a different approach.`;
 }

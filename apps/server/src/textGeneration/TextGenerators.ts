@@ -38,6 +38,12 @@ export class TextGenerators extends Context.Service<
     readonly listModels: (
       input: ListTextGeneratorModelsInput,
     ) => Effect.Effect<ListTextGeneratorModelsResult, TextGeneratorError>;
+    /** The model's reply to a prompt, as plain text. */
+    readonly generateText: (
+      id: ProviderInstanceId,
+      model: string,
+      prompt: string,
+    ) => Effect.Effect<string, TextGeneratorRequestError>;
   }
 >()("t3/textGeneration/TextGenerators") {}
 
@@ -125,6 +131,21 @@ export const make = Effect.gen(function* () {
     return TextGenerationOperations.withoutInvestigation(label, runnerFor(config));
   });
 
+  const generateText = Effect.fn("TextGenerators.generateText")(function* (
+    id: ProviderInstanceId,
+    model: string,
+    prompt: string,
+  ) {
+    const config = yield* readConfig(id);
+    if (config === undefined || !config.enabled) {
+      return yield* new TextGeneratorRequestError({ detail: "That text generator is not on." });
+    }
+    const connection = yield* connect(config);
+    return yield* TEXT_GENERATOR_DRIVERS[config.kind]
+      .generate(connection, model, prompt)
+      .pipe(Effect.provideService(HttpClient.HttpClient, http));
+  });
+
   const listModels = Effect.fn("TextGenerators.listModels")(
     function* (input: ListTextGeneratorModelsInput) {
       if (allowListed) {
@@ -192,7 +213,7 @@ export const make = Effect.gen(function* () {
     Effect.mapError((error) => new TextGeneratorError({ detail: error.detail })),
   );
 
-  return TextGenerators.of({ runner, listModels });
+  return TextGenerators.of({ runner, listModels, generateText });
 });
 
 export const layer = Layer.effect(TextGenerators, make).pipe(

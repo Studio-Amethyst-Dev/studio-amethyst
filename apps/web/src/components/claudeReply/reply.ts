@@ -1,7 +1,7 @@
 import type { MessageId } from "@t3tools/contracts/baseSchemas";
 import { create } from "zustand";
 
-const MAX_QUOTE_CHARS = 2_000;
+import { readStudioSettings } from "../claudeSettings/studioSettings";
 
 export interface Reply {
   readonly messageId: MessageId;
@@ -35,7 +35,7 @@ export function withReply(reply: Reply | undefined, text: string): string {
   if (!reply || text.trimStart().startsWith("/")) return text;
   const author = reply.author.replace(/["\n]/g, " ");
   const quote = reply.text
-    .slice(0, MAX_QUOTE_CHARS)
+    .slice(0, readStudioSettings().quoteChars)
     .split("\n")
     .map((line) => `> ${line}`)
     .join("\n");

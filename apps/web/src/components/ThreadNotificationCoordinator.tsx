@@ -39,6 +39,7 @@ import {
   unlockNotificationAudio,
 } from "../threadNotifications";
 import { dismissNotices, isSoundOn, showCompletionNotice } from "./claudeNotice/store";
+import { readStudioSettings } from "./claudeSettings/studioSettings";
 import { resolveBackgroundThreadRequest } from "./backgroundThreadAnnouncement";
 import {
   resolveThreadListStatus,
@@ -294,7 +295,9 @@ export function startThreadNotifications(
     // The speaker switch mutes everything. With the sound setting off, a finished response
     // still rings the chime.
     if (isSoundOn()) {
-      if (hasNotificationSound(mode)) {
+      // A sound picked in the Studio settings replaces T3 Code's own for a finished response.
+      const picked = kind === "completion" && readStudioSettings().sound !== "chime";
+      if (hasNotificationSound(mode) && !picked) {
         void playNotificationSound(
           kind,
           () => isSoundOn() && hasNotificationSound(getClientSettings().notificationMode),
@@ -364,9 +367,10 @@ export function startThreadNotifications(
       openToasts.set(toastKey, [...(openToasts.get(toastKey) ?? []), toastId]);
       return;
     }
+    const system = readStudioSettings().systemNotifications;
     if (
-      !hasDesktopNotifications(mode) ||
-      (document.visibilityState === "visible" && document.hasFocus()) ||
+      !(system === "t3" ? hasDesktopNotifications(mode) : system !== "off") ||
+      (system !== "always" && document.visibilityState === "visible" && document.hasFocus()) ||
       typeof Notification === "undefined" ||
       Notification.permission !== "granted"
     )

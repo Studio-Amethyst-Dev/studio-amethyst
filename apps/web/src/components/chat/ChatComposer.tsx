@@ -1,6 +1,7 @@
 import { useContext } from "react";
 import { RegistryContext } from "@effect/atom-react";
 import { exportConversation } from "./exportConversation";
+import { useStudioSettings } from "../claudeSettings/studioSettings";
 import { useSkillLibrary } from "../claudeSkills/useSkillLibrary";
 import { copySnapshot } from "./copySnapshot";
 import { composerRequiresModifier } from "@t3tools/client-runtime/composer-shortcut-context";
@@ -1468,7 +1469,7 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
   });
   const [promptCursorClamper] = useState(createPromptCursorClamper);
   const {
-    trigger: composerTrigger,
+    trigger: detectedComposerTrigger,
     setTrigger: setComposerTrigger,
     editTrigger: editComposerTrigger,
     followCaret: followComposerCaret,
@@ -1479,6 +1480,14 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
   } = useComposerTriggerState(() =>
     isLiteralPendingAnswer ? null : detectComposerTrigger(prompt, prompt.length),
   );
+  // Prefixes switched off in the Studio settings type as plain text.
+  const studio = useStudioSettings();
+  const composerTrigger =
+    (detectedComposerTrigger?.kind === "slash-command" && !studio.slashMenu) ||
+    (detectedComposerTrigger?.kind === "path" && !studio.mentionMenu) ||
+    (detectedComposerTrigger?.kind === "pull-request" && !studio.hashMenu)
+      ? null
+      : detectedComposerTrigger;
   const [composerHighlightedItemId, setComposerHighlightedItemId] = useState<string | null>(null);
   const composerSuggestionId = useId();
   const composerSuggestionListId = `${composerSuggestionId}-${encodeURIComponent(draftId ?? activeThreadId ?? "new")}-suggestions`;

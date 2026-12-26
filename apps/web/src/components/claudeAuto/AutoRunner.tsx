@@ -13,6 +13,7 @@ import { useOrchestrationCommand } from "../../state/use-orchestration-command";
 import { DEFAULT_INTERACTION_MODE } from "../../types";
 import { useBudgets } from "../claudeUsage/budget";
 import { useAccountUsage } from "../claudeUsage/useAccountUsage";
+import { useStudioSettings } from "../claudeSettings/studioSettings";
 import { applyAction, decide, detectLoop, detectStall, retryMessage } from "./runner";
 import { useAutoStore, useAutoView } from "./store";
 
@@ -46,6 +47,7 @@ function ThreadRunner({ shell }: { readonly shell: EnvironmentThreadShell }) {
     (view) => view.overBudget[shell.modelSelection.instanceId] !== undefined,
   );
   const now = useTick();
+  const { maxRetries } = useStudioSettings();
   const activity = useRef({ projection: undefined as typeof projection, at: 0 });
   const resumeArmed = useRef<string | null>(null);
 
@@ -116,6 +118,7 @@ function ThreadRunner({ shell }: { readonly shell: EnvironmentThreadShell }) {
         projection.runs.some((entry) => entry.status === "queued"),
       restartManual: store.watchdog.restartManual,
       now: Date.now(),
+      maxRetries,
     });
 
     const silent =
@@ -151,7 +154,7 @@ function ThreadRunner({ shell }: { readonly shell: EnvironmentThreadShell }) {
             text:
               action.type === "next"
                 ? action.item.text
-                : retryMessage(action.attempt, action.cause),
+                : retryMessage(action.attempt, action.cause, maxRetries),
             attachments: [],
           },
           runtimeMode: shell.runtimeMode,

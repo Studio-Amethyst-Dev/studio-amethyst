@@ -4,6 +4,8 @@ import { msg, type Msg } from "gt-react";
 
 import completionUrl from "./assets/notification-completion.mp3";
 import inputUrl from "./assets/notification-input.mp3";
+import { playCustomSound, playStudioNotes } from "./components/claudeSettings/sounds";
+import { readStudioSettings } from "./components/claudeSettings/studioSettings";
 
 type NotificationMode = ClientSettings["notificationMode"];
 export const NOTIFICATION_MODE_LABELS = {
@@ -139,27 +141,14 @@ export async function playNotificationSound(
 
 let chimeUntil = 0;
 
-/** Two soft notes a fifth apart (C5, then G5), each swelling in and fading out. */
-export function playCompletionChime() {
+/** The sound chosen in the Studio settings; `test` rings it even just after another. */
+export function playCompletionChime(test = false) {
+  const { sound, volume } = readStudioSettings();
+  if (sound === "custom" && playCustomSound(volume)) return;
   if (!audioContext || audioContext.state !== "running") return;
   const context = audioContext;
   // Threads finishing together ring once.
-  if (context.currentTime < chimeUntil) return;
-  for (const [frequency, delay] of [
-    [523.25, 0],
-    [783.99, 0.18],
-  ] as const) {
-    const start = context.currentTime + delay;
-    const oscillator = context.createOscillator();
-    const gain = context.createGain();
-    oscillator.type = "sine";
-    oscillator.frequency.value = frequency;
-    gain.gain.setValueAtTime(0.0001, start);
-    gain.gain.exponentialRampToValueAtTime(0.12, start + 0.08);
-    gain.gain.exponentialRampToValueAtTime(0.0001, start + 1.1);
-    oscillator.connect(gain).connect(context.destination);
-    oscillator.start(start);
-    oscillator.stop(start + 1.15);
-  }
-  chimeUntil = context.currentTime + 1.3;
+  if (!test && context.currentTime < chimeUntil) return;
+  chimeUntil =
+    context.currentTime + playStudioNotes(context, sound === "custom" ? "chime" : sound, volume);
 }

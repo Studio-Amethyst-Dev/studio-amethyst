@@ -212,6 +212,10 @@ export const RPC_REQUIRED_SCOPES = {
   // Skills write into agents' folders and steer every agent, like provider configuration.
   [WS_METHODS.messagesSearch]: AuthOrchestrationReadScope,
   // Connecting software installs packages and runs programs on the host.
+  // Reads another install's data folder and writes it into this one.
+  [WS_METHODS.studioImportPreview]: AuthEnvironmentMaintainScope,
+  [WS_METHODS.studioImport]: AuthEnvironmentMaintainScope,
+  [WS_METHODS.studioSummarize]: AuthOrchestrationOperateScope,
   [WS_METHODS.softwareList]: AuthEnvironmentMaintainScope,
   [WS_METHODS.softwareConnect]: AuthEnvironmentMaintainScope,
   [WS_METHODS.softwareTest]: AuthEnvironmentMaintainScope,

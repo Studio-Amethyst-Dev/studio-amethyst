@@ -2,6 +2,7 @@ import * as Schema from "effect/Schema";
 
 import { useLocalStorage } from "../../hooks/useLocalStorage";
 import { getLocalStorageItem, setLocalStorageItem } from "../../hooks/useLocalStorage";
+import { readStudioSettings, type StudioSettings } from "../claudeSettings/studioSettings";
 
 export const SAVER_STORAGE_KEY = "t3code:token-saver:v1";
 
@@ -50,6 +51,19 @@ export function resolveSaver(store: SaverStore, scope: SaverScope): SaverSetting
     (scope.projectKey === null ? undefined : store.projects[scope.projectKey]) ??
     DEFAULT_SAVER
   );
+}
+
+/** The threshold and the turns kept are one choice for every thread, set in the Studio settings. */
+export function effectiveSaver(
+  store: SaverStore,
+  scope: SaverScope,
+  studio: StudioSettings = readStudioSettings(),
+): SaverSettings {
+  return {
+    ...resolveSaver(store, scope),
+    threshold: studio.threshold,
+    keptMessages: studio.keptTurns * 2,
+  };
 }
 
 export function writeSaver(

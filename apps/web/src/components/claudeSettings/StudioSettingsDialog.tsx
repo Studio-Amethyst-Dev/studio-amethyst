@@ -1,0 +1,78 @@
+import { useGT } from "gt-react";
+import { SettingsIcon } from "lucide-react";
+import { useState } from "react";
+
+import { Button } from "../ui/button";
+import { Dialog, DialogHeader, DialogPanel, DialogPopup, DialogTitle } from "../ui/dialog";
+import { CompactionSection } from "./CompactionSection";
+import { DataSection } from "./DataSection";
+import { NotificationSection } from "./NotificationSection";
+import { LayoutSection, WatchdogSection } from "./PreferenceSections";
+
+type SectionId = "data" | "compaction" | "notifications" | "layout" | "watchdog";
+
+function StudioSettingsWindow() {
+  const gt = useGT();
+  const [section, setSection] = useState<SectionId>("data");
+  const sections: ReadonlyArray<{ readonly id: SectionId; readonly label: string }> = [
+    { id: "data", label: gt`Data & migration` },
+    { id: "compaction", label: gt`Compaction` },
+    { id: "notifications", label: gt`Notifications` },
+    { id: "layout", label: gt`Sidebar & input` },
+    { id: "watchdog", label: gt`Watchdog & backup` },
+  ];
+  return (
+    <div className="flex h-[min(34rem,70dvh)] gap-3 max-sm:flex-col">
+      <nav
+        aria-label={gt`Studio settings`}
+        className="flex w-44 shrink-0 flex-col gap-1 max-sm:w-full max-sm:flex-row max-sm:flex-wrap"
+      >
+        {sections.map((entry) => (
+          <Button
+            key={entry.id}
+            type="button"
+            size="sm"
+            variant={section === entry.id ? "secondary" : "ghost"}
+            aria-current={section === entry.id ? "page" : undefined}
+            onClick={() => setSection(entry.id)}
+          >
+            {entry.label}
+          </Button>
+        ))}
+      </nav>
+      <div className="flex min-h-0 min-w-0 flex-1 flex-col gap-4 overflow-y-auto pe-1 text-sm">
+        {section === "data" ? <DataSection /> : null}
+        {section === "compaction" ? <CompactionSection /> : null}
+        {section === "notifications" ? <NotificationSection /> : null}
+        {section === "layout" ? <LayoutSection /> : null}
+        {section === "watchdog" ? <WatchdogSection /> : null}
+      </div>
+    </div>
+  );
+}
+
+export function StudioSettingsButton() {
+  const gt = useGT();
+  const [open, setOpen] = useState(false);
+  return (
+    <>
+      <Button
+        type="button"
+        size="icon-xs"
+        variant="secondary"
+        aria-label={gt`Studio settings`}
+        onClick={() => setOpen(true)}
+      >
+        <SettingsIcon className="text-primary" />
+      </Button>
+      <Dialog open={open} onOpenChange={setOpen}>
+        <DialogPopup className="max-w-3xl">
+          <DialogHeader>
+            <DialogTitle>{gt`Studio settings`}</DialogTitle>
+          </DialogHeader>
+          <DialogPanel>{open ? <StudioSettingsWindow /> : null}</DialogPanel>
+        </DialogPopup>
+      </Dialog>
+    </>
+  );
+}

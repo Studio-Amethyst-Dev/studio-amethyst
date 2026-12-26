@@ -1625,6 +1625,18 @@ export function createServerEnvironmentAtoms<R, E>(
       tag: WS_METHODS.messagesSearch,
       idleTtlMs: 30_000,
     }),
+    previewStudioImport: createEnvironmentRpcCommand(runtime, {
+      label: "environment-data:server:preview-studio-import",
+      tag: WS_METHODS.studioImportPreview,
+    }),
+    runStudioImport: createEnvironmentRpcCommand(runtime, {
+      label: "environment-data:server:studio-import",
+      tag: WS_METHODS.studioImport,
+    }),
+    studioSummarize: createEnvironmentRpcCommand(runtime, {
+      label: "environment-data:server:studio-summarize",
+      tag: WS_METHODS.studioSummarize,
+    }),
     /** Software connected on the environment's machine, with its history. */
     software: createEnvironmentRpcQueryAtomFamily(runtime, {
       label: "environment-data:server:software",

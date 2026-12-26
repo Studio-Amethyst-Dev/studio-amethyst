@@ -2,7 +2,8 @@ import type { EnvironmentId, ThreadId } from "@t3tools/contracts/baseSchemas";
 import { useSyncExternalStore } from "react";
 import { create } from "zustand";
 
-export const NOTICE_DURATION_MS = 5_000;
+import { readStudioSettings } from "../claudeSettings/studioSettings";
+
 export const SOUND_STORAGE_KEY = "t3code:completion-sound";
 const MAX_NOTICES = 3;
 
@@ -49,7 +50,10 @@ export function showCompletionNotice(notice: Omit<CompletionNotice, "id">): void
   if (overflow.size > 0) dismissNotices((other) => overflow.has(other.id));
   timers.set(
     id,
-    setTimeout(() => dismissNotices((other) => other.id === id), NOTICE_DURATION_MS),
+    setTimeout(
+      () => dismissNotices((other) => other.id === id),
+      readStudioSettings().noticeSeconds * 1000,
+    ),
   );
 }
 

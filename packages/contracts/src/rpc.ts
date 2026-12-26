@@ -11,6 +11,15 @@ import {
   SoftwareIdInput,
   SoftwareSnapshot,
 } from "./software.ts";
+import {
+  StudioError,
+  StudioImportInput,
+  StudioImportPreview,
+  StudioImportPreviewInput,
+  StudioImportResult,
+  StudioSummarizeInput,
+  StudioSummary,
+} from "./studio.ts";
 import { MessageSearchError, MessageSearchInput, MessageSearchResult } from "./messageSearch.ts";
 import {
   OrchestrationV2SearchThreadError,
@@ -565,6 +574,9 @@ export const WS_METHODS = {
   projectsSearchEntries: "projects.searchEntries",
   projectsWriteFile: "projects.writeFile",
   messagesSearch: "messages.search",
+  studioImportPreview: "studio.importPreview",
+  studioImport: "studio.import",
+  studioSummarize: "studio.summarize",
   softwareList: "software.list",
   softwareConnect: "software.connect",
   softwareTest: "software.test",
@@ -1898,6 +1910,24 @@ const WsMessagesSearchRpc = Rpc.make(WS_METHODS.messagesSearch, {
   error: Schema.Union([MessageSearchError, EnvironmentAuthorizationError]),
 });
 
+const WsStudioImportPreviewRpc = Rpc.make(WS_METHODS.studioImportPreview, {
+  payload: StudioImportPreviewInput,
+  success: StudioImportPreview,
+  error: Schema.Union([StudioError, EnvironmentAuthorizationError]),
+});
+
+const WsStudioImportRpc = Rpc.make(WS_METHODS.studioImport, {
+  payload: StudioImportInput,
+  success: StudioImportResult,
+  error: Schema.Union([StudioError, EnvironmentAuthorizationError]),
+});
+
+const WsStudioSummarizeRpc = Rpc.make(WS_METHODS.studioSummarize, {
+  payload: StudioSummarizeInput,
+  success: StudioSummary,
+  error: Schema.Union([StudioError, EnvironmentAuthorizationError]),
+});
+
 const WsSoftwareListRpc = Rpc.make(WS_METHODS.softwareList, {
   payload: Schema.Struct({}),
   success: SoftwareSnapshot,
@@ -3054,6 +3084,9 @@ export const WsRpcGroup = RpcGroup.make(
   WsThreadsMoveWorkspaceRpc,
   WsProjectsWriteFileRpc,
   WsMessagesSearchRpc,
+  WsStudioImportPreviewRpc,
+  WsStudioImportRpc,
+  WsStudioSummarizeRpc,
   WsSoftwareListRpc,
   WsSoftwareConnectRpc,
   WsSoftwareTestRpc,

@@ -1,7 +1,8 @@
 import { useSyncExternalStore } from "react";
 
 export const CLAUDE_SIDEBAR_STORAGE_KEY = "t3code:claude-sidebar:v1";
-export const MAX_RECENT_ENTRIES = 3;
+/** The most the Studio settings can ask to keep. */
+export const MAX_RECENT_ENTRIES = 15;
 export const UNNAMED_ENTRY_TITLE = "New";
 
 export type SidebarSectionId = "recent" | "projects" | "threads";

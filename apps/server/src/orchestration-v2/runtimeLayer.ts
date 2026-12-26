@@ -427,6 +427,8 @@ export const layerCore = Layer.mergeAll(
   layerLegacyV1ThreadImporterProvided,
   layerProviderContinuationWorkerProvided,
   layerThreadTitleRegenerationProvided,
+  // The Studio import writes another install's history through it.
+  layerEventSink,
 );
 
 const layerLeaves = Layer.mergeAll(

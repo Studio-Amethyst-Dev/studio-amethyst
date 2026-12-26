@@ -20,6 +20,7 @@ import { Button } from "../ui/button";
 import { Menu, MenuItem, MenuPopup, MenuTrigger } from "../ui/menu";
 import { Textarea } from "../ui/textarea";
 import { toastManager } from "../ui/toast";
+import { useStudioSettings } from "../claudeSettings/studioSettings";
 import { type Cause, type Failure, type ThreadQueue } from "./runner";
 import { addPrompt, toggleDrawer, useAutoStore, useAutoView } from "./store";
 
@@ -176,6 +177,7 @@ function Report({ failures }: { readonly failures: ReadonlyArray<Failure> }) {
 /** Above the prompt: the queue, and whatever is holding or has broken it. */
 export function QueueDrawer({ threadRef }: { readonly threadRef: ScopedThreadRef }) {
   const gt = useGT();
+  const { maxRetries } = useStudioSettings();
   const locale = useLocale();
   const causeText = useCauseText();
   const threadKey = scopedThreadKey(threadRef);
@@ -251,7 +253,7 @@ export function QueueDrawer({ threadRef }: { readonly threadRef: ScopedThreadRef
         </button>
         {queue.attempts > 0 ? (
           <span className="text-warning-foreground text-xs">
-            {gt`Attempt ${{ attempt: queue.attempts }}/3`}
+            {gt`Attempt ${{ attempt: queue.attempts }}/${{ max: maxRetries }}`}
           </span>
         ) : null}
         {queue.paused ? (
@@ -340,7 +342,7 @@ export function QueueDrawer({ threadRef }: { readonly threadRef: ScopedThreadRef
       {failure ? (
         <div className="flex flex-col gap-1 rounded-md border border-destructive/50 p-2">
           <p className="font-medium text-destructive-foreground text-sm">
-            {gt`Task failed after 3 attempts`}
+            {gt`Task failed after ${{ count: maxRetries }} attempts`}
           </p>
           <p className="text-xs">{causeText(failure.cause)}</p>
           {queueDone ? <Report failures={queue.failures} /> : null}

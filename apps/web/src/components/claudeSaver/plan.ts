@@ -4,13 +4,16 @@ import { scopedThreadKey } from "@t3tools/client-runtime/environment";
 import { appAtomRegistry } from "../../rpc/atomRegistry";
 import { environmentThreadDetails } from "../../state/threads";
 import {
+  effectiveSaver,
   memoryBlock,
   readSaverStore,
-  resolveSaver,
   routingInstruction,
   saverBlock,
   shouldStartFreshWindow,
 } from "./saver";
+import { compactDigest } from "./digest";
+import { cachedSummary } from "./summaries";
+import { readStudioSettings } from "../claudeSettings/studioSettings";
 
 const NOTHING = { freshSession: false, prefix: "", savedTokens: 0 };
 
@@ -21,7 +24,8 @@ export function planTokenSaving(input: {
   readonly text: string;
   readonly canStartFresh: boolean;
 }) {
-  const settings = resolveSaver(readSaverStore(), {
+  const studio = readStudioSettings();
+  const settings = effectiveSaver(readSaverStore(), {
     projectKey: input.projectKey,
     threadKey: scopedThreadKey(input.threadRef),
   });
@@ -35,13 +39,32 @@ export function planTokenSaving(input: {
   const used =
     projection.providerTurns.findLast((turn) => turn.tokenUsage)?.tokenUsage?.usedTokens ?? 0;
   const parts: string[] = [];
-  const freshSession = input.canStartFresh && shouldStartFreshWindow(settings, used);
+  const digest =
+    studio.compactionEngine !== "native" &&
+    settings.compaction &&
+    !settings.window &&
+    used > settings.threshold;
+  const freshSession = input.canStartFresh && (digest || shouldStartFreshWindow(settings, used));
   let savedTokens = 0;
   if (freshSession) {
-    const changed = projection.turnItems.flatMap((item) =>
-      item.type === "file_change" ? [item.fileName] : [],
-    );
-    const memory = memoryBlock(projection.messages, changed, settings.keptMessages);
+    const memory = digest
+      ? compactDigest({
+          messages: projection.messages,
+          items: projection.turnItems,
+          keptTurns: studio.keptTurns,
+          // Falls back to the local digest when no model summary is ready.
+          summary:
+            studio.compactionEngine === "model"
+              ? cachedSummary(scopedThreadKey(input.threadRef), projection.runs)
+              : undefined,
+        })
+      : memoryBlock(
+          projection.messages,
+          projection.turnItems.flatMap((item) =>
+            item.type === "file_change" ? [item.fileName] : [],
+          ),
+          settings.keptMessages,
+        );
     parts.push(memory);
     // Four characters a token: the old context goes, the carried block comes in.
     savedTokens = used - Math.ceil(memory.length / 4);

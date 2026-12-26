@@ -80,6 +80,7 @@
     "./skills": "./src/skills.ts",
     "./messageSearch": "./src/messageSearch.ts",
     "./software": "./src/software.ts",
+    "./studio": "./src/studio.ts",
     "./sourceControl": "./src/sourceControl.ts",
     "./speech": "./src/speech.ts",
     "./t3ProjectFile": "./src/t3ProjectFile.ts",

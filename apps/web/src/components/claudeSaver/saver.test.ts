@@ -3,6 +3,7 @@ import { describe, expect, it } from "vite-plus/test";
 import {
   applyToProject,
   cheapModel,
+  effectiveSaver,
   DEFAULT_SAVER,
   memoryBlock,
   resolveSaver,
@@ -14,6 +15,8 @@ import {
   stripSaverBlock,
   writeSaver,
 } from "./saver";
+import { compactDigest, splitTurns } from "./digest";
+import { DEFAULT_STUDIO_SETTINGS, parseStudioSettings } from "../claudeSettings/studioSettings";
 
 const empty: SaverStore = { projects: {}, threads: {}, saved: {} };
 const on = { ...DEFAULT_SAVER, enabled: true };
@@ -77,5 +80,49 @@ describe("token saver mechanics", () => {
       ]),
     ).toBe("claudeAgent claude-haiku");
     expect(routingInstruction("opencode ollama/qwen 3")).toContain('model "ollama/qwen 3"');
+  });
+});
+
+describe("studio settings", () => {
+  it("fills what is missing and clamps what is out of range", () => {
+    const parsed = parseStudioSettings('{"noticeSeconds":500,"recentEntries":0,"sound":"bell"}');
+    expect(parsed.noticeSeconds).toBe(30);
+    expect(parsed.recentEntries).toBe(1);
+    expect(parsed.sound).toBe("bell");
+    expect(parsed.threshold).toBe(DEFAULT_STUDIO_SETTINGS.threshold);
+    expect(parseStudioSettings("not json")).toEqual(DEFAULT_STUDIO_SETTINGS);
+  });
+
+  it("applies its threshold and kept turns over a thread's saved ones", () => {
+    const studio = { ...DEFAULT_STUDIO_SETTINGS, threshold: 20_000, keptTurns: 4 };
+    const settings = effectiveSaver(empty, { projectKey: "p", threadKey: "t" }, studio);
+    expect(settings.threshold).toBe(20_000);
+    expect(settings.keptMessages).toBe(8);
+  });
+});
+
+describe("local compaction", () => {
+  const messages = [
+    { role: "user", text: "Add a login page" },
+    { role: "assistant", text: "Long old answer nobody needs" },
+    { role: "user", text: "Fix the header" },
+    { role: "assistant", text: "Header fixed" },
+  ];
+
+  it("keeps old requests, files and errors, and the recent turns in full", () => {
+    expect(splitTurns(messages, 1).recent).toHaveLength(2);
+    const digest = compactDigest({
+      messages,
+      items: [
+        { type: "file_change", status: "completed", fileName: "login.tsx" },
+        { type: "command_execution", status: "failed", input: "vp test" },
+      ],
+      keptTurns: 1,
+    });
+    expect(digest).toContain("- Add a login page");
+    expect(digest).toContain("login.tsx");
+    expect(digest).toContain("- vp test");
+    expect(digest).toContain("Assistant: Header fixed");
+    expect(digest).not.toContain("nobody needs");
   });
 });

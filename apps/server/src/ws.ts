@@ -280,6 +280,12 @@ import * as ManagedProviders from "./policy/managedProviders.ts";
 import * as ServerSettings from "./serverSettings.ts";
 import * as SkillLibrary from "./skills/SkillLibrary.ts";
 import { searchMessages } from "./search/messageSearch.ts";
+import * as EventSink from "./orchestration-v2/EventSink.ts";
+import * as ServerSecretStore from "./auth/ServerSecretStore.ts";
+import { StudioError } from "@t3tools/contracts/studio";
+import { ProviderInstanceId } from "@t3tools/contracts/providerInstance";
+import * as StudioImport from "./studio/StudioImport.ts";
+import { studioSummaryPrompt } from "./studio/summaryPrompt.ts";
 import * as SoftwareConnections from "./software/SoftwareConnections.ts";
 import type { ProjectId } from "@t3tools/contracts/baseSchemas";
 import { LibrarySkillError } from "@t3tools/contracts/skills";
@@ -3562,6 +3568,15 @@ const layerWsRpc = (
         const skillLibrary = yield* SkillLibrary.SkillLibrary;
         const software = yield* SoftwareConnections.SoftwareConnections;
         const searchSql = yield* SqlClient.SqlClient;
+        const studioContext = yield* Effect.context<
+          | FileSystem.FileSystem
+          | Path.Path
+          | ServerConfig.ServerConfig
+          | ServerSettings.ServerSettingsService
+          | ServerSecretStore.ServerSecretStore
+          | EventSink.EventSinkV2
+          | SqlClient.SqlClient
+        >();
         /** Folders of the projects that have their own skills. */
         const skillProjectRoots = (
           skills: ReadonlyArray<{ readonly projectId?: ProjectId | undefined }>,
@@ -4797,6 +4812,17 @@ const layerWsRpc = (
             ),
           [WS_METHODS.messagesSearch]: (input) =>
             searchMessages(input).pipe(Effect.provideService(SqlClient.SqlClient, searchSql)),
+          [WS_METHODS.studioImportPreview]: ({ sourceDir }) =>
+            StudioImport.preview(sourceDir).pipe(Effect.provide(studioContext)),
+          [WS_METHODS.studioImport]: (input) =>
+            StudioImport.run(input).pipe(Effect.provide(studioContext)),
+          [WS_METHODS.studioSummarize]: ({ generatorId, model, text }) =>
+            textGenerators
+              .generateText(ProviderInstanceId.make(generatorId), model, studioSummaryPrompt(text))
+              .pipe(
+                Effect.map((summary) => ({ summary })),
+                Effect.mapError((error) => new StudioError({ detail: error.detail })),
+              ),
           [WS_METHODS.softwareList]: () => software.list,
           [WS_METHODS.softwareConnect]: (input) => software.connect(input),
           [WS_METHODS.softwareTest]: ({ id }) => software.test(id),

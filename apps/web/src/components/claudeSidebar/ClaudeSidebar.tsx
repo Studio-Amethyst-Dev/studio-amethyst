@@ -48,6 +48,8 @@ import { buildThreadRouteParams, isThreadRoutePathname } from "../../threadRoute
 import { SoundToggle } from "../claudeNotice/CompletionNotices";
 import { SkillsPanel } from "../claudeSkills/SkillsPanel";
 import { SoftwareEntry } from "../claudeSoftware/SoftwareDialog";
+import { StudioSettingsButton } from "../claudeSettings/StudioSettingsDialog";
+import { useStudioSettings } from "../claudeSettings/studioSettings";
 import { QuotaCard } from "../claudeUsage/QuotaCard";
 import { Button } from "../ui/button";
 import { useSidebar } from "../ui/sidebar";
@@ -301,18 +303,19 @@ export function ClaudeSidebar() {
     });
   }, [activeKey, entryByKey]);
 
+  const { recentEntries, pinnedVisible } = useStudioSettings();
   const recentKeys = (() => {
     const visited = layout.recentKeys.filter((key) => entryByKey.has(key));
     if (visited.length === 0) {
       return [...entries]
         .sort((left, right) => right.timestamp.localeCompare(left.timestamp))
-        .slice(0, MAX_RECENT_ENTRIES)
+        .slice(0, recentEntries)
         .map((entry) => entry.key);
     }
     if (activeKey && entryByKey.has(activeKey) && !visited.includes(activeKey)) {
-      return [activeKey, ...visited].slice(0, MAX_RECENT_ENTRIES);
+      return [activeKey, ...visited].slice(0, recentEntries);
     }
-    return visited.slice(0, MAX_RECENT_ENTRIES);
+    return visited.slice(0, recentEntries);
   })();
 
   const projectEntries = (() => {
@@ -548,7 +551,10 @@ export function ClaudeSidebar() {
             EN
           </button>
         </div>
-        <SoundToggle />
+        <div className="flex items-center gap-1">
+          <SoundToggle />
+          <StudioSettingsButton />
+        </div>
       </div>
 
       <div
@@ -605,6 +611,7 @@ export function ClaudeSidebar() {
                 {layout.sections.map((section) => (
                   <SortableSection
                     key={section}
+                    pinnedVisible={pinnedVisible}
                     section={section}
                     label={sectionLabel(section)}
                     emptyLabel={
@@ -707,6 +714,7 @@ function SortableSection(props: {
   readonly emptyLabel: string;
   readonly draggingId: string | null;
   readonly entries: readonly SidebarEntry[];
+  readonly pinnedVisible: number;
   readonly activeKey: string | null;
   readonly editingKey: string | null;
   readonly editingValue: string;
@@ -734,6 +742,31 @@ function SortableSection(props: {
     data: { type: "section", section: props.section },
   });
   const dragging = props.draggingId === sectionId || isDragging;
+  const pinned =
+    props.section === "recent" || props.pinnedVisible === 0
+      ? []
+      : props.entries.filter(props.isEntryPinned);
+  const scrolled = pinned.length > props.pinnedVisible ? pinned : [];
+  const rest = props.entries.filter((entry) => !scrolled.includes(entry));
+  const row = (entry: SidebarEntry) => (
+    <SortableEntryRow
+      key={entry.key}
+      entry={entry}
+      active={props.activeKey === entry.key}
+      editing={props.editingKey === entry.key}
+      editingValue={props.editingValue}
+      pinned={props.isEntryPinned(entry)}
+      draggingId={props.draggingId}
+      labels={props.labels}
+      onEditingValueChange={props.onEditingValueChange}
+      onCommitRename={props.onCommitRename}
+      onCancelRename={props.onCancelRename}
+      onStartRename={props.onStartRename}
+      onTogglePin={props.onTogglePin}
+      onOpen={props.onOpen}
+      onContextMenu={props.onContextMenu}
+    />
+  );
 
   return (
     <section
@@ -764,25 +797,18 @@ function SortableSection(props: {
           {props.entries.length === 0 ? (
             <div className="px-2 py-1 text-xs text-muted-foreground">{props.emptyLabel}</div>
           ) : (
-            props.entries.map((entry) => (
-              <SortableEntryRow
-                key={entry.key}
-                entry={entry}
-                active={props.activeKey === entry.key}
-                editing={props.editingKey === entry.key}
-                editingValue={props.editingValue}
-                pinned={props.isEntryPinned(entry)}
-                draggingId={props.draggingId}
-                labels={props.labels}
-                onEditingValueChange={props.onEditingValueChange}
-                onCommitRename={props.onCommitRename}
-                onCancelRename={props.onCancelRename}
-                onStartRename={props.onStartRename}
-                onTogglePin={props.onTogglePin}
-                onOpen={props.onOpen}
-                onContextMenu={props.onContextMenu}
-              />
-            ))
+            <>
+              {/* Pinned entries lead their section; past the limit they scroll on their own. */}
+              {scrolled.length > 0 ? (
+                <div
+                  className="overflow-y-auto"
+                  style={{ maxHeight: `${props.pinnedVisible * 2}rem` }}
+                >
+                  {scrolled.map(row)}
+                </div>
+              ) : null}
+              {rest.map(row)}
+            </>
           )}
         </div>
       </SortableContext>

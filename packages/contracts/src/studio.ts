@@ -1,0 +1,88 @@
+import * as Schema from "effect/Schema";
+
+import { TrimmedNonEmptyString } from "./baseSchemas.ts";
+
+/** The longest history a summary request may carry. */
+export const STUDIO_SUMMARY_MAX_CHARS = 120_000;
+
+export const StudioImportPreviewInput = Schema.Struct({
+  /** The other install's home folder, such as `~/.t3`, or its `userdata`. */
+  sourceDir: TrimmedNonEmptyString,
+});
+export type StudioImportPreviewInput = typeof StudioImportPreviewInput.Type;
+
+export const StudioImportProject = Schema.Struct({
+  id: TrimmedNonEmptyString,
+  title: Schema.String,
+  workspaceRoot: Schema.String,
+  /** Already here, so its discussions join the project that exists. */
+  present: Schema.Boolean,
+});
+export type StudioImportProject = typeof StudioImportProject.Type;
+
+export const StudioImportThread = Schema.Struct({
+  id: TrimmedNonEmptyString,
+  projectId: Schema.String,
+  title: Schema.String,
+  updatedAt: Schema.String,
+  present: Schema.Boolean,
+  /** A reply is still being written there; it can be imported once it ends. */
+  running: Schema.Boolean,
+  subagents: Schema.Number,
+});
+export type StudioImportThread = typeof StudioImportThread.Type;
+
+export const StudioImportProvider = Schema.Struct({
+  id: TrimmedNonEmptyString,
+  driver: Schema.String,
+  label: Schema.String,
+  present: Schema.Boolean,
+});
+export type StudioImportProvider = typeof StudioImportProvider.Type;
+
+export const StudioImportPreview = Schema.Struct({
+  sourceDir: Schema.String,
+  projects: Schema.Array(StudioImportProject),
+  threads: Schema.Array(StudioImportThread),
+  providers: Schema.Array(StudioImportProvider),
+});
+export type StudioImportPreview = typeof StudioImportPreview.Type;
+
+export const StudioImportInput = Schema.Struct({
+  sourceDir: TrimmedNonEmptyString,
+  projectIds: Schema.Array(Schema.String),
+  threadIds: Schema.Array(Schema.String),
+  providerIds: Schema.Array(Schema.String),
+});
+export type StudioImportInput = typeof StudioImportInput.Type;
+
+/** Nothing already here is ever overwritten; `skipped` counts what was left alone. */
+export const StudioImportResult = Schema.Struct({
+  projects: Schema.Number,
+  threads: Schema.Number,
+  messages: Schema.Number,
+  providers: Schema.Number,
+  skipped: Schema.Number,
+  failed: Schema.Array(Schema.String),
+});
+export type StudioImportResult = typeof StudioImportResult.Type;
+
+export const StudioSummarizeInput = Schema.Struct({
+  /** A text generator of this environment's settings. */
+  generatorId: TrimmedNonEmptyString,
+  model: TrimmedNonEmptyString,
+  text: TrimmedNonEmptyString.check(Schema.isMaxLength(STUDIO_SUMMARY_MAX_CHARS)),
+});
+export type StudioSummarizeInput = typeof StudioSummarizeInput.Type;
+
+export const StudioSummary = Schema.Struct({ summary: Schema.String });
+export type StudioSummary = typeof StudioSummary.Type;
+
+export class StudioError extends Schema.TaggedError<StudioError>()("StudioError", {
+  detail: Schema.String,
+  cause: Schema.optional(Schema.Defect()),
+}) {
+  override get message() {
+    return this.detail;
+  }
+}

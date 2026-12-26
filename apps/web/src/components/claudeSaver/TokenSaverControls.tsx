@@ -9,10 +9,11 @@ import { Button } from "../ui/button";
 import { Dialog, DialogHeader, DialogPanel, DialogPopup, DialogTitle } from "../ui/dialog";
 import { Input } from "../ui/input";
 import { Menu, MenuPopup, MenuTrigger } from "../ui/menu";
+import { useStudioSettings, writeStudioSettings } from "../claudeSettings/studioSettings";
 import {
   applyToProject,
   cheapModel,
-  resolveSaver,
+  effectiveSaver,
   type SaverScope,
   type SaverSettings,
   useSaverStore,
@@ -74,7 +75,8 @@ function NumberSetting(props: {
 export function TokenSaverControls({ scope }: { readonly scope: SaverScope }) {
   const gt = useGT();
   const [store, setStore] = useSaverStore();
-  const settings = resolveSaver(store, scope);
+  const studio = useStudioSettings();
+  const settings = effectiveSaver(store, scope, studio);
   const [explained, setExplained] = useState<MethodId | null>(null);
   const [menuOpen, setMenuOpen] = useState(false);
   const providers = deriveProviderInstanceEntries(useAtomValue(primaryServerProvidersAtom));
@@ -228,16 +230,16 @@ export function TokenSaverControls({ scope }: { readonly scope: SaverScope }) {
                     value={settings.threshold}
                     min={10_000}
                     step={10_000}
-                    onChange={(threshold) => set({ threshold })}
+                    onChange={(threshold) => writeStudioSettings({ threshold })}
                   />
                 ) : null}
                 {open.id === "window" ? (
                   <NumberSetting
-                    label={gt`Messages kept`}
-                    value={settings.keptMessages}
-                    min={2}
+                    label={gt`Recent turns kept`}
+                    value={studio.keptTurns}
+                    min={1}
                     step={1}
-                    onChange={(keptMessages) => set({ keptMessages })}
+                    onChange={(keptTurns) => writeStudioSettings({ keptTurns })}
                   />
                 ) : null}
                 {open.id === "routing" ? (
