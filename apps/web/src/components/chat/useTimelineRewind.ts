@@ -220,11 +220,12 @@ export function useTimelineRewind(input: TimelineRewindInput) {
       return;
     }
     // The source is the chat on screen; latestLocation also holds a pending navigation away from it.
-    if (router.latestLocation.pathname !== sourcePathname) return;
+    if (router.latestLocation.pathname !== sourcePathname) return targetThreadId;
     await navigate({
       to: "/$environmentId/$threadId",
       params: buildThreadRouteParams(targetThreadRef),
     });
+    return targetThreadId;
   };
   const onForkFromRunStable = useStableCallback(onForkFromRun);
   const onRevertTimelineTurn = (targetTurnCount: number, messageId: MessageId) => {

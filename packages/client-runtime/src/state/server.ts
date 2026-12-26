@@ -1619,6 +1619,42 @@ export function createServerEnvironmentAtoms<R, E>(
       tag: WS_METHODS.mcpServerIcons,
       refreshTrigger: ({ environmentId }) => mcpServerIconInputs(environmentId),
     }),
+    /** Messages across threads, filtered on the server. */
+    messageSearch: createEnvironmentRpcQueryAtomFamily(runtime, {
+      label: "environment-data:server:message-search",
+      tag: WS_METHODS.messagesSearch,
+      idleTtlMs: 30_000,
+    }),
+    /** Software connected on the environment's machine, with its history. */
+    software: createEnvironmentRpcQueryAtomFamily(runtime, {
+      label: "environment-data:server:software",
+      tag: WS_METHODS.softwareList,
+    }),
+    connectSoftware: createEnvironmentRpcCommand(runtime, {
+      label: "environment-data:server:connect-software",
+      tag: WS_METHODS.softwareConnect,
+    }),
+    testSoftware: createEnvironmentRpcCommand(runtime, {
+      label: "environment-data:server:test-software",
+      tag: WS_METHODS.softwareTest,
+    }),
+    removeSoftware: createEnvironmentRpcCommand(runtime, {
+      label: "environment-data:server:remove-software",
+      tag: WS_METHODS.softwareRemove,
+    }),
+    /** The shared skill library. Saves and deletes refresh it. */
+    skills: createEnvironmentRpcQueryAtomFamily(runtime, {
+      label: "environment-data:server:skills",
+      tag: WS_METHODS.skillsList,
+    }),
+    saveSkill: createEnvironmentRpcCommand(runtime, {
+      label: "environment-data:server:save-skill",
+      tag: WS_METHODS.skillsSave,
+    }),
+    removeSkill: createEnvironmentRpcCommand(runtime, {
+      label: "environment-data:server:remove-skill",
+      tag: WS_METHODS.skillsRemove,
+    }),
     /** Servers the environment's agents load from their own configs. */
     agentMcpServers: createEnvironmentRpcQueryAtomFamily(runtime, {
       label: "environment-data:server:agent-mcp-servers",

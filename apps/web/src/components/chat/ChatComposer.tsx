@@ -1,3 +1,7 @@
+import { useContext } from "react";
+import { RegistryContext } from "@effect/atom-react";
+import { exportConversation } from "./exportConversation";
+import { useSkillLibrary } from "../claudeSkills/useSkillLibrary";
 import { copySnapshot } from "./copySnapshot";
 import { composerRequiresModifier } from "@t3tools/client-runtime/composer-shortcut-context";
 import { voiceMessageDuration } from "@t3tools/shared/speech";
@@ -1387,12 +1391,37 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
         (multipleModelSelections === null ? providerSendBlockReason : null)));
   const isSendDisabled = sendDisabledReason !== null;
   const selectedProviderStatus = selectedProviderEntry?.snapshot ?? null;
+  // Library skills are offered as `/name` whatever the provider; its own copy of one is left out.
+  const library = useSkillLibrary(environmentId);
+  const atomRegistry = useContext(RegistryContext);
+  const librarySkills = library.skills.filter(
+    (skill) => skill.projectId === undefined || skill.projectId === activeProjectId,
+  );
+  const libraryNames = new Set(librarySkills.map((skill) => skill.name));
   const selectedProviderSkills = selectedProviderStatus
-    ? resolveProviderSkillsForCwd(selectedProviderStatus, gitCwd)
+    ? resolveProviderSkillsForCwd(selectedProviderStatus, gitCwd).filter(
+        (skill) => !libraryNames.has(skill.name),
+      )
     : NO_PROVIDER_SKILLS;
-  const selectedProviderSlashCommands = selectedProviderStatus
-    ? resolveProviderSlashCommandsForCwd(selectedProviderStatus, gitCwd)
-    : NO_PROVIDER_SLASH_COMMANDS;
+  // Run from the menu by the app itself; a skill of the same name wins.
+  const appCommands = [
+    { name: "account", description: gt`Switch account` },
+    { name: "export", description: gt`Download this conversation as Markdown` },
+  ].filter((command) => !libraryNames.has(command.name));
+  const appCommandNames = new Set(appCommands.map((command) => command.name));
+  const selectedProviderSlashCommands = [
+    ...appCommands,
+    ...librarySkills.map((skill) => ({
+      name: skill.name,
+      description: skill.enabled
+        ? gt`Active skill. ${{ description: skill.description }}`
+        : gt`Inactive skill. ${{ description: skill.description }}`,
+    })),
+    ...(selectedProviderStatus
+      ? resolveProviderSlashCommandsForCwd(selectedProviderStatus, gitCwd)
+      : NO_PROVIDER_SLASH_COMMANDS
+    ).filter((command) => !libraryNames.has(command.name) && !appCommandNames.has(command.name)),
+  ];
   const { refresh: refreshWorkspaceSnapshotOnTyping, scanning: workspaceSkillsScanning } =
     useProviderWorkspaceSnapshotRefresh({
       environmentId,
@@ -2782,7 +2811,32 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
       }
       return;
     }
+    if (item.type === "reference") {
+      const replacement = `${item.insert} `;
+      const applied = applyPromptReplacement(
+        trigger.rangeStart,
+        extendReplacementRangeForTrailingSpace(snapshot.value, trigger.rangeEnd, replacement),
+        replacement,
+        { expectedText: snapshot.value.slice(trigger.rangeStart, trigger.rangeEnd) },
+      );
+      if (applied) setComposerHighlightedItemId(null);
+      return;
+    }
     if (item.type === "provider-slash-command") {
+      if (appCommandNames.has(item.command.name)) {
+        const applied = applyPromptReplacement(trigger.rangeStart, trigger.rangeEnd, "", {
+          expectedText: snapshot.value.slice(trigger.rangeStart, trigger.rangeEnd),
+          focusEditorAfterReplace: false,
+        });
+        if (!applied) return;
+        setComposerHighlightedItemId(null);
+        if (item.command.name === "account") {
+          document.querySelector<HTMLElement>("[data-account-badge]")?.click();
+        } else {
+          exportConversation(atomRegistry, routeThreadRef);
+        }
+        return;
+      }
       if (
         item.command.name === USAGE_LIMITS_COMMAND.name &&
         onUsageLimitsCommand &&
@@ -2879,7 +2933,7 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
       return;
     }
     if (item.type === "thread") {
-      if (trigger.kind !== "path") return;
+      if (trigger.kind !== "path" && trigger.kind !== "pull-request") return;
       const shell = readThreadShell(item.thread);
       if (!shell) return;
       const record = threadContextRecord(item.thread, shell.title);
@@ -5327,6 +5381,7 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
               </div>
               <DeferredComposerCommandMenuLayer
                 open={composerSuggestionsVisible}
+                atCaret={composerMenuSearchKey}
                 anchor={composerMenuAnchor}
               >
                 {dictationPill}

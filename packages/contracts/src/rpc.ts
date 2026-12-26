@@ -1,4 +1,18 @@
 import {
+  LibrarySkillError,
+  LibrarySkillList,
+  LibrarySkillRemoveInput,
+  LibrarySkillSaveInput,
+} from "./skills.ts";
+import {
+  SoftwareConnectInput,
+  SoftwareConnectResult,
+  SoftwareError,
+  SoftwareIdInput,
+  SoftwareSnapshot,
+} from "./software.ts";
+import { MessageSearchError, MessageSearchInput, MessageSearchResult } from "./messageSearch.ts";
+import {
   OrchestrationV2SearchThreadError,
   OrchestrationV2SearchThreadInput,
   OrchestrationV2SearchThreadResult,
@@ -550,6 +564,14 @@ export const WS_METHODS = {
   projectsSearchContents: "projects.searchContents",
   projectsSearchEntries: "projects.searchEntries",
   projectsWriteFile: "projects.writeFile",
+  messagesSearch: "messages.search",
+  softwareList: "software.list",
+  softwareConnect: "software.connect",
+  softwareTest: "software.test",
+  softwareRemove: "software.remove",
+  skillsList: "skills.list",
+  skillsSave: "skills.save",
+  skillsRemove: "skills.remove",
   projectsMutate: "projects.mutate",
   projectsEnsureScratch: "projects.ensureScratch",
   projectsCreateNew: "projects.createNew",
@@ -1870,6 +1892,54 @@ const WsProjectsReadFileRpc = Rpc.make(WS_METHODS.projectsReadFile, {
   error: Schema.Union([ProjectReadFileError, EnvironmentAuthorizationError]),
 });
 
+const WsMessagesSearchRpc = Rpc.make(WS_METHODS.messagesSearch, {
+  payload: MessageSearchInput,
+  success: MessageSearchResult,
+  error: Schema.Union([MessageSearchError, EnvironmentAuthorizationError]),
+});
+
+const WsSoftwareListRpc = Rpc.make(WS_METHODS.softwareList, {
+  payload: Schema.Struct({}),
+  success: SoftwareSnapshot,
+  error: Schema.Union([SoftwareError, EnvironmentAuthorizationError]),
+});
+
+const WsSoftwareConnectRpc = Rpc.make(WS_METHODS.softwareConnect, {
+  payload: SoftwareConnectInput,
+  success: SoftwareConnectResult,
+  error: Schema.Union([SoftwareError, EnvironmentAuthorizationError]),
+});
+
+const WsSoftwareTestRpc = Rpc.make(WS_METHODS.softwareTest, {
+  payload: SoftwareIdInput,
+  success: SoftwareConnectResult,
+  error: Schema.Union([SoftwareError, EnvironmentAuthorizationError]),
+});
+
+const WsSoftwareRemoveRpc = Rpc.make(WS_METHODS.softwareRemove, {
+  payload: SoftwareIdInput,
+  success: SoftwareSnapshot,
+  error: Schema.Union([SoftwareError, EnvironmentAuthorizationError]),
+});
+
+const WsSkillsListRpc = Rpc.make(WS_METHODS.skillsList, {
+  payload: Schema.Struct({}),
+  success: LibrarySkillList,
+  error: Schema.Union([LibrarySkillError, EnvironmentAuthorizationError]),
+});
+
+const WsSkillsSaveRpc = Rpc.make(WS_METHODS.skillsSave, {
+  payload: LibrarySkillSaveInput,
+  success: LibrarySkillList,
+  error: Schema.Union([LibrarySkillError, EnvironmentAuthorizationError]),
+});
+
+const WsSkillsRemoveRpc = Rpc.make(WS_METHODS.skillsRemove, {
+  payload: LibrarySkillRemoveInput,
+  success: LibrarySkillList,
+  error: Schema.Union([LibrarySkillError, EnvironmentAuthorizationError]),
+});
+
 const WsProjectsWriteFileRpc = Rpc.make(WS_METHODS.projectsWriteFile, {
   payload: ProjectWriteFileInput,
   success: ProjectWriteFileResult,
@@ -2983,6 +3053,14 @@ export const WsRpcGroup = RpcGroup.make(
   WsProjectsCreateFromThreadRpc,
   WsThreadsMoveWorkspaceRpc,
   WsProjectsWriteFileRpc,
+  WsMessagesSearchRpc,
+  WsSoftwareListRpc,
+  WsSoftwareConnectRpc,
+  WsSoftwareTestRpc,
+  WsSoftwareRemoveRpc,
+  WsSkillsListRpc,
+  WsSkillsSaveRpc,
+  WsSkillsRemoveRpc,
   WsProjectsMutateRpc,
   WsShellOpenInEditorRpc,
   WsFilesystemBrowseRpc,

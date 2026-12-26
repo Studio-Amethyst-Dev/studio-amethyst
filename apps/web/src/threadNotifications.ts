@@ -136,3 +136,30 @@ export async function playNotificationSound(
     // A failed load is retried on the next alert.
   }
 }
+
+let chimeUntil = 0;
+
+/** Two soft notes a fifth apart (C5, then G5), each swelling in and fading out. */
+export function playCompletionChime() {
+  if (!audioContext || audioContext.state !== "running") return;
+  const context = audioContext;
+  // Threads finishing together ring once.
+  if (context.currentTime < chimeUntil) return;
+  for (const [frequency, delay] of [
+    [523.25, 0],
+    [783.99, 0.18],
+  ] as const) {
+    const start = context.currentTime + delay;
+    const oscillator = context.createOscillator();
+    const gain = context.createGain();
+    oscillator.type = "sine";
+    oscillator.frequency.value = frequency;
+    gain.gain.setValueAtTime(0.0001, start);
+    gain.gain.exponentialRampToValueAtTime(0.12, start + 0.08);
+    gain.gain.exponentialRampToValueAtTime(0.0001, start + 1.1);
+    oscillator.connect(gain).connect(context.destination);
+    oscillator.start(start);
+    oscillator.stop(start + 1.15);
+  }
+  chimeUntil = context.currentTime + 1.3;
+}

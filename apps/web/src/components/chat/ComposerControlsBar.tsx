@@ -4,6 +4,9 @@ import type { ProviderInstanceEntry } from "../../providerInstances";
 import { type AppModelOption } from "../../modelSelection";
 import { useGT, useMessages } from "gt-react";
 import { CircleAlertIcon } from "lucide-react";
+import { AccountBadge, ConnectorButton } from "../claudeComposer/ProviderSwitch";
+import { EstimateBar } from "../claudeUsage/EstimateBar";
+import { ReasoningButton } from "../claudeComposer/ReasoningButton";
 import { CompactComposerControlsMenu } from "./CompactComposerControlsMenu";
 import { ComposerControl } from "./ComposerControl";
 import {
@@ -164,6 +167,16 @@ export function ComposerControlsBar(props: {
     onPromptEdit,
   });
   const effort = describeComposerEffort(traitsInput, props.effortDisplay, controlSize, m);
+  const providerSwitch = {
+    entries: providerInstanceEntries,
+    activeInstanceId: selectedInstanceId,
+    activeModel: selectedModelForPickerWithCustomFallback,
+    modelsByInstance: modelOptionsByInstance,
+    lockedProvider,
+    lockedContinuationGroupKey,
+    getModelDisabledReason,
+    onSelect: onProviderModelSelect,
+  };
   const restingBlockDefs = showModeBlock
     ? [
         {
@@ -218,7 +231,8 @@ export function ComposerControlsBar(props: {
         MODEL_TRIGGER_STATES,
         composerControlsCollapsed ? "min-w-13 shrink text-xs!" : "min-w-13",
       )}
-      triggerSuffix={effort.suffix}
+      // Effort has its own button beside this one.
+      triggerSuffix={null}
       triggerDetail={effort.detail}
       triggerShortcuts={
         pickerOwnsModeShortcut ? "composer.effort composer.mode" : "composer.effort"
@@ -265,7 +279,15 @@ export function ComposerControlsBar(props: {
     </ComposerControl>
   ) : (
     <>
+      <ConnectorButton {...providerSwitch} size={controlSize} />
+      <AccountBadge {...providerSwitch} />
+      <EstimateBar
+        threadRef={routeKind === "server" ? routeThreadRef : null}
+        draftTarget={routeKind === "draft" ? (draftId ?? null) : routeThreadRef}
+        model={selectedModel}
+      />
       {composerModelPicker}
+      <ReasoningButton traits={traitsInput} size={controlSize} />
 
       <>
         {restingBlockDefs.map((def, index) => {

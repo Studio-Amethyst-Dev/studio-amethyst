@@ -720,12 +720,18 @@ export function LiveWorkEntryTimelineRow({
       ? sliceThoughtPreviewSource(row.entry.detail ?? label)
       : null;
 
-  return (
+  // While the model thinks, its reasoning streams in its own block under the status line.
+  const thinkingEntry =
+    row.active && thoughtIsStatus && row.thought?.toolLifecycleStatus === "inProgress"
+      ? row.thought
+      : null;
+
+  const liveRow = (
     <button
       type="button"
       className={cn(
         "group/live-work flex w-full max-w-full cursor-pointer rounded-md text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring/70",
-        thoughtLine ? "flex-col items-start" : "min-h-6 items-center",
+        thoughtLine && !thinkingEntry ? "flex-col items-start" : "min-h-6 items-center",
       )}
       aria-label={
         failed
@@ -735,7 +741,7 @@ export function LiveWorkEntryTimelineRow({
       aria-expanded={row.expanded}
       onClick={() => ctx.onToggleWorkGroup(row.groupId, row.id)}
     >
-      {thoughtLine ? (
+      {thoughtLine && !thinkingEntry ? (
         <WorkLogRow
           icon={
             <span className="flex size-4 items-center justify-center text-icon-muted">
@@ -794,6 +800,14 @@ export function LiveWorkEntryTimelineRow({
         active={row.active}
       />
     </button>
+  );
+  return thinkingEntry ? (
+    <div>
+      {liveRow}
+      <ReasoningTraceContent entries={[thinkingEntry]} />
+    </div>
+  ) : (
+    liveRow
   );
 }
 

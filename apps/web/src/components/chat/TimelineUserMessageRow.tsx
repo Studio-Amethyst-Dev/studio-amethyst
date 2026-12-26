@@ -1,3 +1,5 @@
+import { parseReply } from "../claudeReply/reply";
+import { ReplyButton, SentQuote } from "../claudeReply/ReplyParts";
 import type { ProviderMentionSkill } from "@t3tools/client-runtime/providerSkills";
 import { copySnapshot as copySnapshotToClipboard } from "./copySnapshot";
 import { InlineAudioPreview } from "../files/InlineAudioPreview";
@@ -71,6 +73,7 @@ import {
   SnapShotAttachmentDetails,
 } from "./SnapShotAttachmentDetails";
 import { GuestMessageName, guestBubbleClassName } from "./guestMessageStyle";
+import { RunControlButton } from "../claudeComposer/runControl";
 import { MessageCopyButton } from "./MessageCopyButton";
 import { promptLinkFor } from "../promptLinks/copyPromptLink";
 import { PierreEntryIcon } from "./PierreEntryIcon";
@@ -758,7 +761,8 @@ function UserTimelineRow({
     sender?.title?.trim();
   const senderLabel =
     senderTitle || gt({ context: "sender of a message from another agent" })`Agent`;
-  const resolvedContext = resolveUserMessageContext({ ...row.message, text: userMessage.text });
+  const quoted = parseReply(userMessage.text);
+  const resolvedContext = resolveUserMessageContext({ ...row.message, text: quoted.body });
   const body = splitUserMessageFileQuotes(resolvedContext.text, resolvedContext.records);
   const annotationImages = new Map(
     resolvedContext.records.flatMap((candidate) => {
@@ -1147,6 +1151,16 @@ function UserTimelineRow({
         )}
       </SharedTooltipTrigger>
       <div className={cn("flex items-center gap-0.5", floatActions && "flex-wrap justify-end")}>
+        <ReplyButton
+          threadRef={ctx.threadRef}
+          messageId={row.message.id}
+          text={parseReply(row.message.text).body}
+        />
+        <RunControlButton
+          runId={row.message.runId}
+          sourceThreadId={row.projectedItem?.sourceThreadId}
+          messageId={row.message.id}
+        />
         {typeof revertTurnCount === "number" && (
           <RevertUserMessageButton turnCount={revertTurnCount} messageId={row.message.id} />
         )}
@@ -1399,6 +1413,7 @@ function UserTimelineRow({
                   ))}
                 </div>
               ) : null}
+              {quoted.reply ? <SentQuote reply={quoted.reply} threadRef={ctx.threadRef} /> : null}
               {fileCardsOnly || audioOnly ? null : (
                 <div onCopyCapture={onBodyCopyCapture}>
                   <CollapsibleUserMessageBody

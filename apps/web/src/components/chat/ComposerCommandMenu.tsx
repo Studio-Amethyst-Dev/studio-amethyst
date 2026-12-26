@@ -91,6 +91,14 @@ export type ComposerCommandItem =
     }
   | {
       id: string;
+      /** A connected software or a project, named in the prompt as `#name`. */
+      type: "reference";
+      insert: string;
+      label: string;
+      description: string;
+    }
+  | {
+      id: string;
       type: "environment";
       environmentId: EnvironmentId;
       machine: EnvironmentMachineKind;

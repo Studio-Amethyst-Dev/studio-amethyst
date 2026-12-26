@@ -1,3 +1,4 @@
+import { useHashReferences } from "./useHashReferences";
 import { projectPanelPath } from "@t3tools/client-runtime/project-entry-path";
 import { msg, useGT, useMessages } from "gt-react";
 import {
@@ -475,9 +476,10 @@ export function useComposerMenuItems({
     }
     return [];
   })();
+  const references = useHashReferences(composerTrigger, environmentId);
   const { items, trigger: settledTrigger } = settleComposerSearch({
     trigger: composerTrigger,
-    results,
+    results: references.length > 0 ? [...references, ...results] : results,
     isPending: workspaceEntries.isPending || isThreadSearchPending,
   });
   const isLoading =

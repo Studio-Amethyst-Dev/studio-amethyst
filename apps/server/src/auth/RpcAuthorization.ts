@@ -209,6 +209,16 @@ export const RPC_REQUIRED_SCOPES = {
   [WS_METHODS.projectsSearchContents]: AuthFilesystemReadScope,
   [WS_METHODS.projectsSearchEntries]: AuthFilesystemReadScope,
   [WS_METHODS.projectsWriteFile]: AuthFilesystemWriteScope,
+  // Skills write into agents' folders and steer every agent, like provider configuration.
+  [WS_METHODS.messagesSearch]: AuthOrchestrationReadScope,
+  // Connecting software installs packages and runs programs on the host.
+  [WS_METHODS.softwareList]: AuthEnvironmentMaintainScope,
+  [WS_METHODS.softwareConnect]: AuthEnvironmentMaintainScope,
+  [WS_METHODS.softwareTest]: AuthEnvironmentMaintainScope,
+  [WS_METHODS.softwareRemove]: AuthEnvironmentMaintainScope,
+  [WS_METHODS.skillsList]: AuthProvidersManageScope,
+  [WS_METHODS.skillsSave]: AuthProvidersManageScope,
+  [WS_METHODS.skillsRemove]: AuthProvidersManageScope,
   [WS_METHODS.projectsEnsureScratch]: AuthOrchestrationOperateScope,
   [WS_METHODS.projectsCreateNew]: AuthOrchestrationOperateScope,
   [WS_METHODS.shellOpenInEditor]: AuthOrchestrationOperateScope,

@@ -1,0 +1,171 @@
+import { PROVIDER_DISPLAY_NAMES } from "@t3tools/contracts/model";
+import type { ProviderDriverKind, ProviderInstanceId } from "@t3tools/contracts/providerInstance";
+import { useGT } from "gt-react";
+import { CheckIcon, ChevronDownIcon, PlugIcon } from "lucide-react";
+import { createContext, use } from "react";
+import { createPortal } from "react-dom";
+
+import { isProviderInstancePickerReady, type ProviderInstanceEntry } from "../../providerInstances";
+import { ComposerControl, type ComposerControlSize } from "../chat/ComposerControl";
+import { composerFloatingLayerProps } from "../chat/composerEventScope";
+import { ProviderInstanceIcon } from "../chat/ProviderInstanceIcon";
+import { Menu, MenuItem, MenuPopup, MenuTrigger } from "../ui/menu";
+
+/** The spot beside the header title where the account badge is drawn. */
+export const AccountSlotContext = createContext<HTMLElement | null>(null);
+
+interface ProviderSwitchProps {
+  readonly entries: ReadonlyArray<ProviderInstanceEntry>;
+  readonly activeInstanceId: ProviderInstanceId;
+  readonly activeModel: string;
+  readonly modelsByInstance: ReadonlyMap<ProviderInstanceId, ReadonlyArray<{ slug: string }>>;
+  readonly lockedProvider: ProviderDriverKind | null;
+  readonly lockedContinuationGroupKey: string | null;
+  readonly getModelDisabledReason:
+    | ((instanceId: ProviderInstanceId, model: string) => string | null | undefined)
+    | undefined;
+  readonly onSelect: (instanceId: ProviderInstanceId, model: string) => void;
+}
+
+/** The model a switch lands on: the current one when the account offers it, else its default. */
+function modelFor(props: ProviderSwitchProps, entry: ProviderInstanceEntry) {
+  const models = props.modelsByInstance.get(entry.instanceId) ?? [];
+  return (
+    models.find((model) => model.slug === props.activeModel)?.slug ??
+    entry.models.find((model) => model.isDefault && !model.isCustom)?.slug ??
+    models[0]?.slug
+  );
+}
+
+function canSwitchTo(props: ProviderSwitchProps, entry: ProviderInstanceEntry) {
+  if (!isProviderInstancePickerReady(entry)) return false;
+  if (props.lockedProvider !== null && entry.driverKind !== props.lockedProvider) return false;
+  if (
+    props.lockedContinuationGroupKey !== null &&
+    entry.continuationGroupKey !== props.lockedContinuationGroupKey
+  ) {
+    return false;
+  }
+  const model = modelFor(props, entry);
+  return model !== undefined && !props.getModelDisabledReason?.(entry.instanceId, model);
+}
+
+const providerName = (driver: ProviderDriverKind) => PROVIDER_DISPLAY_NAMES[driver] ?? driver;
+
+function ProviderIcon({ entry }: { readonly entry: ProviderInstanceEntry }) {
+  return (
+    <ProviderInstanceIcon
+      driverKind={entry.driverKind}
+      displayName={entry.displayName}
+      accentColor={entry.accentColor}
+      acpRegistryAgentId={entry.acpRegistryAgentId}
+      acpRegistryIconUrl={entry.acpRegistryIconUrl}
+      className="size-4"
+    />
+  );
+}
+
+function Entries(
+  props: ProviderSwitchProps & {
+    readonly listed: ReadonlyArray<ProviderInstanceEntry>;
+    readonly isActive: (entry: ProviderInstanceEntry) => boolean;
+    readonly label: (entry: ProviderInstanceEntry) => string;
+  },
+) {
+  return (
+    <MenuPopup align="end" {...composerFloatingLayerProps}>
+      {props.listed.map((entry) => (
+        <MenuItem
+          key={entry.instanceId}
+          disabled={!canSwitchTo(props, entry)}
+          onClick={() => {
+            const model = modelFor(props, entry);
+            if (model !== undefined) props.onSelect(entry.instanceId, model);
+          }}
+        >
+          <ProviderIcon entry={entry} />
+          <span className="min-w-0 truncate">{props.label(entry)}</span>
+          {props.isActive(entry) ? <CheckIcon className="ms-auto size-4" /> : null}
+        </MenuItem>
+      ))}
+    </MenuPopup>
+  );
+}
+
+/** Picks the AI provider: one row per kind of agent, landing on its first usable account. */
+export function ConnectorButton(
+  props: ProviderSwitchProps & { readonly size: ComposerControlSize },
+) {
+  const gt = useGT();
+  const active = props.entries.find((entry) => entry.instanceId === props.activeInstanceId);
+  const drivers = new Map<ProviderDriverKind, ProviderInstanceEntry>();
+  for (const entry of props.entries) {
+    if (!entry.enabled) continue;
+    const current = drivers.get(entry.driverKind);
+    if (
+      !current ||
+      entry.instanceId === props.activeInstanceId ||
+      (!canSwitchTo(props, current) && canSwitchTo(props, entry))
+    ) {
+      drivers.set(entry.driverKind, entry);
+    }
+  }
+  return (
+    <Menu>
+      <MenuTrigger
+        render={
+          <ComposerControl
+            size={props.size}
+            aria-label={
+              active
+                ? gt`Connector: ${{ name: providerName(active.driverKind) }}`
+                : gt`Choose a connector`
+            }
+          />
+        }
+      >
+        {active ? <ProviderIcon entry={active} /> : <PlugIcon />}
+      </MenuTrigger>
+      <Entries
+        {...props}
+        listed={[...drivers.values()]}
+        isActive={(entry) => entry.driverKind === active?.driverKind}
+        label={(entry) => providerName(entry.driverKind)}
+      />
+    </Menu>
+  );
+}
+
+/** Beside the thread title: the account in use, and the others of the same kind one click away. */
+export function AccountBadge(props: ProviderSwitchProps) {
+  const gt = useGT();
+  const slot = use(AccountSlotContext);
+  const active = props.entries.find((entry) => entry.instanceId === props.activeInstanceId);
+  if (!slot || !active) return null;
+  return createPortal(
+    <Menu>
+      <MenuTrigger
+        render={
+          <ComposerControl
+            size="xs"
+            data-account-badge=""
+            aria-label={gt`Account: ${{ name: active.displayName }}`}
+          />
+        }
+      >
+        <ProviderIcon entry={active} />
+        <span className="max-w-32 truncate">{active.displayName}</span>
+        <ChevronDownIcon />
+      </MenuTrigger>
+      <Entries
+        {...props}
+        listed={props.entries.filter(
+          (entry) => entry.enabled && entry.driverKind === active.driverKind,
+        )}
+        isActive={(entry) => entry.instanceId === props.activeInstanceId}
+        label={(entry) => entry.displayName}
+      />
+    </Menu>,
+    slot,
+  );
+}

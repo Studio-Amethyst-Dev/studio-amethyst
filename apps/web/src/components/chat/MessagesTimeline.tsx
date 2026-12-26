@@ -1,3 +1,4 @@
+import { registerTimeline as offerToReveal } from "../claudeSearch/reveal";
 import type { ProviderMentionSkill } from "@t3tools/client-runtime/providerSkills";
 import { readAloudController } from "../../speech/readAloud";
 import { setReadAloudRevealer } from "../../speech/readAloudHighlight";
@@ -353,7 +354,7 @@ interface MessagesTimelineProps {
   onForkFromRun?: (input: {
     readonly sourceThreadId: ThreadId;
     readonly runId: RunId;
-  }) => Promise<void>;
+  }) => Promise<unknown>;
   supportsConversationRollback: boolean;
   threadStartCheckpointAvailable?: boolean;
   availableRevertTurnCounts?: ReadonlyMap<RunId | null, number> | undefined;
@@ -907,6 +908,25 @@ const ConversationTimeline = memo(function ConversationTimeline({
   // release follow where nothing listens.
   const [attachedViewport, setAttachedViewport] = useState<TimelineViewport | null>(null);
   const navigateTimeline = () => viewportRef.current?.navigate({ releasesFollow: true });
+  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- lends search and quotes a way to a message virtualization has not mounted
+  useEffect(
+    () =>
+      offerToReveal(routeThreadKey, (id) => {
+        const index = rows.findIndex(
+          (row) =>
+            (row.kind === "message" || row.kind === "assistant-meta") && row.message.id === id,
+        );
+        if (index === -1) return false;
+        navigateTimeline();
+        void listRef.current?.scrollToIndex({
+          index,
+          animated: false,
+          viewOffset: TIMELINE_MINIMAP_TARGET_OFFSET,
+        });
+        return true;
+      }),
+    [rows, routeThreadKey, listRef, navigateTimeline],
+  );
   const restoreReady = restoringThreadPosition && rows.length > 0;
   const reportLeftEnd = useStableCallback(() => onIsAtEndChange(false));
   const [heldOpeningTarget, setHeldOpeningTarget] = useState<{

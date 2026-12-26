@@ -19,6 +19,8 @@ import { Popover, PopoverPopup, PopoverTrigger } from "../ui/popover";
 import { isElementOfAnyWindow } from "~/lib/ownerWindow";
 import { cn } from "~/lib/utils";
 import { useMediaQuery } from "../../hooks/useMediaQuery";
+import { useRecentModels } from "../claudeComposer/recents";
+import { RecentModelsStrip } from "../claudeComposer/RecentModelsStrip";
 import { ModelPickerContent, resolveModelPickerSelectedModel } from "./ModelPickerContent";
 import { retainedModelWhileProviderLocked } from "./ProviderModelPicker.logic";
 import { ChatGptSharingControl } from "./ChatGptSharingControl";
@@ -235,8 +237,10 @@ export const ProviderModelPicker = memo(function ProviderModelPicker(props: {
       ?.click();
   };
 
+  const [recentModels, rememberModel] = useRecentModels();
   const handleInstanceModelChange = (instanceId: ProviderInstanceId, model: string) => {
     if (props.disabled) return;
+    rememberModel(instanceId, model);
     props.onInstanceModelChange(instanceId, model);
     if (!docked) {
       setIsMenuOpen(false);
@@ -502,6 +506,15 @@ export const ProviderModelPicker = memo(function ProviderModelPicker(props: {
         padding="none"
         touchBackdrop
       >
+        {props.selectedModels === undefined ? (
+          <RecentModelsStrip
+            recents={recentModels}
+            instanceEntries={props.instanceEntries}
+            modelOptionsByInstance={props.modelOptionsByInstance}
+            lockedProvider={props.lockedProvider}
+            onSelect={handleInstanceModelChange}
+          />
+        ) : null}
         {props.effortColumn ? (
           <DockedPickerContext value={{ modelLabel: triggerTitle }}>
             <div className="flex max-h-(--available-height) max-w-(--available-width) flex-col">

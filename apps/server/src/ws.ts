@@ -278,6 +278,11 @@ import * as McpProviderSessions from "@t3tools/provider-core/server/McpProviderS
 import * as SecretResolver from "@t3tools/secret-provider-core/server/SecretResolver";
 import * as ManagedProviders from "./policy/managedProviders.ts";
 import * as ServerSettings from "./serverSettings.ts";
+import * as SkillLibrary from "./skills/SkillLibrary.ts";
+import { searchMessages } from "./search/messageSearch.ts";
+import * as SoftwareConnections from "./software/SoftwareConnections.ts";
+import type { ProjectId } from "@t3tools/contracts/baseSchemas";
+import { LibrarySkillError } from "@t3tools/contracts/skills";
 import { invalidateSettingsSecrets } from "./sourceControl/sourceControlHostSecrets.ts";
 import * as DatabaseStorage from "./persistence/DatabaseStorage.ts";
 import * as StorageCleanup from "./storageCleanup.ts";
@@ -3554,6 +3559,21 @@ const layerWsRpc = (
         const storageCleanup = yield* StorageCleanup.StorageCleanup;
         const databaseStorage = yield* DatabaseStorage.DatabaseStorage;
         const serverSettings = yield* ServerSettings.ServerSettingsService;
+        const skillLibrary = yield* SkillLibrary.SkillLibrary;
+        const software = yield* SoftwareConnections.SoftwareConnections;
+        const searchSql = yield* SqlClient.SqlClient;
+        /** Folders of the projects that have their own skills. */
+        const skillProjectRoots = (
+          skills: ReadonlyArray<{ readonly projectId?: ProjectId | undefined }>,
+        ) =>
+          projectStore.list({ projectIds: skills.flatMap((skill) => skill.projectId ?? []) }).pipe(
+            Effect.map(
+              (rows) => new Map(rows.map((row) => [row.projectId, row.workspaceRoot] as const)),
+            ),
+            Effect.mapError(
+              (cause) => new LibrarySkillError({ operation: "find the project", cause }),
+            ),
+          );
         const peerLinks = yield* PeerLinks.PeerLinks;
         const peerLinkRequests = yield* PeerLinkRequests.PeerLinkRequests;
         const peerThreadRelay = yield* PeerThreadRelay.PeerThreadRelay;
@@ -4775,6 +4795,28 @@ const layerWsRpc = (
                   }),
               ),
             ),
+          [WS_METHODS.messagesSearch]: (input) =>
+            searchMessages(input).pipe(Effect.provideService(SqlClient.SqlClient, searchSql)),
+          [WS_METHODS.softwareList]: () => software.list,
+          [WS_METHODS.softwareConnect]: (input) => software.connect(input),
+          [WS_METHODS.softwareTest]: ({ id }) => software.test(id),
+          [WS_METHODS.softwareRemove]: ({ id }) => software.remove(id),
+          [WS_METHODS.skillsList]: Effect.fn("skills.list")(function* () {
+            const skills = yield* skillLibrary.list;
+            yield* skillLibrary.sync(yield* skillProjectRoots(skills));
+            return { skills };
+          }),
+          [WS_METHODS.skillsSave]: Effect.fn("skills.save")(function* (input) {
+            const roots = yield* skillProjectRoots([input]);
+            const root = input.projectId === undefined ? null : roots.get(input.projectId);
+            return { skills: yield* skillLibrary.save(input, root ?? null) };
+          }),
+          [WS_METHODS.skillsRemove]: Effect.fn("skills.remove")(function* ({ name }) {
+            const skill = (yield* skillLibrary.list).find((entry) => entry.name === name);
+            const roots = yield* skillProjectRoots(skill ? [skill] : []);
+            const root = skill?.projectId === undefined ? null : roots.get(skill.projectId);
+            return { skills: yield* skillLibrary.remove(name, root ?? null) };
+          }),
           [WS_METHODS.projectsWriteFile]: (input) =>
             workspaceFileSystem.writeFile(input).pipe(
               Effect.mapError(

@@ -15,12 +15,7 @@ import { monitorHoldsWakeCompletion } from "@t3tools/shared/orchestrationV2Pendi
 import type { ClientSettings } from "@t3tools/contracts/settings";
 import * as Option from "effect/Option";
 import type * as AtomRegistry from "effect/reactivity/AtomRegistry";
-import {
-  CircleAlertIcon,
-  CircleCheckIcon,
-  MessageCircleQuestionIcon,
-  ShieldQuestionIcon,
-} from "lucide-react";
+import { CircleAlertIcon, MessageCircleQuestionIcon, ShieldQuestionIcon } from "lucide-react";
 
 import { getClientSettings, subscribeClientSettings } from "../hooks/useSettings";
 import { resolveThreadOpenRoute } from "../lib/sideChatPane";
@@ -32,11 +27,13 @@ import { environmentThreadShells } from "../state/threads";
 import {
   hasDesktopNotifications,
   hasNotificationSound,
+  playCompletionChime,
   playNotificationSound,
   setNotificationBadge,
   threadNotificationTag,
   unlockNotificationAudio,
 } from "../threadNotifications";
+import { dismissNotices, isSoundOn, showCompletionNotice } from "./claudeNotice/store";
 import { resolveBackgroundThreadRequest } from "./backgroundThreadAnnouncement";
 import {
   resolveThreadListStatus,
@@ -183,6 +180,7 @@ export function startThreadNotifications(
     else openToasts.set(key, remaining);
   };
   const closeToasts = (shouldClose: (key: string) => boolean) => {
+    dismissNotices((notice) => shouldClose(notice.key));
     for (const [key, toastIds] of openToasts) {
       if (!shouldClose(key)) continue;
       for (const toastId of toastIds) toastManager.close(toastId);
@@ -271,12 +269,11 @@ export function startThreadNotifications(
       return;
     const { notificationMode, inAppNotificationsEnabled, notificationsOnlyWhenNeeded } =
       getClientSettings();
-    // Only when needed quiets sounds and system notifications for finished turns; toasts are their own setting.
-    const mode =
+    // Only when needed quiets sounds and system notifications for finished turns; the card stays.
+    const quietCompletion =
       kind === "completion" &&
-      !resolveThreadAlertKinds(notificationsOnlyWhenNeeded).notifyOnCompletion
-        ? "off"
-        : notificationMode;
+      !resolveThreadAlertKinds(notificationsOnlyWhenNeeded).notifyOnCompletion;
+    const mode = quietCompletion ? "off" : notificationMode;
     const title =
       kind === "completion"
         ? m(msg("Thread completed"))
@@ -289,10 +286,17 @@ export function startThreadNotifications(
               : status === "request"
                 ? m(msg("Guest request"))
                 : m(msg("Input needed"));
-    if (hasNotificationSound(mode)) {
-      void playNotificationSound(kind, () =>
-        hasNotificationSound(getClientSettings().notificationMode),
-      );
+    // A finished response rings its own chime; other alerts follow the notification setting.
+    // The speaker switch silences both.
+    if (isSoundOn()) {
+      if (kind === "completion") {
+        if (!quietCompletion) playCompletionChime();
+      } else if (hasNotificationSound(mode)) {
+        void playNotificationSound(
+          kind,
+          () => isSoundOn() && hasNotificationSound(getClientSettings().notificationMode),
+        );
+      }
     }
     const threadRef = { environmentId, threadId: thread.id };
     // A thread watched in its own focused window needs no toast or OS notification.
@@ -302,7 +306,20 @@ export function startThreadNotifications(
         to: "/$environmentId/$threadId",
         params: resolveThreadOpenRoute(threadRef, thread, false),
       });
-    if (
+    if (kind === "completion") {
+      showCompletionNotice({
+        key: threadKey({ environmentId, threadId: thread.id }),
+        environmentId,
+        threadId: thread.id,
+        instanceId: thread.modelSelection.instanceId,
+        model: thread.modelSelection.model,
+        projectId: thread.projectId,
+        threadTitle: thread.title,
+        open: () => {
+          if (!revealThreadPopout(threadRef)) openThread();
+        },
+      });
+    } else if (
       inAppNotificationsEnabled &&
       document.visibilityState === "visible" &&
       document.hasFocus() &&
@@ -312,15 +329,13 @@ export function startThreadNotifications(
       const toastKey = threadKey({ environmentId, threadId: thread.id });
       const toastId: ToastId = toastManager.add({
         onRemove: (): void => forgetToast(toastKey, toastId),
-        type: kind === "completion" ? "success" : status === "failed" ? "error" : "warning",
+        type: status === "failed" ? "error" : "warning",
         title,
         description: thread.title,
         data: {
           hideCopyButton: true,
           leadingIcon:
-            kind === "completion" ? (
-              <CircleCheckIcon aria-hidden className="size-4 text-success-foreground" />
-            ) : status === "approval" ? (
+            status === "approval" ? (
               <ShieldQuestionIcon aria-hidden className="size-4 text-warning-foreground" />
             ) : status === "limited" ? (
               <CircleAlertIcon aria-hidden className="size-4 text-warning-foreground" />
@@ -342,8 +357,9 @@ export function startThreadNotifications(
       openToasts.set(toastKey, [...(openToasts.get(toastKey) ?? []), toastId]);
       return;
     }
+    // A finished response also reaches a minimised or background window, once permission exists.
     if (
-      !hasDesktopNotifications(mode) ||
+      (kind === "completion" ? quietCompletion : !hasDesktopNotifications(mode)) ||
       (document.visibilityState === "visible" && document.hasFocus()) ||
       typeof Notification === "undefined" ||
       Notification.permission !== "granted"
@@ -528,9 +544,14 @@ export function startThreadNotifications(
 
   const syncEnvironments = () => {
     const { notificationMode, inAppNotificationsEnabled } = getClientSettings();
-    const enabled = notificationMode !== "off" || inAppNotificationsEnabled;
-    if (!enabled) closeToasts(() => true);
-    const environmentIds = enabled ? registry.get(environmentSummaries.environmentIdsAtom) : [];
+    if (notificationMode === "off" && !inAppNotificationsEnabled) {
+      for (const toastIds of openToasts.values()) {
+        for (const toastId of toastIds) toastManager.close(toastId);
+      }
+      openToasts.clear();
+    }
+    // Always watched: the completion card and chime do not depend on these settings.
+    const environmentIds = registry.get(environmentSummaries.environmentIdsAtom);
     const activeIds = new Set(environmentIds);
     for (const [environmentId, entry] of watched) {
       if (activeIds.has(environmentId)) continue;
@@ -547,38 +568,26 @@ export function startThreadNotifications(
     closeMatchingNotifications((key) => !activeIds.has(parseThreadKey(key).environmentId));
   };
 
-  // Listeners that only exist for some notification modes, rebuilt when the mode changes.
+  const unsubscribeBadgeClear = window.desktopBridge?.onNotificationBadgeClear(clearOnFocus);
+  window.addEventListener("focus", clearOnFocus);
+  // Electron's default autoplay policy needs no gesture, unlike browsers.
+  if (window.desktopBridge) unlockNotificationAudio();
+  document.addEventListener("pointerdown", unlockNotificationAudio);
+  document.addEventListener("keydown", unlockNotificationAudio);
+  const stopListeners = () => {
+    unsubscribeBadgeClear?.();
+    window.removeEventListener("focus", clearOnFocus);
+    document.removeEventListener("pointerdown", unlockNotificationAudio);
+    document.removeEventListener("keydown", unlockNotificationAudio);
+    clearPending();
+  };
+  // Changing the mode withdraws what the previous one showed.
   let appliedMode: ClientSettings["notificationMode"] | null = null;
-  let stopModeListeners = () => {};
   const applyMode = () => {
     const nextMode = getClientSettings().notificationMode;
     if (nextMode === appliedMode) return;
     appliedMode = nextMode;
-    stopModeListeners();
     clearPending();
-    const stops: Array<() => void> = [];
-    if (hasDesktopNotifications(nextMode)) {
-      const unsubscribeBadgeClear = window.desktopBridge?.onNotificationBadgeClear(clearOnFocus);
-      window.addEventListener("focus", clearOnFocus);
-      stops.push(() => {
-        unsubscribeBadgeClear?.();
-        window.removeEventListener("focus", clearOnFocus);
-        clearPending();
-      });
-    }
-    if (hasNotificationSound(nextMode)) {
-      // Electron's default autoplay policy needs no gesture, unlike browsers.
-      if (window.desktopBridge) unlockNotificationAudio();
-      document.addEventListener("pointerdown", unlockNotificationAudio);
-      document.addEventListener("keydown", unlockNotificationAudio);
-      stops.push(() => {
-        document.removeEventListener("pointerdown", unlockNotificationAudio);
-        document.removeEventListener("keydown", unlockNotificationAudio);
-      });
-    }
-    stopModeListeners = () => {
-      for (const stop of stops) stop();
-    };
   };
 
   const syncProjectScope = () => {
@@ -645,7 +654,7 @@ export function startThreadNotifications(
     unsubscribePanel();
     for (const entry of watched.values()) entry.unsubscribe();
     watched.clear();
-    stopModeListeners();
+    stopListeners();
     closeToasts(() => true);
   };
 }

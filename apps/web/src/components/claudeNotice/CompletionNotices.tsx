@@ -1,0 +1,93 @@
+import { useAtomValue } from "@effect/atom-react";
+import { useGT } from "gt-react";
+import { Volume2Icon, VolumeXIcon } from "lucide-react";
+
+import { deriveProviderInstanceEntries } from "../../providerInstances";
+import { useProjects } from "../../state/entities";
+import { serverEnvironment } from "../../state/server";
+import { unlockNotificationAudio } from "../../threadNotifications";
+import { ProviderInstanceIcon } from "../chat/ProviderInstanceIcon";
+import { Button } from "../ui/button";
+import {
+  type CompletionNotice,
+  dismissNotices,
+  setSoundOn,
+  useCompletionNotices,
+  useSoundOn,
+} from "./store";
+
+function Notice({ notice }: { readonly notice: CompletionNotice }) {
+  const gt = useGT();
+  const config = useAtomValue(serverEnvironment.configValueAtom(notice.environmentId));
+  const entry = deriveProviderInstanceEntries(config?.providers ?? []).find(
+    (candidate) => candidate.instanceId === notice.instanceId,
+  );
+  const model = entry?.models.find((candidate) => candidate.slug === notice.model)?.name;
+  const project = useProjects().find(
+    (candidate) =>
+      candidate.environmentId === notice.environmentId && candidate.id === notice.projectId,
+  )?.title;
+  return (
+    <button
+      type="button"
+      data-completion-notice=""
+      onClick={() => {
+        dismissNotices((other) => other.id === notice.id);
+        notice.open();
+      }}
+    >
+      <span className="flex items-center gap-2 text-xs opacity-80">
+        {entry ? (
+          <ProviderInstanceIcon
+            driverKind={entry.driverKind}
+            displayName={entry.displayName}
+            accentColor={entry.accentColor}
+            acpRegistryAgentId={entry.acpRegistryAgentId}
+            acpRegistryIconUrl={entry.acpRegistryIconUrl}
+            className="size-4"
+          />
+        ) : null}
+        <span className="min-w-0 truncate">{model ?? notice.model}</span>
+      </span>
+      <span className="font-medium text-sm">{gt`AI has finished responding`}</span>
+      <span className="truncate text-xs opacity-80">
+        {project ? `${notice.threadTitle} · ${project}` : notice.threadTitle}
+      </span>
+      <span aria-hidden data-completion-notice-progress="" />
+    </button>
+  );
+}
+
+/** The cards in the bottom-right corner when a response finishes. */
+export function CompletionNotices() {
+  const notices = useCompletionNotices((state) => state.notices);
+  if (notices.length === 0) return null;
+  return (
+    <div data-completion-notices="" role="status">
+      {notices.map((notice) => (
+        <Notice key={notice.id} notice={notice} />
+      ))}
+    </div>
+  );
+}
+
+export function SoundToggle() {
+  const gt = useGT();
+  const on = useSoundOn();
+  return (
+    <Button
+      type="button"
+      size="icon-xs"
+      variant="ghost"
+      aria-pressed={on}
+      aria-label={on ? gt`Sound on` : gt`Sound muted`}
+      onClick={() => {
+        // The click is the gesture browsers ask for before playing audio.
+        if (!on) unlockNotificationAudio();
+        setSoundOn(!on);
+      }}
+    >
+      {on ? <Volume2Icon /> : <VolumeXIcon />}
+    </Button>
+  );
+}

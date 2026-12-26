@@ -26,6 +26,12 @@ export const CLIENT_GUARDED_RPC_SCOPES = {
   [WS_METHODS.mcpGatewaySignInComplete]: AuthProvidersManageScope,
   [WS_METHODS.mcpGatewaySignOut]: AuthProvidersManageScope,
   [WS_METHODS.providerMcpSignInComplete]: AuthProvidersManageScope,
+  // Skills steer every agent and are written into their folders.
+  [WS_METHODS.softwareConnect]: AuthEnvironmentMaintainScope,
+  [WS_METHODS.softwareTest]: AuthEnvironmentMaintainScope,
+  [WS_METHODS.softwareRemove]: AuthEnvironmentMaintainScope,
+  [WS_METHODS.skillsSave]: AuthProvidersManageScope,
+  [WS_METHODS.skillsRemove]: AuthProvidersManageScope,
   [WS_METHODS.previewClose]: AuthPreviewOperateScope,
   // Stopping a server signals its processes, as closing a terminal does.
   [WS_METHODS.previewStopLocalServer]: AuthTerminalOperateScope,

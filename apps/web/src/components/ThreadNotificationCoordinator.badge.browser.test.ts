@@ -1,6 +1,7 @@
 import type { AnyRouter } from "@tanstack/react-router";
 import { EnvironmentId, ThreadId } from "@t3tools/contracts/baseSchemas";
 import * as DateTime from "effect/DateTime";
+import { setLocale } from "gt-react";
 import * as Option from "effect/Option";
 import * as Atom from "effect/reactivity/Atom";
 import * as AtomRegistry from "effect/reactivity/AtomRegistry";
@@ -18,6 +19,7 @@ const state = vi.hoisted(() => ({
   shells: null as unknown as { set: (id: string, value: unknown) => void },
   navigate: vi.fn(),
   sound: vi.fn(),
+  chime: vi.fn(),
   unlock: vi.fn(),
   badge: vi.fn(),
   settingsListeners: new Set<() => void>(),
@@ -98,13 +100,18 @@ vi.mock(import("../hooks/useSettings"), async (original) => ({
 vi.mock(import("../threadNotifications"), async (original) => ({
   ...(await original()),
   playNotificationSound: state.sound,
+  playCompletionChime: state.chime,
   unlockNotificationAudio: state.unlock,
   setNotificationBadge: state.badge,
 }));
 
 import { useRightPanelStore } from "../rightPanelStore";
+import { dismissNotices, setSoundOn, useCompletionNotices } from "./claudeNotice/store";
 import { useUiStateStore } from "../uiStateStore";
 import { startThreadNotifications } from "./ThreadNotificationCoordinator";
+
+// Titles are asserted in English, whatever language the machine running this uses.
+await setLocale("en");
 
 let registry: AtomRegistry.AtomRegistry;
 const shellAtom = Atom.family((_id: string) => Atom.make<unknown>(null));
@@ -225,6 +232,8 @@ function shell(overrides: Partial<typeof thread> = {}, ...others: Partial<typeof
 // starting the service.
 function setup() {
   vi.clearAllMocks();
+  dismissNotices(() => true);
+  setSoundOn(true);
   const stack = new AsyncDisposableStack();
   registry = AtomRegistry.make();
   const testRegistry = registry;
@@ -395,7 +404,7 @@ it.each([false])(
     state.shells.set("one", watching("final", "completed", "2026-09-13T07:00:11.000Z", false, []));
     await vi.waitFor(() => expect(TestNotification.sent).toHaveLength(2));
     expect(titles()).toEqual(["Thread completed", "Thread completed"]);
-    expect(state.sound).toHaveBeenCalledTimes(2);
+    expect(state.chime).toHaveBeenCalledTimes(2);
   },
 );
 
@@ -641,7 +650,7 @@ it("notifies when a side chat finishes", async () => {
   });
 });
 
-it.each(["macOS notification", "toast"])(
+it.each(["macOS notification", "card"])(
   "closes a side chat's %s when its parent opens with it in the panel",
   async (surface) => {
     await using app = setup();
@@ -657,9 +666,7 @@ it.each(["macOS notification", "toast"])(
     useRightPanelStore.getState().openThread(parentRef, ThreadId.make("side-chat"));
     await using cleanup = new AsyncDisposableStack();
     cleanup.defer(() => useRightPanelStore.getState().removeThread(parentRef));
-    state.inApp = true;
-    focused = surface === "toast";
-    state.toast.mockReturnValue("side-chat-toast");
+    focused = surface === "card";
     state.shells.set("one", sideChat(thread.latestTurn));
     app.start();
     app.openThread("one", "elsewhere");
@@ -667,13 +674,75 @@ it.each(["macOS notification", "toast"])(
       "one",
       sideChat({ turnId: "turn", state: "completed", completedAt: "2026-09-13T07:00:01.000Z" }),
     );
-    const sent = () => (surface === "toast" ? state.toast.mock.calls : TestNotification.sent);
+    const sent = () =>
+      surface === "card" ? useCompletionNotices.getState().notices : TestNotification.sent;
     await vi.waitFor(() => expect(sent()).toHaveLength(1));
 
     focused = true;
     window.dispatchEvent(new Event("focus"));
     app.openThread("one", "parent");
-    if (surface === "toast") expect(state.closeToast).toHaveBeenCalledWith("side-chat-toast");
+    if (surface === "card") expect(useCompletionNotices.getState().notices).toEqual([]);
     else expect(TestNotification.sent[0]!.close).toHaveBeenCalledOnce();
   },
 );
+
+it("shows a card and chimes for a finished response, but not for a stopped one", async () => {
+  await using app = setup();
+  state.mode = "off";
+  app.start();
+  state.shells.set(
+    "one",
+    shell({ latestTurn: { turnId: "stopped", state: "running", completedAt: null } }),
+  );
+  state.shells.set("one", {
+    status: "live",
+    snapshot: Option.some({
+      threads: [
+        {
+          ...toV2ThreadShell({
+            ...thread,
+            latestTurn: {
+              turnId: "stopped",
+              state: "completed",
+              completedAt: "2026-09-13T07:00:01.000Z",
+            },
+          }),
+          latestRunStopRequested: true,
+        },
+      ],
+    }),
+  });
+  state.shells.set(
+    "two",
+    shell({
+      latestTurn: { turnId: "done", state: "completed", completedAt: "2026-09-13T07:00:02.000Z" },
+    }),
+  );
+  await vi.waitFor(() => expect(useCompletionNotices.getState().notices).toHaveLength(1));
+  expect(useCompletionNotices.getState().notices[0]).toMatchObject({
+    environmentId: "two",
+    model: "gpt-5.4",
+    threadTitle: "Test thread",
+  });
+  expect(state.chime).toHaveBeenCalledTimes(1);
+});
+
+it("stays silent once the sound is switched off, and drops the card after five seconds", async () => {
+  await using app = setup();
+  using _timers = fakeTimers();
+  setSoundOn(false);
+  app.start();
+  state.shells.set(
+    "one",
+    shell({
+      latestTurn: { turnId: "done", state: "completed", completedAt: "2026-09-13T07:00:02.000Z" },
+    }),
+  );
+  await vi.waitFor(() => expect(useCompletionNotices.getState().notices).toHaveLength(1));
+  expect(state.chime).not.toHaveBeenCalled();
+  // Waiting above already moved the fake clock a little, so this leaves a margin.
+  vi.advanceTimersByTime(4_000);
+  expect(useCompletionNotices.getState().notices).toHaveLength(1);
+  vi.advanceTimersByTime(1_000);
+  expect(useCompletionNotices.getState().notices).toEqual([]);
+});

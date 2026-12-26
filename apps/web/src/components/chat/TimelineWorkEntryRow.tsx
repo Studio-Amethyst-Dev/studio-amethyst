@@ -1,3 +1,4 @@
+import { ReasoningStats } from "../claudeUsage/ReasoningStats";
 import { TimelinePendingApprovalRow } from "./TimelinePendingApprovalRow";
 import { workEntryIconName } from "@t3tools/client-runtime/work-log/entry-icon";
 import { WorkLogDetails, WorkLogRow } from "./WorkLog";
@@ -318,12 +319,27 @@ function ReasoningTraceEntry({
   );
 }
 
+function reasoningEndMs(entry: TimelineWorkEntry | undefined) {
+  const completedAt = entry?.projectedItem?.item.completedAt;
+  return completedAt ? DateTime.toEpochMillis(completedAt) : null;
+}
+
 export function ReasoningTraceContent({ entries }: { entries: ReadonlyArray<TimelineWorkEntry> }) {
   const { isWorking, latestRunId } = use(TimelineRowActivityCtx);
+  const { threadRef } = use(TimelineRowCtx);
   const isStreaming = (entry: TimelineWorkEntry) =>
     isWorking && entry.runId === latestRunId && entry.toolLifecycleStatus === "inProgress";
   return (
-    <WorkLogDetails followLive={entries.some(isStreaming)}>
+    <WorkLogDetails kind="reasoning" followLive={entries.some(isStreaming)}>
+      {entries[0] ? (
+        <ReasoningStats
+          threadRef={threadRef}
+          runId={entries[0].runId ?? null}
+          startMs={Date.parse(entries[0].createdAt)}
+          endMs={reasoningEndMs(entries.at(-1))}
+          live={entries.some(isStreaming)}
+        />
+      ) : null}
       {entries.map((entry) => (
         <ReasoningTraceEntry key={entry.id} entry={entry} isStreaming={isStreaming(entry)} />
       ))}
@@ -452,14 +468,17 @@ function WorkEntryLogRow(props: WorkEntryRowProps) {
   const questionHeading = workEntry.questionAnswer
     ? getQuestionTextPreview(workEntry.questionAnswer)
     : "";
+  const isThinking = workEntry.toolLifecycleStatus === "inProgress";
   const previewText =
-    isReasoning && expanded
-      ? workEntry.toolLifecycleStatus === "inProgress"
+    isReasoning && (expanded || !isThinking)
+      ? isThinking
         ? gt`Thinking`
-        : gt`Thought`
+        : gt`Reasoning finished`
       : questionHeading || (displayLabel ?? workEntryDisplayLabel(workEntry, workspaceRoot, m));
   const thoughtPreview =
-    isReasoning && !expanded ? sliceThoughtPreviewSource(workEntry.detail ?? previewText) : null;
+    isReasoning && !expanded && isThinking
+      ? sliceThoughtPreviewSource(workEntry.detail ?? previewText)
+      : null;
   const item = workEntry.projectedItem?.item;
   const labelOnly = item !== undefined && inspectorRepeatsLabel(item, previewText);
   // An opened edit row wraps a cut-off file name, since its panel no longer repeats the path.
@@ -737,7 +756,7 @@ function WorkEntryLogRow(props: WorkEntryRowProps) {
       }
     : undefined;
 
-  return (
+  const rowElement = (
     <WorkLogRow
       data-work-entry-id={workEntry.id}
       data-v2-item-type={workEntry.projectedItem?.item.type}
@@ -981,6 +1000,14 @@ function WorkEntryLogRow(props: WorkEntryRowProps) {
         </WorkLogDetails>
       ) : null}
     </WorkLogRow>
+  );
+  // A file change reads as its own card, with the diff opening inside it.
+  return item?.type === "file_change" ? (
+    <div data-file-change-card="" className="my-1 rounded-lg border bg-card px-2 py-0.5">
+      {rowElement}
+    </div>
+  ) : (
+    rowElement
   );
 }
 

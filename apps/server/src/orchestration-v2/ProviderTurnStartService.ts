@@ -107,6 +107,8 @@ import * as ProviderAdapter from "@t3tools/provider-core/server/ProviderAdapter"
 import * as IdAllocator from "@t3tools/provider-core/server/IdAllocator";
 import { joinWaitingSteers, restartSteerPrompt } from "./restartSteerPrompt.ts";
 import * as ProjectStore from "./ProjectStore.ts";
+import * as SkillLibrary from "../skills/SkillLibrary.ts";
+import { mentionedSkills } from "../skills/SkillLibrary.ts";
 import * as ProjectionStore from "./ProjectionStore.ts";
 import { unsentManualContinuationSource } from "@t3tools/shared/orchestrationV2ManualContinuation";
 import * as ProviderSessionManager from "./ProviderSessionManager.ts";
@@ -501,6 +503,8 @@ export const layer: Layer.Layer<
     const path = yield* Path.Path;
     const projects = yield* ProjectStore.ProjectStoreV2;
     const setupScripts = yield* ProjectSetupScriptRunner.ProjectSetupScriptRunner;
+    // Optional so tests of the core never write into a real home directory.
+    const skillLibrary = yield* Effect.serviceOption(SkillLibrary.SkillLibrary);
     // Optional so the orchestration core keeps running without the provider registry in tests.
     const providerRegistry = yield* Effect.serviceOption(ProviderRegistry.ProviderRegistry);
     const providerAuth = yield* ProviderAuthService.ProviderAuthService;
@@ -2039,7 +2043,13 @@ export const layer: Layer.Layer<
       });
       let effectiveHandoffs = handoffs;
       let resumeFellBack = false;
-      const slashCommand = isSlashCommandMessage(providerMessage);
+      const skills = Option.isSome(skillLibrary)
+        ? yield* skillLibrary.value.list.pipe(Effect.orElseSucceed(() => []))
+        : [];
+      // `/name` of a library skill is a prompt for it, not a command of the provider.
+      const slashCommand =
+        isSlashCommandMessage(providerMessage) &&
+        mentionedSkills(providerMessage.text.trimStart().split(/\s/, 1)[0]!, skills).length === 0;
       const goalDriver =
         session.driver === "codex" ||
         session.driver === "claudeAgent" ||
@@ -2213,7 +2223,36 @@ export const layer: Layer.Layer<
             pullRequests: projection.thread.pullRequests,
             compactionMessageIds: compactionMessageIds(),
           });
+      // A command turn sends no context, so nothing is marked as delivered for it.
+      const skillContext =
+        Option.isNone(skillLibrary) || slashCommand || compactionMessageIds().has(run.userMessageId)
+          ? ""
+          : yield* skillLibrary.value
+              .contextFor({
+                projectId: projection.thread.projectId,
+                messageText: providerMessage.text,
+                conversationId: providerThread.id,
+                nativeSessionId: providerThread.nativeThreadRef?.nativeId ?? null,
+                compactions: (yield* projectionStore.getThreadRecords(
+                  input.threadId,
+                  ["turnItems"],
+                  { turnItemTypes: ["compaction"] },
+                )).turnItems.length,
+                previousDelivered:
+                  projection.runs.findLast(
+                    (other) =>
+                      other.ordinal < run.ordinal && other.providerThreadId === providerThread.id,
+                  )?.status === "completed",
+              })
+              .pipe(
+                Effect.catch((cause) =>
+                  Effect.logWarning("Could not add skills to the prompt.", { cause }).pipe(
+                    Effect.as(""),
+                  ),
+                ),
+              );
       const turnContext = [
+        skillContext,
         !compactionMessageIds().has(run.userMessageId) &&
         previousTurnInterruptedOnFailure({ run, runs: projection.runs, providerTurns })
           ? SERVER_FAILURE_INTERRUPT_NOTE

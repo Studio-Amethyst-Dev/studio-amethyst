@@ -19,6 +19,15 @@ function composerCommandMenuPositionsEqual(
   );
 }
 
+/** Where the text cursor is, when it is in this composer and the browser can measure it. */
+function caretRect(view: Window, form: HTMLElement | null | undefined): DOMRect | null {
+  const selection = view.getSelection();
+  if (!selection || selection.rangeCount === 0 || !form?.contains(selection.anchorNode))
+    return null;
+  const rect = selection.getRangeAt(0).getBoundingClientRect();
+  return rect.height > 0 ? rect : null;
+}
+
 /** Mounts the layer one deferred render after `open` turns true, so the keystroke that opened it paints first. */
 export function DeferredComposerCommandMenuLayer({
   open,
@@ -33,8 +42,10 @@ export function ComposerCommandMenuLayer(props: {
   children: ReactNode;
   /** Keeps the 96px floor past the window top: the stash then loses its header, not its entries. */
   canOverflowTop?: boolean;
+  /** Set to place the menu at the text cursor; it changes as the typed word does. */
+  atCaret?: string | null | undefined;
 }) {
-  const { anchor, canOverflowTop = false } = props;
+  const { anchor, canOverflowTop = false, atCaret } = props;
   const [position, setPosition] = useState<ComposerCommandMenuPosition | null>(null);
   const portalContainer = usePortalContainer();
 
@@ -66,6 +77,25 @@ export function ComposerCommandMenuLayer(props: {
       const bottom = view.innerHeight - spaceAbove;
       const floorHeight = Math.max(96, spaceAbove - 24);
       const maxHeight = canOverflowTop ? floorHeight : Math.min(floorHeight, view.innerHeight);
+      const caret = atCaret ? caretRect(view, form) : null;
+      if (caret) {
+        const caretWidth = Math.min(width, 26 * rootFontSizePx);
+        const above = caret.top - 4;
+        const height = Math.max(96, above - 24);
+        const atCursor = {
+          bottom: Math.min(view.innerHeight - above, view.innerHeight - height),
+          left: Math.max(
+            rect.left + drawerInset,
+            Math.min(caret.left, rect.right - drawerInset - caretWidth),
+          ),
+          maxHeight: height,
+          width: caretWidth,
+        };
+        setPosition((current) =>
+          current && composerCommandMenuPositionsEqual(current, atCursor) ? current : atCursor,
+        );
+        return;
+      }
       const next = {
         // With too little room above, the menu slides down over the composer instead of past the window top.
         bottom: canOverflowTop ? bottom : Math.min(bottom, view.innerHeight - maxHeight),
@@ -93,7 +123,7 @@ export function ComposerCommandMenuLayer(props: {
       view.removeEventListener("resize", updatePosition);
       view.removeEventListener("scroll", updatePosition, true);
     };
-  }, [anchor, canOverflowTop]);
+  }, [anchor, canOverflowTop, atCaret]);
 
   if (!anchor || !position) return null;
 

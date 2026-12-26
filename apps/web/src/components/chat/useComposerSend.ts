@@ -1,3 +1,4 @@
+import { setReply, useReplyStore, withReply } from "../claudeReply/reply";
 import * as Equal from "effect/Equal";
 import { type M, useMessages, msg } from "gt-react";
 import { thrownErrorMessage } from "@t3tools/client-runtime/errors";
@@ -1234,7 +1235,10 @@ export function useComposerSend(input: ComposerSendInput) {
       model: ctxSelectedModel,
       models: ctxSelectedProviderModels,
       effort: ctxSelectedPromptEffort,
-      text: messageTextForSend || ATTACHMENT_ONLY_BOOTSTRAP_PROMPT,
+      text: withReply(
+        useReplyStore.getState().replies[routeThreadKey],
+        messageTextForSend || ATTACHMENT_ONLY_BOOTSTRAP_PROMPT,
+      ),
     });
     if (
       isCurrentRouteThread() &&
@@ -1242,6 +1246,8 @@ export function useComposerSend(input: ComposerSendInput) {
     ) {
       return;
     }
+    // The quote is in the outgoing message now.
+    setReply(routeThreadKey, null);
 
     const readLiveAttachmentCapabilities = () =>
       liveAttachmentCapabilities(environmentId, composerFilesSnapshot, m);
