@@ -183,7 +183,7 @@ export function DataSection() {
       <Group title={gt`Import from an older Studio Amethyst or T3 Code`}>
         <Hint>
           {gt`Merge mode: nothing already in the Studio is replaced, and the source folder is only read.`}{" "}
-          {gt`Give a data folder or a .amethystbackup file. A folder brings settings and mods only if version 1.0 or later of the Studio wrote it.`}
+          {gt`Give a data folder or a .amethystbackup file. A folder brings settings and mods only if Beta 1.0 or later of the Studio wrote it.`}
         </Hint>
         {window.desktopBridge ? (
           <label className="flex flex-col gap-1 text-muted-foreground text-xs">
