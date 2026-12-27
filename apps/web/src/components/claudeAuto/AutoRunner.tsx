@@ -4,6 +4,7 @@ import { scopedThreadKey, scopeThreadRef } from "@t3tools/client-runtime/environ
 import type { EnvironmentThreadShell } from "@t3tools/client-runtime/state/shell";
 import { RunId } from "@t3tools/contracts/baseSchemas";
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
+import { useGT } from "gt-react";
 
 import { deriveProviderInstanceEntries, type ProviderInstanceEntry } from "../../providerInstances";
 import { newMessageId } from "../../lib/utils";
@@ -15,6 +16,7 @@ import { DEFAULT_INTERACTION_MODE } from "../../types";
 import { billingOf } from "../claudeUsage/billing";
 import { useBudgets } from "../claudeUsage/budget";
 import { useAccountUsage } from "../claudeUsage/useAccountUsage";
+import { ringAlert } from "../claudeNotice/alerts";
 import { useStudioSettings } from "../claudeSettings/studioSettings";
 import { applyAction, decide, detectLoop, detectStall, retryMessage } from "./runner";
 import { useAutoStore, useAutoView } from "./store";
@@ -48,6 +50,7 @@ function ThreadRunner({ shell }: { readonly shell: EnvironmentThreadShell }) {
   const overBudget = useAutoView(
     (view) => view.overBudget[shell.modelSelection.instanceId] !== undefined,
   );
+  const gt = useGT();
   const now = useTick();
   const { maxRetries } = useStudioSettings();
   const activity = useRef({ projection: undefined as typeof projection, at: 0 });
@@ -70,6 +73,21 @@ function ThreadRunner({ shell }: { readonly shell: EnvironmentThreadShell }) {
     const asking = projection.runtimeRequests.some((request) => request.status === "pending");
     const limited =
       shell.runtime?.status === "failed" && shell.runtime.lastErrorClass === "usage_limit";
+
+    // The batch is over once the reply to its last prompt ends.
+    if (
+      queue.batch &&
+      !active &&
+      !queue.interrupting &&
+      queue.items.length === 0 &&
+      run !== null &&
+      run.userMessageId === queue.sent?.messageId
+    ) {
+      update(threadKey, (current) => ({ ...current, batch: false }));
+      if (run.status === "completed") {
+        ringAlert("queueEnd", { title: gt`All queued prompts are done`, body: shell.title });
+      }
+    }
 
     // A queue waiting on a quota resumes by itself at the reset, on the server.
     const resetAt = shell.runtime?.usageLimitResetAt;
@@ -133,6 +151,9 @@ function ThreadRunner({ shell }: { readonly shell: EnvironmentThreadShell }) {
       return { stalled: next };
     });
     if (action.type === "none") return;
+    if (action.type === "next" && !queue.batch) {
+      ringAlert("queueStart", { title: gt`The prompt queue started`, body: shell.title });
+    }
 
     const messageId = newMessageId();
     const prompt =
@@ -237,7 +258,7 @@ function AutoRunnerModule() {
   const watched = shells.filter((shell) => {
     if (shell.archivedAt || shell.lineage.parentThreadId !== null) return false;
     const queue = store.queues[scopedThreadKey(scopeThreadRef(shell.environmentId, shell.id))];
-    if (queue && (queue.items.length > 0 || queue.interrupting)) return true;
+    if (queue && (queue.items.length > 0 || queue.interrupting || queue.batch)) return true;
     return store.watchdog.enabled && shell.runtime?.status === "running";
   });
   return (

@@ -3,13 +3,14 @@ import type { ProjectId } from "@t3tools/contracts/baseSchemas";
 import type { LibrarySkill } from "@t3tools/contracts/skills";
 import { useLocation } from "@tanstack/react-router";
 import { useGT } from "gt-react";
-import { PencilIcon, PlusIcon, Trash2Icon } from "lucide-react";
+import { FolderOpenIcon, LinkIcon, PencilIcon, PlusIcon, Trash2Icon } from "lucide-react";
 import { useRef, useState } from "react";
 
 import { useComposerDraftStore } from "../../composerDraftStore";
 import { readLocalApi } from "../../localApi";
 import { useProjects, useQuietThreadShells } from "../../state/entities";
 import { usePrimaryEnvironmentId } from "../../state/environments";
+import { shellEnvironment } from "../../state/shell";
 import { serverEnvironment } from "../../state/server";
 import { useAtomCommand } from "../../state/use-atom-command";
 import { isThreadRoutePathname } from "../../threadRoutes";
@@ -20,6 +21,8 @@ import { Input } from "../ui/input";
 import { Switch } from "../ui/switch";
 import { Textarea } from "../ui/textarea";
 import { toastManager } from "../ui/toast";
+import { DiskSkills, useDiskSkills } from "./DiskSkills";
+import { SkillInstaller } from "./SkillInstaller";
 import { readSkillImport, type SkillDraft, skillName } from "./importSkill";
 import { useSkillLibrary } from "./useSkillLibrary";
 
@@ -68,6 +71,9 @@ function SkillsPanelModule() {
   const [editing, setEditing] = useState<Editing | null>(null);
   const fileInput = useRef<HTMLInputElement>(null);
   const folderInput = useRef<HTMLInputElement>(null);
+  const disk = useDiskSkills(environmentId);
+  const openInEditor = useAtomCommand(shellEnvironment.openInEditor, "open skills folder");
+  const [installing, setInstalling] = useState(false);
 
   const failed = (title: string) => toastManager.add({ type: "error", title });
   const projectName = (projectId: ProjectId) =>
@@ -139,6 +145,37 @@ function SkillsPanelModule() {
         <PlusIcon />
         {gt`New skill`}
       </Button>
+      <Button
+        type="button"
+        size="sm"
+        variant="outline"
+        disabled={environmentId === null || disk.root === null}
+        onClick={() => {
+          if (environmentId === null || disk.root === null) return;
+          void openInEditor({
+            environmentId,
+            input: { cwd: disk.root, editor: "file-manager" },
+          });
+        }}
+      >
+        <FolderOpenIcon />
+        {gt`Open the skills folder`}
+      </Button>
+      <Button type="button" size="sm" onClick={() => setInstalling(true)}>
+        <LinkIcon />
+        {gt`Easy install (link)`}
+      </Button>
+      {installing && environmentId !== null ? (
+        <SkillInstaller
+          environmentId={environmentId}
+          existing={library.skills}
+          onInstalled={() => {
+            library.refresh();
+            disk.refresh();
+          }}
+          onClose={() => setInstalling(false)}
+        />
+      ) : null}
       <div className="flex flex-wrap gap-1">
         <Button type="button" size="xs" variant="ghost" onClick={() => fileInput.current?.click()}>
           {gt`Import a .md file`}
@@ -176,6 +213,9 @@ function SkillsPanelModule() {
       />
       {library.error ? (
         <p className="text-destructive-foreground text-xs">{library.error}</p>
+      ) : null}
+      {library.skills.length === 0 && disk.skills.length === 0 ? (
+        <p className="text-muted-foreground text-xs">{gt`0 skills connected`}</p>
       ) : null}
       <ul className="flex min-h-0 flex-1 flex-col gap-2 overflow-y-auto pb-2">
         {library.skills.map((skill) => (
@@ -229,6 +269,7 @@ function SkillsPanelModule() {
             </div>
           </li>
         ))}
+        <DiskSkills environmentId={environmentId} disk={disk} />
       </ul>
       <Dialog open={editing !== null} onOpenChange={(open) => !open && setEditing(null)}>
         <DialogPopup className="max-w-2xl">

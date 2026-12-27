@@ -1668,6 +1668,22 @@ export function createServerEnvironmentAtoms<R, E>(
       label: "environment-data:server:studio-count-tokens",
       tag: WS_METHODS.studioCountTokens,
     }),
+    studioResolveSkillLink: createEnvironmentRpcCommand(runtime, {
+      label: "environment-data:server:studio-resolve-skill-link",
+      tag: WS_METHODS.studioResolveSkillLink,
+    }),
+    studioDiskSkills: createEnvironmentRpcQueryAtomFamily(runtime, {
+      label: "environment-data:server:studio-disk-skills",
+      tag: WS_METHODS.studioDiskSkills,
+    }),
+    studioChangeDiskSkill: createEnvironmentRpcCommand(runtime, {
+      label: "environment-data:server:studio-change-disk-skill",
+      tag: WS_METHODS.studioChangeDiskSkill,
+    }),
+    studioStartOllama: createEnvironmentRpcCommand(runtime, {
+      label: "environment-data:server:studio-start-ollama",
+      tag: WS_METHODS.studioStartOllama,
+    }),
     studioSummarize: createEnvironmentRpcCommand(runtime, {
       label: "environment-data:server:studio-summarize",
       tag: WS_METHODS.studioSummarize,

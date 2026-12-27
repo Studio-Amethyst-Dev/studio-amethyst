@@ -32,7 +32,7 @@ import { environmentThreadShells } from "../state/threads";
 import {
   hasDesktopNotifications,
   hasNotificationSound,
-  playCompletionChime,
+  playAlertTone,
   playNotificationSound,
   setNotificationBadge,
   threadNotificationTag,
@@ -294,16 +294,19 @@ export function startThreadNotifications(
                 : m(msg("Input needed"));
     // The speaker switch mutes everything. With the sound setting off, a finished response
     // still rings the chime.
-    if (isSoundOn()) {
-      // A sound picked in the Studio settings replaces T3 Code's own for a finished response.
-      const picked = kind === "completion" && readStudioSettings().sound !== "chime";
+    const studio = readStudioSettings();
+    // The Studio settings can quiet a finished response, or give it its own sound.
+    const done = kind === "completion" ? studio.alerts.done : undefined;
+    if (isSoundOn() && done?.mode !== "notification" && done?.mode !== "off") {
+      const picked = done !== undefined && (done.sound !== "default" || studio.sound !== "chime");
       if (hasNotificationSound(mode) && !picked) {
         void playNotificationSound(
           kind,
           () => isSoundOn() && hasNotificationSound(getClientSettings().notificationMode),
         );
-      } else if (kind === "completion" && !quietCompletion) playCompletionChime();
+      } else if (kind === "completion" && !quietCompletion) playAlertTone("done");
     }
+    if (done?.mode === "sound" || done?.mode === "off") return;
     const threadRef = { environmentId, threadId: thread.id };
     // A thread watched in its own focused window needs no toast or OS notification.
     if (isThreadPopoutFocused(threadRef)) return;

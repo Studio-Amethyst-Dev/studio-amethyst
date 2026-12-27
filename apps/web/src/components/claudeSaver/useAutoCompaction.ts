@@ -3,7 +3,7 @@ import { scopedThreadKey } from "@t3tools/client-runtime/environment";
 import { useEffect, useRef } from "react";
 
 import { useQuietThreadProjection } from "../../state/entities";
-import { useStudioSettings } from "../claudeSettings/studioSettings";
+import { usesModelSummary, useStudioSettings } from "../claudeSettings/studioSettings";
 import { addSavedTokens, effectiveSaver, shouldCompact, useSaverStore } from "./saver";
 import { useModelSummary } from "./summaries";
 
@@ -45,7 +45,7 @@ export function useAutoCompaction(input: {
     projection,
     runId: lastRun?.id ?? null,
     due:
-      studio.compactionEngine === "model" &&
+      usesModelSummary(studio.compactionEngine) &&
       settings.enabled &&
       settings.compaction &&
       !settings.window &&

@@ -34,6 +34,10 @@ import {
   StudioSummary,
   StudioTokenCount,
   StudioTokenCountInput,
+  StudioDiskSkillChangeInput,
+  StudioDiskSkills,
+  StudioSkillLinkInput,
+  StudioSkillSource,
 } from "./studio.ts";
 import { MessageSearchError, MessageSearchInput, MessageSearchResult } from "./messageSearch.ts";
 import {
@@ -595,6 +599,10 @@ export const WS_METHODS = {
   studioPromptHistory: "studio.promptHistory",
   studioTranscript: "studio.transcript",
   studioCountTokens: "studio.countTokens",
+  studioResolveSkillLink: "studio.resolveSkillLink",
+  studioDiskSkills: "studio.diskSkills",
+  studioChangeDiskSkill: "studio.changeDiskSkill",
+  studioStartOllama: "studio.startOllama",
   studioProjectContext: "studio.projectContext",
   studioSaveProjectContext: "studio.saveProjectContext",
   studioCheckSkill: "studio.checkSkill",
@@ -1964,6 +1972,30 @@ const WsStudioCountTokensRpc = Rpc.make(WS_METHODS.studioCountTokens, {
   error: Schema.Union([StudioError, EnvironmentAuthorizationError]),
 });
 
+const WsStudioResolveSkillLinkRpc = Rpc.make(WS_METHODS.studioResolveSkillLink, {
+  payload: StudioSkillLinkInput,
+  success: StudioSkillSource,
+  error: Schema.Union([StudioError, EnvironmentAuthorizationError]),
+});
+
+const WsStudioDiskSkillsRpc = Rpc.make(WS_METHODS.studioDiskSkills, {
+  payload: Schema.Struct({}),
+  success: StudioDiskSkills,
+  error: Schema.Union([StudioError, EnvironmentAuthorizationError]),
+});
+
+const WsStudioChangeDiskSkillRpc = Rpc.make(WS_METHODS.studioChangeDiskSkill, {
+  payload: StudioDiskSkillChangeInput,
+  success: StudioDiskSkills,
+  error: Schema.Union([StudioError, EnvironmentAuthorizationError]),
+});
+
+const WsStudioStartOllamaRpc = Rpc.make(WS_METHODS.studioStartOllama, {
+  payload: Schema.Struct({}),
+  success: Schema.Struct({}),
+  error: Schema.Union([StudioError, EnvironmentAuthorizationError]),
+});
+
 const WsStudioTranscriptRpc = Rpc.make(WS_METHODS.studioTranscript, {
   payload: StudioTranscriptInput,
   success: StudioTranscript,
@@ -3168,6 +3200,10 @@ export const WsRpcGroup = RpcGroup.make(
   WsStudioPromptHistoryRpc,
   WsStudioTranscriptRpc,
   WsStudioCountTokensRpc,
+  WsStudioResolveSkillLinkRpc,
+  WsStudioDiskSkillsRpc,
+  WsStudioChangeDiskSkillRpc,
+  WsStudioStartOllamaRpc,
   WsStudioProjectContextRpc,
   WsStudioSaveProjectContextRpc,
   WsStudioCheckSkillRpc,

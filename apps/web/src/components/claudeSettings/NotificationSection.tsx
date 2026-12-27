@@ -1,53 +1,91 @@
 import { useGT } from "gt-react";
 import { useRef } from "react";
 
-import { playCompletionChime, unlockNotificationAudio } from "../../threadNotifications";
+import { playAlertTone, unlockNotificationAudio } from "../../threadNotifications";
+import { ringAlert } from "../claudeNotice/alerts";
 import { Button } from "../ui/button";
 import { toastManager } from "../ui/toast";
 import { Group, Hint, SelectField, SliderField } from "./fields";
-import { saveCustomSound } from "./sounds";
+import { CUSTOM_SOUND_KEY, saveCustomSound } from "./sounds";
 import {
+  ALERT_KINDS,
+  type AlertKind,
+  type AlertSetting,
+  SOUND_IDS,
+  type SoundId,
   STUDIO_RANGES,
   type StudioSettings,
   useStudioSettings,
   writeStudioSettings,
 } from "./studioSettings";
 
+/** The click is the gesture browsers ask for before playing audio. */
+function afterUnlock(play: () => void) {
+  unlockNotificationAudio();
+  // A context opened by this click is running one frame later.
+  requestAnimationFrame(play);
+}
+
 export function NotificationSection() {
   const gt = useGT();
   const studio = useStudioSettings();
   const file = useRef<HTMLInputElement>(null);
-  const test = () => {
-    // The click is the gesture browsers ask for before playing audio.
-    unlockNotificationAudio();
-    // A context opened by this click is running one frame later.
-    requestAnimationFrame(() => playCompletionChime(true));
+  /** The alert the next picked file is for; null for the general sound. */
+  const target = useRef<AlertKind | null>(null);
+  const soundNames: Record<SoundId, string> = {
+    chime: gt`Soft chime`,
+    crystal: gt`Crystal bell`,
+    beep: gt`Futuristic double beep`,
+    alert: gt`Low alert`,
+    chord: gt`Synth chord`,
+    discreet: gt`Discreet ping`,
+    bell: gt`Zen bell`,
+    custom: gt`My own file…`,
+  };
+  const sounds = SOUND_IDS.map((value) => ({ value, label: soundNames[value] }));
+  const alertNames: Record<AlertKind, string> = {
+    done: gt`Response finished`,
+    sessionLimit: gt`Session limit reached`,
+    sessionReset: gt`Session limit renewed`,
+    weeklyLimit: gt`Weekly limit reached`,
+    weeklyReset: gt`Weekly limit renewed`,
+    queueStart: gt`Prompt queue started`,
+    queueEnd: gt`Prompt queue finished`,
+    error: gt`Error or problem`,
   };
 
+  const setAlert = (kind: AlertKind, patch: Partial<AlertSetting>) =>
+    writeStudioSettings({
+      alerts: { ...studio.alerts, [kind]: { ...studio.alerts[kind], ...patch } },
+    });
+  const pickFile = (kind: AlertKind | null) => {
+    target.current = kind;
+    file.current?.click();
+  };
   const importSound = async (picked: File | undefined) => {
     if (!picked) return;
-    if ((await saveCustomSound(picked)) === null) {
+    const kind = target.current;
+    const key = kind === null ? CUSTOM_SOUND_KEY : `${CUSTOM_SOUND_KEY}:${kind}`;
+    if ((await saveCustomSound(picked, key)) === null) {
       toastManager.add({ type: "error", title: gt`Pick an .mp3, .wav or .ogg file under 1.5 MB.` });
       return;
     }
-    writeStudioSettings({ sound: "custom" });
-    test();
+    if (kind === null) writeStudioSettings({ sound: "custom" });
+    else setAlert(kind, { sound: "custom" });
+    afterUnlock(() => playAlertTone(kind ?? "done", true));
   };
 
   return (
     <>
-      <Group title={gt`Notification sound`}>
-        <SelectField<StudioSettings["sound"]>
+      <Group title={gt`General sound`}>
+        <SelectField<SoundId>
           label={gt`Sound`}
           value={studio.sound}
-          options={[
-            { value: "chime", label: gt`Soft chime (default)` },
-            { value: "crystal", label: gt`Crystal beep` },
-            { value: "chord", label: gt`Deep chord` },
-            { value: "bell", label: gt`Zen bell` },
-            { value: "custom", label: gt`My own file` },
-          ]}
-          onChange={(sound) => writeStudioSettings({ sound })}
+          options={sounds}
+          onChange={(sound) => {
+            writeStudioSettings({ sound });
+            if (sound === "custom") pickFile(null);
+          }}
         />
         <SliderField
           label={gt`Volume`}
@@ -59,11 +97,21 @@ export function NotificationSection() {
           onChange={(volume) => writeStudioSettings({ volume })}
         />
         <div className="flex flex-wrap gap-2">
-          <Button type="button" size="sm" variant="outline" onClick={() => file.current?.click()}>
+          <Button type="button" size="sm" variant="outline" onClick={() => pickFile(null)}>
             {gt`Import my own audio file`}
           </Button>
-          <Button type="button" size="sm" onClick={test}>
-            {gt`Test the sound`}
+          <Button
+            type="button"
+            size="sm"
+            onClick={() =>
+              writeStudioSettings({
+                alerts: Object.fromEntries(
+                  ALERT_KINDS.map((kind) => [kind, { ...studio.alerts[kind], sound: "default" }]),
+                ) as StudioSettings["alerts"],
+              })
+            }
+          >
+            {gt`Apply this sound to every alert`}
           </Button>
         </div>
         <input
@@ -77,6 +125,53 @@ export function NotificationSection() {
           }}
         />
         <Hint>{gt`The speaker button above the sidebar mutes every sound.`}</Hint>
+      </Group>
+      <Group title={gt`Alerts`}>
+        {ALERT_KINDS.map((kind) => (
+          <div key={kind} className="flex flex-col gap-1 border-b pb-2 last:border-b-0">
+            <span className="font-medium">{alertNames[kind]}</span>
+            <SelectField<AlertSetting["mode"]>
+              label={gt`Alert me with`}
+              value={studio.alerts[kind].mode}
+              options={[
+                { value: "both", label: gt`Sound and notification` },
+                { value: "sound", label: gt`Sound only` },
+                { value: "notification", label: gt`Notification only` },
+                { value: "off", label: gt`Nothing (off)` },
+              ]}
+              onChange={(mode) => setAlert(kind, { mode })}
+            />
+            <SelectField<AlertSetting["sound"]>
+              label={gt`Its sound`}
+              value={studio.alerts[kind].sound}
+              options={[{ value: "default", label: gt`General sound` }, ...sounds]}
+              onChange={(sound) => {
+                setAlert(kind, { sound });
+                if (sound === "custom") pickFile(kind);
+              }}
+            />
+            <div className="flex justify-end gap-2">
+              {studio.alerts[kind].sound === "custom" ? (
+                <Button type="button" size="xs" variant="ghost" onClick={() => pickFile(kind)}>
+                  {gt`Change the file`}
+                </Button>
+              ) : null}
+              <Button
+                type="button"
+                size="xs"
+                variant="outline"
+                aria-label={gt`Test ${{ name: alertNames[kind] }}`}
+                onClick={() =>
+                  afterUnlock(() =>
+                    ringAlert(kind, { title: alertNames[kind], body: gt`This is a test.` }, true),
+                  )
+                }
+              >
+                {gt`Test`}
+              </Button>
+            </div>
+          </div>
+        ))}
       </Group>
       <Group title={gt`Popup`}>
         <SliderField

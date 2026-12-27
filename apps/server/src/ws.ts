@@ -288,6 +288,12 @@ import * as StudioImport from "./studio/StudioImport.ts";
 import * as ChildProcessSpawner from "effect/process/ChildProcessSpawner";
 import { studioSummaryPrompt } from "./studio/summaryPrompt.ts";
 import * as FetchHttpClient from "effect/http/FetchHttpClient";
+import {
+  changeDiskSkill,
+  diskSkills,
+  resolveSkillLink,
+  startOllama,
+} from "./studio/skillInstall.ts";
 import { countTokens } from "./studio/tokenCount.ts";
 import { connectCloudSync, memoryStatus } from "./studio/memory.ts";
 import { promptHistory, transcript } from "./studio/promptHistory.ts";
@@ -3597,6 +3603,12 @@ const layerWsRpc = (
               (cause) => new LibrarySkillError({ operation: "find the project", cause }),
             ),
           );
+        const projectWorkspaceRoots = projectStore.listShells().pipe(
+          Effect.map((rows) => rows.map((row) => row.workspaceRoot)),
+          Effect.mapError(
+            (cause) => new StudioError({ detail: `Could not list projects: ${cause}` }),
+          ),
+        );
         const peerLinks = yield* PeerLinks.PeerLinks;
         const peerLinkRequests = yield* PeerLinkRequests.PeerLinkRequests;
         const peerThreadRelay = yield* PeerThreadRelay.PeerThreadRelay;
@@ -4845,6 +4857,16 @@ const layerWsRpc = (
                 (cause) => new StudioError({ detail: `Could not count the tokens: ${cause}` }),
               ),
             ),
+          [WS_METHODS.studioResolveSkillLink]: ({ link }) =>
+            resolveSkillLink(link).pipe(Effect.provide(FetchHttpClient.layer)),
+          [WS_METHODS.studioDiskSkills]: () =>
+            projectWorkspaceRoots.pipe(Effect.flatMap(diskSkills), Effect.provide(studioContext)),
+          [WS_METHODS.studioChangeDiskSkill]: ({ folder, action }) =>
+            projectWorkspaceRoots.pipe(
+              Effect.flatMap((roots) => changeDiskSkill(roots, folder, action)),
+              Effect.provide(studioContext),
+            ),
+          [WS_METHODS.studioStartOllama]: () => startOllama().pipe(Effect.provide(studioContext)),
           [WS_METHODS.studioMemoryStatus]: () => memoryStatus.pipe(Effect.provide(memoryContext)),
           [WS_METHODS.studioConnectCloudSync]: ({ cwd }) =>
             connectCloudSync(cwd).pipe(Effect.provide(memoryContext)),

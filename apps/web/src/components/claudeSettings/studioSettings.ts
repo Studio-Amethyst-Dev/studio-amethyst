@@ -27,15 +27,54 @@ export const DEFAULT_THEME_COLORS: Readonly<Record<ThemeColorKey, string>> = {
   bubble: "#191722",
 };
 
+export const SOUND_IDS = [
+  "chime",
+  "crystal",
+  "beep",
+  "alert",
+  "chord",
+  "discreet",
+  "bell",
+  "custom",
+] as const;
+export type SoundId = (typeof SOUND_IDS)[number];
+
+export const ALERT_KINDS = [
+  "done",
+  "sessionLimit",
+  "sessionReset",
+  "weeklyLimit",
+  "weeklyReset",
+  "queueStart",
+  "queueEnd",
+  "error",
+] as const;
+export type AlertKind = (typeof ALERT_KINDS)[number];
+
+const Alert = Schema.Struct({
+  mode: Schema.Literals(["both", "sound", "notification", "off"]),
+  /** `default` follows the general sound. */
+  sound: Schema.Literals(["default", ...SOUND_IDS]),
+});
+export type AlertSetting = typeof Alert.Type;
+
+const DEFAULT_ALERTS = Object.fromEntries(
+  ALERT_KINDS.map((kind) => [kind, { mode: "both", sound: "default" }]),
+) as Readonly<Record<AlertKind, AlertSetting>>;
+
 const Fields = {
-  compactionEngine: Schema.Literals(["native", "local", "model"]),
+  /** `model` and `paid` both summarise with a text generator; `cloud` compacts locally. */
+  compactionEngine: Schema.Literals(["native", "local", "model", "paid", "cloud"]),
+  /** Which free API the `model` engine was set up for. */
+  summarySource: Schema.Literals(["ollama", "openrouter", "gemini"]),
   /** Context size, in tokens, past which the saver compacts or restarts. */
   threshold: Schema.Number,
   keptTurns: Schema.Number,
   /** A text generator of the environment's settings, and one of its models. */
   summaryGenerator: Schema.String,
   summaryModel: Schema.String,
-  sound: Schema.Literals(["chime", "crystal", "chord", "bell", "custom"]),
+  sound: Schema.Literals(SOUND_IDS),
+  alerts: Schema.Record(Schema.Literals(ALERT_KINDS), Alert),
   volume: Schema.Number,
   noticeSeconds: Schema.Number,
   noticePosition: Schema.Literals(["bottom-right", "bottom-left", "top-right"]),
@@ -67,6 +106,9 @@ const Fields = {
   themeColors: Schema.Record(Schema.Literals(THEME_COLOR_KEYS), Schema.String),
 };
 
+export const usesModelSummary = (engine: (typeof Fields)["compactionEngine"]["Type"]) =>
+  engine === "model" || engine === "paid";
+
 const Saved = Schema.Struct(
   Object.fromEntries(
     Object.entries(Fields).map(([key, field]) => [key, Schema.optional(field)]),
@@ -77,6 +119,8 @@ export type StudioSettings = typeof Full.Type;
 
 export const DEFAULT_STUDIO_SETTINGS: StudioSettings = {
   compactionEngine: "native",
+  summarySource: "ollama",
+  alerts: DEFAULT_ALERTS,
   threshold: 80_000,
   keptTurns: 3,
   summaryGenerator: "",

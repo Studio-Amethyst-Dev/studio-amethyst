@@ -22,6 +22,7 @@ import { MemoryActions, MemoryBadge, useMemoryState } from "../claudeMemory/Memo
 import { planTokenSaving } from "../claudeSaver/plan";
 import { effectiveSaver, type SaverScope, useSaverStore } from "../claudeSaver/saver";
 import { TokenSaverControls } from "../claudeSaver/TokenSaverControls";
+import { SkillsButton } from "../claudeSkills/SkillsButton";
 import { useSkillLibrary } from "../claudeSkills/useSkillLibrary";
 import { Button } from "../ui/button";
 import { Spinner } from "../ui/spinner";
@@ -361,6 +362,7 @@ function EstimateBarModule(props: {
         <MemoryWarning environmentId={environmentId} scope={scope} />
       ) : null}
       <div className="flex flex-wrap items-center justify-end gap-3">
+        <SkillsButton />
         <TokenSaverControls scope={scope} environmentId={environmentId} />
         {saved > 0 ? (
           <span className="text-success-foreground">

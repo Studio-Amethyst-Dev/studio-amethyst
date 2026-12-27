@@ -4,8 +4,12 @@ import { msg, type Msg } from "gt-react";
 
 import completionUrl from "./assets/notification-completion.mp3";
 import inputUrl from "./assets/notification-input.mp3";
-import { playCustomSound, playStudioNotes } from "./components/claudeSettings/sounds";
-import { readStudioSettings } from "./components/claudeSettings/studioSettings";
+import {
+  CUSTOM_SOUND_KEY,
+  playCustomSound,
+  playStudioNotes,
+} from "./components/claudeSettings/sounds";
+import { type AlertKind, readStudioSettings } from "./components/claudeSettings/studioSettings";
 
 type NotificationMode = ClientSettings["notificationMode"];
 export const NOTIFICATION_MODE_LABELS = {
@@ -141,10 +145,16 @@ export async function playNotificationSound(
 
 let chimeUntil = 0;
 
-/** The sound chosen in the Studio settings; `test` rings it even just after another. */
-export function playCompletionChime(test = false) {
-  const { sound, volume } = readStudioSettings();
-  if (sound === "custom" && playCustomSound(volume)) return;
+/**
+ * The sound chosen for this alert in the Studio settings; `test` rings it even just after
+ * another.
+ */
+export function playAlertTone(kind: AlertKind, test = false) {
+  const { sound: general, alerts, volume } = readStudioSettings();
+  const own = alerts[kind].sound;
+  const sound = own === "default" ? general : own;
+  const key = own === "default" ? CUSTOM_SOUND_KEY : `${CUSTOM_SOUND_KEY}:${kind}`;
+  if (sound === "custom" && playCustomSound(volume, key)) return;
   if (!audioContext || audioContext.state !== "running") return;
   const context = audioContext;
   // Threads finishing together ring once.

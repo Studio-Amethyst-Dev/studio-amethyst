@@ -1,4 +1,4 @@
-import type { StudioSettings } from "./studioSettings";
+import type { SoundId } from "./studioSettings";
 
 export const CUSTOM_SOUND_KEY = "t3code:studio-sound:v1";
 /** localStorage holds a few megabytes in all. */
@@ -20,7 +20,10 @@ const note = (
   type: OscillatorType = "sine",
 ): Note => ({ frequency, delay, length, peak, type });
 
-const NOTES: Record<Exclude<StudioSettings["sound"], "custom">, ReadonlyArray<Note>> = {
+const NOTES: Record<Exclude<SoundId, "custom">, ReadonlyArray<Note>> = {
+  beep: [note(880, 0, 0.14, 0.1, "square"), note(1318.51, 0.16, 0.22, 0.08, "square")],
+  alert: [note(196, 0, 0.5, 0.14, "triangle"), note(146.83, 0.28, 0.9, 0.14, "triangle")],
+  discreet: [note(659.25, 0, 0.3, 0.05)],
   // C5 then G5.
   chime: [note(523.25, 0, 1.1), note(783.99, 0.18, 1.1)],
   crystal: [note(1567.98, 0, 0.35), note(2093, 0.09, 0.45, 0.09)],
@@ -32,7 +35,7 @@ const NOTES: Record<Exclude<StudioSettings["sound"], "custom">, ReadonlyArray<No
 /** The seconds the sound lasts, so two finishing together ring once. */
 export function playStudioNotes(
   context: AudioContext,
-  sound: Exclude<StudioSettings["sound"], "custom">,
+  sound: Exclude<SoundId, "custom">,
   volume: number,
 ): number {
   let longest = 0;
@@ -54,10 +57,10 @@ export function playStudioNotes(
 }
 
 /** Plays the file the user picked; false when there is none to play. */
-export function playCustomSound(volume: number): boolean {
+export function playCustomSound(volume: number, key = CUSTOM_SOUND_KEY): boolean {
   let source: string | null = null;
   try {
-    source = window.localStorage.getItem(CUSTOM_SOUND_KEY);
+    source = window.localStorage.getItem(key);
   } catch {
     return false;
   }
@@ -69,7 +72,7 @@ export function playCustomSound(volume: number): boolean {
 }
 
 /** Null when the file could not be kept. */
-export async function saveCustomSound(file: File): Promise<string | null> {
+export async function saveCustomSound(file: File, key = CUSTOM_SOUND_KEY): Promise<string | null> {
   if (file.size > MAX_SOUND_BYTES || !/\.(mp3|wav|ogg)$/i.test(file.name)) return null;
   const data = await new Promise<string | null>((resolve) => {
     const reader = new FileReader();
@@ -79,7 +82,7 @@ export async function saveCustomSound(file: File): Promise<string | null> {
   });
   if (data === null) return null;
   try {
-    window.localStorage.setItem(CUSTOM_SOUND_KEY, data);
+    window.localStorage.setItem(key, data);
   } catch {
     return null;
   }

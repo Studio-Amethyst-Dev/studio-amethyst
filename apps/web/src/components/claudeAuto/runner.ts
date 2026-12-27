@@ -33,6 +33,8 @@ export interface ThreadQueue {
   readonly interrupting?: { readonly runId: string; readonly cause: Cause } | undefined;
   /** A finished run already answered for, so it neither pauses nor retries again. */
   readonly ackRunId?: string | undefined;
+  /** Set from the first prompt the queue sends until its last reply ends. */
+  readonly batch?: boolean | undefined;
   readonly failures: ReadonlyArray<Failure>;
 }
 
@@ -148,6 +150,7 @@ export function applyAction(
         attempts: 0,
         interrupting: undefined,
         sent,
+        batch: true,
       };
     case "pause":
       return { ...queue, paused: true, sent: undefined, ackRunId: context.run?.id };

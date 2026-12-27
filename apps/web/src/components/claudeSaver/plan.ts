@@ -13,7 +13,7 @@ import {
 } from "./saver";
 import { compactDigest } from "./digest";
 import { cachedSummary } from "./summaries";
-import { readStudioSettings } from "../claudeSettings/studioSettings";
+import { readStudioSettings, usesModelSummary } from "../claudeSettings/studioSettings";
 
 const NOTHING = { freshSession: false, prefix: "", savedTokens: 0 };
 
@@ -53,10 +53,9 @@ export function planTokenSaving(input: {
           items: projection.turnItems,
           keptTurns: studio.keptTurns,
           // Falls back to the local digest when no model summary is ready.
-          summary:
-            studio.compactionEngine === "model"
-              ? cachedSummary(scopedThreadKey(input.threadRef), projection.runs)
-              : undefined,
+          summary: usesModelSummary(studio.compactionEngine)
+            ? cachedSummary(scopedThreadKey(input.threadRef), projection.runs)
+            : undefined,
         })
       : memoryBlock(
           projection.messages,

@@ -222,3 +222,40 @@ export const StudioTokenCount = Schema.Struct({
   contextWindow: Schema.optional(Schema.Number),
 });
 export type StudioTokenCount = typeof StudioTokenCount.Type;
+
+export const StudioSkillLinkInput = Schema.Struct({
+  link: TrimmedNonEmptyString.check(Schema.isMaxLength(2_000)),
+});
+
+/** What a link holds, ready to be saved in the skill library. */
+export const StudioSkillSource = Schema.Struct({
+  skills: Schema.Array(
+    Schema.Struct({
+      name: Schema.String,
+      document: Schema.String,
+      files: Schema.Array(Schema.Struct({ path: Schema.String, contentBase64: Schema.String })),
+    }),
+  ),
+  log: Schema.Array(Schema.String),
+});
+export type StudioSkillSource = typeof StudioSkillSource.Type;
+
+export const StudioDiskSkill = Schema.Struct({
+  folder: Schema.String,
+  name: Schema.String,
+  description: Schema.String,
+  enabled: Schema.Boolean,
+});
+export type StudioDiskSkill = typeof StudioDiskSkill.Type;
+
+export const StudioDiskSkills = Schema.Struct({
+  /** The user's skill folder, to open in the file manager. */
+  root: Schema.String,
+  skills: Schema.Array(StudioDiskSkill),
+});
+export type StudioDiskSkills = typeof StudioDiskSkills.Type;
+
+export const StudioDiskSkillChangeInput = Schema.Struct({
+  folder: TrimmedNonEmptyString,
+  action: Schema.Literals(["enable", "disable", "remove"]),
+});

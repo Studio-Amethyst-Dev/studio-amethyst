@@ -306,6 +306,26 @@ function useVersion03(): ReadonlyArray<Feature> {
       how: gt`Write your request and click “Calculate tokens & time”. Hover the total to see how it was counted. An Anthropic or Gemini API key on the account gives the service's own count.`,
     },
     {
+      id: "trash-settings",
+      target: settings("trash", '[data-feature="trash-settings"]'),
+      title: gt`Trash settings`,
+      what: gt`Chooses whether “Delete” uses the trash, and after how many days it is emptied.`,
+      how: gt`Open the violet gear, then “Trash & deletion”.`,
+    },
+  ];
+}
+
+function useVersion04(): ReadonlyArray<Feature> {
+  const gt = useGT();
+  return [
+    {
+      id: "skills-menu",
+      target: thread("composer-skills"),
+      title: gt`Skills menu and easy install by link`,
+      what: gt`Lists the library's skills and those already in the Claude Code and OpenCode folders, each with a switch and a bin, and installs a skill from a link. The installer downloads files and runs nothing.`,
+      how: gt`Click “Skills” above the message field. Use “Easy install (link)” and paste a GitHub, skills.sh, npm or SKILL.md link, or “Open the skills folder”.`,
+    },
+    {
       id: "log-center",
       target: sidebar("logs"),
       title: gt`Log center`,
@@ -313,11 +333,18 @@ function useVersion03(): ReadonlyArray<Feature> {
       how: gt`Click the “Logs” button beside the search button or in the Studio sidebar. Choose a log to read, copy, download or delete it.`,
     },
     {
-      id: "trash-settings",
-      target: settings("trash", '[data-feature="trash-settings"]'),
-      title: gt`Trash settings`,
-      what: gt`Chooses whether “Delete” uses the trash, and after how many days it is emptied.`,
-      how: gt`Open the violet gear, then “Trash & deletion”.`,
+      id: "alerts",
+      target: settings("notifications"),
+      title: gt`Sounds and notifications per alert`,
+      what: gt`Eight alerts: finished answer, session and weekly limits reached or renewed, prompt queue started and finished, and errors. Each has its own mode and sound, or follows the general one.`,
+      how: gt`Open the violet gear, then “Notifications”. Pick the general sound or import your own file, set each line and click “Test”.`,
+    },
+    {
+      id: "compaction-engines",
+      target: settings("compaction"),
+      title: gt`Free or paid compaction, with connection`,
+      what: gt`Chooses between a local summary, Ollama, OpenRouter :free, Gemini, Claude-Mem Cloud Sync, a paid fast model or your subscription's /compact, each with its connection status.`,
+      how: gt`Open the violet gear, then “Compaction”. Pick an engine, use “Connect now” or save an API key, then choose the model.`,
     },
   ];
 }
@@ -335,6 +362,7 @@ export function ChangelogSection(props: {
       `${feature.title} ${feature.what} ${feature.how}`.toLowerCase().includes(wanted),
     );
   const versions = [
+    { title: gt`Version 0.4`, features: matching(useVersion04()) },
     { title: gt`Version 0.3`, features: matching(useVersion03()) },
     { title: gt`Version 0.2`, features: matching(useVersion02()) },
     { title: gt`Version 0.1: Studio Violet edition`, features: matching(useVersion01()) },

@@ -1,6 +1,7 @@
 import { IconTips } from "../components/claudeNotice/IconTips";
 import { LogCenter } from "../components/claudeLogs/LogCenter";
 import { LogCollector } from "../components/claudeLogs/LogCollector";
+import { AlertWatcher } from "../components/claudeNotice/AlertWatcher";
 import { TrashCoordinator } from "../components/claudeTrash/TrashCoordinator";
 import { AccountHub } from "../components/claudeAccounts/AccountHub";
 import { ConnectorTooltipHost } from "../components/claudeAccounts/ConnectorTooltip";
@@ -249,6 +250,7 @@ function RootRouteBranch() {
       <IconTips />
       <TrashCoordinator />
       <LogCollector />
+      <AlertWatcher />
       <LogCenter />
       <StudioStartup />
       <ConnectorTooltipHost />
