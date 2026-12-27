@@ -6,7 +6,7 @@ import { randomUUID } from "../../lib/utils";
 import { type Cause, EMPTY_QUEUE, type ThreadQueue } from "./runner";
 
 const CauseSchema = Schema.Struct({
-  kind: Schema.Literals(["tool-loop", "text-loop", "stall"]),
+  kind: Schema.Literals(["tool-loop", "text-loop", "stall", "crash"]),
   detail: Schema.String,
 });
 
@@ -25,6 +25,7 @@ const Queue = Schema.Struct({
   interrupting: Schema.optional(Schema.Struct({ runId: Schema.String, cause: CauseSchema })),
   ackRunId: Schema.optional(Schema.String),
   batch: Schema.optional(Schema.Boolean),
+  watched: Schema.optional(Schema.String),
   failures: Schema.Array(
     Schema.Struct({ cause: CauseSchema, prompt: Schema.String, at: Schema.String }),
   ),
@@ -35,14 +36,15 @@ const Store = Schema.Struct({
   queues: Schema.Record(Schema.String, Queue),
   watchdog: Schema.Struct({
     enabled: Schema.Boolean,
-    restartManual: Schema.Boolean,
+    /** Restart runs started by hand too; on unless switched off. */
+    restartMine: Schema.optional(Schema.Boolean),
     stallSeconds: Schema.Number,
   }),
 });
 
 const EMPTY_STORE: typeof Store.Type = {
   queues: {},
-  watchdog: { enabled: true, restartManual: false, stallSeconds: 45 },
+  watchdog: { enabled: true, stallSeconds: 45 },
 };
 
 export function useAutoStore() {

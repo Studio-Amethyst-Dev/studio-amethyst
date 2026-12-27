@@ -214,6 +214,7 @@ function AccountBadgeModule(props: ProviderSwitchProps) {
           onRename={() => setRenaming(true)}
         />
       </Menu>
+      <ConnectAccountButton />
       {environmentId === null ? null : (
         <Dialog open={renaming} onOpenChange={setRenaming}>
           <DialogPopup className="max-w-sm">

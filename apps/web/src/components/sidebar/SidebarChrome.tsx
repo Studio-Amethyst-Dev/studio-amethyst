@@ -7,7 +7,7 @@ import {
 } from "lucide-react";
 import type { ReactNode } from "react";
 import { T, useGT } from "gt-react";
-import { memo } from "react";
+import { createContext, memo, use } from "react";
 import { Link, useLocation, useNavigate, useRouter } from "@tanstack/react-router";
 
 import { useAtomValue } from "@effect/atom-react";
@@ -25,7 +25,8 @@ import { primaryServerKeybindingsAtom } from "../../state/server";
 import { useWrappedUnopened } from "../../state/wrappedNotice";
 import { cn } from "../../lib/utils";
 import { useIssuesSupported, usePullRequestsSupported } from "../../state/environments";
-import { AmethystIcon } from "../claudeSettings/AmethystSettingsIcon";
+import { UpdatesButton } from "../claudeUpdates/UpdatesButton";
+import { AmethystLogo, StudioWordmark } from "../StudioBrand";
 import { T3Wordmark } from "../T3Wordmark";
 import {
   resolveEnvironmentIdentificationPillLabel,
@@ -207,7 +208,7 @@ function SidebarBrand({ onBackdrop }: { onBackdrop: boolean }) {
 
 function SidebarBrandMark({ onBackdrop }: { onBackdrop: boolean }) {
   return (
-    <span className="inline-flex min-w-0 items-baseline gap-1 text-sm font-medium tracking-tight">
+    <span className="inline-flex min-w-0 items-baseline gap-0.5 studio-t3-mark font-medium tracking-tight">
       <T3Wordmark aria-label="T3" className="h-[1cap] w-auto shrink-0" />
       <span
         className={cn(
@@ -228,20 +229,9 @@ function StudioSignature({ onBackdrop }: { readonly onBackdrop: boolean }) {
       data-tip="Studio Amethyst"
       className="relative z-10 hidden shrink-0 items-center gap-1 whitespace-nowrap [-webkit-app-region:no-drag] md:inline-flex"
     >
-      <span
-        className={cn(
-          "studio-signature-studio text-base",
-          onBackdrop ? "text-white" : "text-foreground",
-        )}
-      >
-        {/* oxlint-disable-next-line t3code/no-untranslated-copy -- product name */}
-        {"Studio"}
-      </span>
-      <span className={cn("studio-signature-amethyst text-sm", onBackdrop && "text-white/80")}>
-        {/* oxlint-disable-next-line t3code/no-untranslated-copy -- product name */}
-        {"Amethyst"}
-      </span>
-      <AmethystIcon className="size-4" />
+      <AmethystLogo className="size-5" />
+      {/* The stage backdrop is dark under every theme. */}
+      <StudioWordmark studioClassName={onBackdrop && "!text-(--studio-brand-text,white)"} />
     </span>
   );
 }
@@ -390,16 +380,21 @@ const SidebarUtilityMenu = memo(function SidebarUtilityMenu() {
       )}
       <SidebarThreadUndoNotice />
       <SidebarHostPressureWarning />
+      <UpdatesButton />
       <SidebarUpdatePill />
     </SidebarMenu>
   );
 });
+
+/** Rendered right above the footer's icon row, in whichever sidebar is showing. */
+export const SidebarFooterLeadContext = createContext<ReactNode>(null);
 
 export const SidebarChromeFooter = memo(function SidebarChromeFooter({
   isElectron,
 }: {
   isElectron: boolean;
 }) {
+  const lead = use(SidebarFooterLeadContext);
   return (
     <SidebarFooter className="@container">
       {/* Half the footer's gap: the icon buttons below already have space above their icons. */}
@@ -407,6 +402,7 @@ export const SidebarChromeFooter = memo(function SidebarChromeFooter({
         <SidebarProviderUpdatePill />
         <SidebarUpdateArchitectureWarning />
       </div>
+      {lead}
       <div className={cn(isElectron && "drag-region")}>
         <SidebarUtilityMenu />
       </div>

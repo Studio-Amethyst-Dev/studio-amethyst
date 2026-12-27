@@ -7,7 +7,7 @@ import { useHandleNewThread } from "../../hooks/useHandleNewThread";
 import { setLocalStorageItem } from "../../hooks/useLocalStorage";
 import { useProjects, useQuietThreadShells } from "../../state/entities";
 import { buildThreadRouteParams } from "../../threadRoutes";
-import { useSidebar } from "../ui/sidebar";
+import { useOptionalSidebar } from "../ui/sidebar";
 import { toastManager } from "../ui/toast";
 import { spotlight, waitForElement } from "./spotlight";
 
@@ -26,7 +26,7 @@ export function useGoToFeature(close: () => void) {
   const projects = useProjects();
   const threads = useQuietThreadShells();
   const { defaultProjectRef, handleNewThread } = useHandleNewThread();
-  const { setOpen, setOpenMobile, isMobile } = useSidebar();
+  const sidebar = useOptionalSidebar();
 
   const latestThread = () =>
     threads
@@ -37,11 +37,11 @@ export function useGoToFeature(close: () => void) {
   const navigate = async (where: FeatureTarget["where"]) => {
     if (where === "sidebar") {
       setLocalStorageItem("t3code:sidebar-view", "studio", Schema.String);
-      if (isMobile) setOpenMobile(true);
-      else setOpen(true);
+      if (sidebar?.isMobile) sidebar.setOpenMobile(true);
+      else sidebar?.setOpen(true);
       return true;
     }
-    if (isMobile) setOpenMobile(false);
+    if (sidebar?.isMobile) sidebar.setOpenMobile(false);
     if (where === "project") {
       const project =
         projects.find((entry) => entry.id === defaultProjectRef?.projectId) ?? projects[0];

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vite-plus/test";
 
-import { limitImpact } from "./impact";
+import { limitImpact, requestImpact } from "./impact";
 
 describe("limitImpact", () => {
   it("weighs a request against what the window already used", () => {
@@ -21,5 +21,21 @@ describe("limitImpact", () => {
     expect(limitImpact({ requestTokens: 10, usedPercent: 100, recordedTokens: 0 }).exceeds).toBe(
       true,
     );
+  });
+});
+
+describe("requestImpact", () => {
+  // A first start: 31 % used, nothing recorded here, only the plan's indicative size.
+  const first = { requestTokens: 7_048, usedPercent: 31, recordedTokens: 0, ownBudget: false };
+
+  it("never alarms on an estimate of a provider's window", () => {
+    expect(requestImpact({ ...first, planTokens: 1_000 }).exceeds).toBe(false);
+    expect(requestImpact({ ...first, recordedTokens: 10 }).exceeds).toBe(false);
+    expect(requestImpact({ ...first, learnedRatio: 0.02 }).exceeds).toBe(false);
+  });
+
+  it("alarms on a nearly full window, or past the user's own budget", () => {
+    expect(requestImpact({ ...first, usedPercent: 95 }).exceeds).toBe(true);
+    expect(requestImpact({ ...first, recordedTokens: 10, ownBudget: true }).exceeds).toBe(true);
   });
 });

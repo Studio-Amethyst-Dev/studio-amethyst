@@ -4331,7 +4331,9 @@ export default function ChatView(props: ChatViewProps) {
                     <LogsButton />
                   </>
                 }
-                titleAccessory={<span ref={setAccountSlot} className="ms-1 flex shrink-0" />}
+                titleAccessory={
+                  <span ref={setAccountSlot} className="ms-1 flex shrink-0 items-center gap-1" />
+                }
                 activeThreadLinkOrigin={
                   activeThreadShell?.linkOrigin == null
                     ? null

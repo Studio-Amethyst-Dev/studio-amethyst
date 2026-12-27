@@ -3022,19 +3022,44 @@ code {
   outline: none;
 }
 
-/* The Studio Amethyst signature: a heavy geometric word beside a thin, airy one. */
-.studio-signature-studio {
-  font-family: "Century Gothic", Futura, ui-sans-serif, sans-serif;
-  font-weight: 900;
+/* The Studio Amethyst signature: a wide geometric word beside a high-contrast serif. */
+.studio-wordmark-studio {
+  color: var(--studio-brand-text, #ece9f5);
+  /* Unbounded looks larger than Bodoni Moda: always 1px under "Amethyst". */
+  font-size: calc(1em - 1px);
+  font-family: "Unbounded Variable", Unbounded, ui-sans-serif, sans-serif;
+  font-weight: 700;
   letter-spacing: -0.02em;
 }
 
-.studio-signature-amethyst {
-  font-family: "Segoe UI Variable Display", "Segoe UI", ui-sans-serif, sans-serif;
-  font-weight: 200;
-  letter-spacing: 0.14em;
+.studio-wordmark-amethyst {
+  color: var(--studio-brand-accent, #8b5cf6);
+  font-family: "Bodoni Moda Variable", "Bodoni Moda", Didot, serif;
+  font-weight: 500;
 }
 
-.studio-signature-amethyst:not(.text-white\/80) {
-  color: var(--studio-accent-soft, #a78bfa);
+/* The T3 Code mark beside the signature: 9px, between the 4xs and 3xs steps. */
+.studio-t3-mark {
+  font-size: 0.5625rem;
+  line-height: 1;
+}
+
+.studio-lockup-words {
+  line-height: 1.05;
+}
+
+/* A hidden "Studio" at half size: "Amethyst" starts exactly under the middle of the word above. */
+.studio-wordmark-studio.studio-lockup-indent {
+  visibility: hidden;
+  font-size: calc((1em - 1px) / 2);
+  line-height: 0;
+}
+
+.studio-lockup-logo {
+  filter: drop-shadow(0 6px 18px rgb(139 92 246 / 0.45));
+}
+
+/* The near-white word would vanish on a light theme. */
+html:not(.dark) .studio-wordmark-studio {
+  color: var(--studio-brand-text, #262136);
 }

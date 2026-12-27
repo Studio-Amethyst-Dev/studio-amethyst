@@ -23,6 +23,7 @@ import { EnvironmentId, ProjectId, ThreadId } from "@t3tools/contracts/baseSchem
 import type { ScopedProjectRef, ScopedThreadRef } from "@t3tools/contracts/environment";
 import { useLocation, useParams, useRouter } from "@tanstack/react-router";
 import {
+  ChevronRightIcon,
   FolderIcon,
   GripVerticalIcon,
   MessageSquareIcon,
@@ -41,19 +42,21 @@ import { useScratchProject } from "../../hooks/useScratchProject";
 import { setUiLanguage, useUiLanguage } from "../../i18n/localeSwitch";
 import { usePrimaryEnvironmentId } from "../../state/environments";
 import { useProjects, useQuietThreadShells } from "../../state/entities";
-import { useTrashedKeys } from "../../trashStore";
+import { useTrash, useTrashedKeys } from "../../trashStore";
 import { TrashButton } from "../claudeTrash/TrashButton";
 import { projectEnvironment } from "../../state/projects";
 import { threadEnvironment } from "../../state/threads";
 import { useOrchestrationCommand } from "../../state/use-orchestration-command";
 import { buildThreadRouteParams, isThreadRoutePathname } from "../../threadRoutes";
-import { LogsButton } from "../claudeLogs/LogsButton";
+import { FeedbackIconRow } from "../claudeFeedback/FeedbackButtons";
 import { SoundToggle } from "../claudeNotice/CompletionNotices";
 import { SkillsPanel } from "../claudeSkills/SkillsPanel";
 import { SoftwareEntry } from "../claudeSoftware/SoftwareDialog";
-import { ModsButton } from "../claudeMods/ModWorkshop";
+import { ModActions } from "../claudeMods/ModActions";
+import { useModProjects } from "../claudeMods/modProjects";
+import { ModsButton, ModWorkshopEntry } from "../claudeMods/ModWorkshop";
 import { StudioSettingsButton } from "../claudeSettings/StudioSettingsDialog";
-import { ConnectAccountButton } from "../claudeAccounts/AccountHub";
+import { TrashItems } from "../claudeTrash/TrashFolder";
 import { useStudioSettings } from "../claudeSettings/studioSettings";
 import { QuotaCard } from "../claudeUsage/QuotaCard";
 import { Button } from "../ui/button";
@@ -90,8 +93,13 @@ interface SidebarEntry {
 /** Discussions shown under a project before "+N" reveals the rest. */
 const PROJECT_PREVIEW = 5;
 
-interface ContextMenuState {
+/** The row being renamed or asked about: an entry may show in several sections. */
+interface RowRef {
   readonly key: string;
+  readonly section: SidebarSectionId;
+}
+
+interface ContextMenuState extends RowRef {
   readonly x: number;
   readonly y: number;
 }
@@ -158,29 +166,11 @@ function orderedEntries<T extends { readonly key: string; readonly timestamp: st
   return [...known, ...unknown];
 }
 
-function sectionOrderFor(
-  layout: SidebarLayoutState,
-  section: "projects" | "threads",
-): readonly string[] {
-  return section === "projects" ? layout.projectOrder : layout.threadOrder;
-}
-
 function pinnedKeysFor(
   layout: SidebarLayoutState,
   section: "projects" | "threads",
 ): readonly string[] {
   return section === "projects" ? layout.pinnedProjects : layout.pinnedThreads;
-}
-
-function withSectionOrder(
-  layout: SidebarLayoutState,
-  section: "projects" | "threads",
-  order: readonly string[],
-  pinned: readonly string[],
-): SidebarLayoutState {
-  return section === "projects"
-    ? { ...layout, projectOrder: order, pinnedProjects: pinned }
-    : { ...layout, threadOrder: order, pinnedThreads: pinned };
 }
 
 function useLayout(): SidebarLayoutState {
@@ -319,7 +309,7 @@ function ClaudeSidebarModule() {
     });
   }, [activeKey, entryByKey]);
 
-  const { recentEntries, pinnedVisible } = useStudioSettings();
+  const { recentEntries, pinnedVisible, pinnedMode } = useStudioSettings();
   const recentKeys = (() => {
     const visited = layout.recentKeys.filter((key) => entryByKey.has(key));
     if (visited.length === 0) {
@@ -334,21 +324,13 @@ function ClaudeSidebarModule() {
     return visited.slice(0, recentEntries);
   })();
 
-  const projectEntries = (() => {
-    const ordered = orderedEntries(
-      entries.filter((entry) => entry.section === "projects"),
-      layout.projectOrder,
-    );
-    const pinnedSet = new Set([
-      ...layout.pinnedProjects,
-      ...ordered.filter((entry) => entry.serverPinned).map((entry) => entry.key),
-    ]);
-    return {
-      pinned: ordered.filter((entry) => pinnedSet.has(entry.key)),
-      unpinned: ordered.filter((entry) => !pinnedSet.has(entry.key)),
-      pinnedSet,
-    };
-  })();
+  const [modLinks] = useModProjects();
+  const allProjectEntries = orderedEntries(
+    entries.filter((entry) => entry.section === "projects"),
+    layout.projectOrder,
+  );
+  const modEntries = allProjectEntries.filter((entry) => entry.key in modLinks);
+  const projectEntries = allProjectEntries.filter((entry) => !(entry.key in modLinks));
 
   const isOutsideProjects = (entry: SidebarEntry) =>
     entry.parentKey === undefined || !entryByKey.has(entry.parentKey);
@@ -362,29 +344,33 @@ function ClaudeSidebarModule() {
     else childrenByProject.set(entry.parentKey!, [entry]);
   }
 
-  const discussionEntries = (() => {
-    const ordered = orderedEntries(
-      entries.filter((entry) => entry.section === "threads" && isOutsideProjects(entry)),
-      layout.threadOrder,
-    );
-    const pinnedSet = new Set([
-      ...layout.pinnedThreads,
-      ...ordered.filter((entry) => entry.serverPinned).map((entry) => entry.key),
-    ]);
-    return {
-      pinned: ordered.filter((entry) => pinnedSet.has(entry.key)),
-      unpinned: ordered.filter((entry) => !pinnedSet.has(entry.key)),
-      pinnedSet,
-    };
-  })();
+  const discussionEntries = orderedEntries(
+    entries.filter((entry) => entry.section === "threads" && isOutsideProjects(entry)),
+    layout.threadOrder,
+  );
 
-  const sectionEntries = {
+  const isEntryPinned = (entry: SidebarEntry): boolean =>
+    entry.serverPinned || pinnedKeysFor(layout, entry.section).includes(entry.key);
+  const pinnedEntries = orderedEntries(entries.filter(isEntryPinned), layout.pinnedOrder);
+
+  const sectionEntries: Record<SidebarSectionId, readonly SidebarEntry[]> = {
+    pinned: pinnedEntries,
+    pinnedProjects: pinnedEntries.filter((entry) => entry.section === "projects"),
+    pinnedThreads: pinnedEntries.filter((entry) => entry.section === "threads"),
     recent: recentKeys.flatMap((key) => entryByKey.get(key) ?? []),
-    projects: [...projectEntries.pinned, ...projectEntries.unpinned],
-    threads: [...discussionEntries.pinned, ...discussionEntries.unpinned],
+    mods: modEntries,
+    projects: projectEntries,
+    threads: discussionEntries,
+    trash: [],
   };
+  const shownSections = layout.sections.filter((section) => {
+    if (section === "mods") return modEntries.length > 0;
+    return pinnedMode === "split"
+      ? section !== "pinned"
+      : section !== "pinnedProjects" && section !== "pinnedThreads";
+  });
 
-  const [editingKey, setEditingKey] = useState<string | null>(null);
+  const [editing, setEditing] = useState<RowRef | null>(null);
   const [editingValue, setEditingValue] = useState("");
   const [contextMenu, setContextMenu] = useState<ContextMenuState | null>(null);
   const [draggingId, setDraggingId] = useState<string | null>(null);
@@ -394,12 +380,15 @@ function ClaudeSidebarModule() {
     useSensor(KeyboardSensor, { coordinateGetter: sortableKeyboardCoordinates }),
   );
   const collisionDetection: CollisionDetection = (args) => {
-    const draggingType = args.active.data.current?.type;
+    const dragged = args.active.data.current;
     return closestCenter({
       ...args,
-      droppableContainers: args.droppableContainers.filter(
-        (container) => container.data.current?.type === draggingType,
-      ),
+      droppableContainers: args.droppableContainers.filter((container) => {
+        const data = container.data.current;
+        if (data?.type !== dragged?.type) return false;
+        // A row only moves inside its own section.
+        return data?.type !== "item" || data.section === dragged?.section;
+      }),
     });
   };
 
@@ -428,14 +417,14 @@ function ClaudeSidebarModule() {
     }
   };
 
-  const startRename = (entry: SidebarEntry) => {
+  const startRename = (entry: SidebarEntry, section: SidebarSectionId) => {
     setContextMenu(null);
-    setEditingKey(entry.key);
+    setEditing({ key: entry.key, section });
     setEditingValue(entry.title === UNNAMED_ENTRY_TITLE ? "" : entry.title);
   };
 
   const commitRename = (key: string, value: string) => {
-    setEditingKey(null);
+    setEditing(null);
     const name = value.trim() || UNNAMED_ENTRY_TITLE;
     updateSidebarLayout((current) =>
       current.customNames[key] === name
@@ -456,11 +445,6 @@ function ClaudeSidebarModule() {
     }
   };
 
-  const isEntryPinned = (entry: SidebarEntry): boolean =>
-    entry.section === "projects"
-      ? projectEntries.pinnedSet.has(entry.key)
-      : entry.serverPinned || layout.pinnedThreads.includes(entry.key);
-
   const togglePin = (entry: SidebarEntry) => {
     setContextMenu(null);
     const pinned = isEntryPinned(entry);
@@ -470,12 +454,9 @@ function ClaudeSidebarModule() {
       const nextPinned = pinned
         ? currentPinned.filter((key) => key !== entry.key)
         : [...new Set([...currentPinned, entry.key])];
-      return withSectionOrder(
-        current,
-        entry.section,
-        sectionOrderFor(current, entry.section),
-        nextPinned,
-      );
+      return entry.section === "projects"
+        ? { ...current, pinnedProjects: nextPinned }
+        : { ...current, pinnedThreads: nextPinned };
     });
     const parsed = parseEntryKey(entry.key);
     if (parsed?.kind === "project") {
@@ -530,30 +511,37 @@ function ClaudeSidebarModule() {
       return;
     }
 
-    const moved = arrayMove(displayed, from, to);
-    const pinnedCount =
-      section === "projects" ? projectEntries.pinned.length : discussionEntries.pinned.length;
-    let nextPinned = [...pinnedKeysFor(layout, section)];
-    if (from < pinnedCount && to >= pinnedCount) {
-      nextPinned = nextPinned.filter((key) => key !== active.key);
-    } else if (from >= pinnedCount && to < pinnedCount) {
-      nextPinned = [...new Set([...nextPinned, active.key])];
-    }
-    updateSidebarLayout((current) =>
-      withSectionOrder(
-        current,
-        section,
-        moved.map((entry) => entry.key),
-        nextPinned,
-      ),
-    );
+    const moved = arrayMove([...displayed], from, to).map((entry) => entry.key);
+    updateSidebarLayout((current) => {
+      // Mods and projects share one saved order; each keeps the other's.
+      if (section === "projects" || section === "mods") {
+        const rest = current.projectOrder.filter((key) => !moved.includes(key));
+        return { ...current, projectOrder: [...moved, ...rest] };
+      }
+      if (section === "threads") return { ...current, threadOrder: moved };
+      const others = current.pinnedOrder.filter((key) => !moved.includes(key));
+      return { ...current, pinnedOrder: [...moved, ...others] };
+    });
   };
 
   const contextEntry = contextMenu === null ? null : (entryByKey.get(contextMenu.key) ?? null);
-  const sectionLabel = (section: SidebarSectionId) => {
-    if (section === "recent") return labels.recent;
-    if (section === "projects") return labels.projects;
-    return labels.discussions;
+  const sectionLabels: Record<Exclude<SidebarSectionId, "trash">, string> = {
+    pinned: labels.pinned,
+    pinnedProjects: labels.pinnedProjects,
+    pinnedThreads: labels.pinnedDiscussions,
+    recent: labels.recent,
+    mods: labels.modsInProgress,
+    projects: labels.projects,
+    threads: labels.discussions,
+  };
+  const emptyLabels: Record<Exclude<SidebarSectionId, "trash">, string> = {
+    pinned: labels.emptyPinned,
+    pinnedProjects: labels.emptyPinned,
+    pinnedThreads: labels.emptyPinned,
+    recent: labels.emptyRecent,
+    mods: labels.emptyProjects,
+    projects: labels.emptyProjects,
+    threads: labels.emptyDiscussions,
   };
 
   return (
@@ -581,14 +569,17 @@ function ClaudeSidebarModule() {
           </button>
         </div>
         <div className="flex items-center gap-1">
-          <LogsButton />
           <SoundToggle />
+          <FeedbackIconRow />
           <ModsButton />
           <StudioSettingsButton />
         </div>
       </div>
 
-      <ConnectAccountButton className="mx-2 mb-2" />
+      <div className="mx-2 mb-2 flex gap-1">
+        <SoftwareEntry />
+        <ModWorkshopEntry />
+      </div>
 
       <div
         role="tablist"
@@ -611,8 +602,6 @@ function ClaudeSidebarModule() {
           </Button>
         ))}
       </div>
-
-      <SoftwareEntry />
 
       {view === "skills" ? (
         <SkillsPanel />
@@ -639,58 +628,59 @@ function ClaudeSidebarModule() {
           >
             <div data-claude-scroll="">
               <SortableContext
-                items={layout.sections.map((section) => `section:${section}`)}
+                items={shownSections.map((section) => `section:${section}`)}
                 strategy={verticalListSortingStrategy}
               >
-                {layout.sections.map((section) => (
-                  <SortableSection
-                    key={section}
-                    pinnedVisible={pinnedVisible}
-                    section={section}
-                    label={sectionLabel(section)}
-                    emptyLabel={
-                      section === "recent"
-                        ? labels.emptyRecent
-                        : section === "projects"
-                          ? labels.emptyProjects
-                          : labels.emptyDiscussions
-                    }
-                    draggingId={draggingId}
-                    entries={sectionEntries[section]}
-                    childrenByProject={section === "projects" ? childrenByProject : undefined}
-                    onNewInProject={(entry) => {
-                      setOpenMobile(false);
-                      if (entry.projectRef) void handleNewThread(entry.projectRef);
-                    }}
-                    onNewOutside={
-                      section === "threads" && outsideEnvironmentId
-                        ? () => {
-                            setOpenMobile(false);
-                            void startScratchThread(outsideEnvironmentId);
-                          }
-                        : undefined
-                    }
-                    activeKey={activeKey}
-                    editingKey={editingKey}
-                    editingValue={editingValue}
-                    labels={labels}
-                    isEntryPinned={isEntryPinned}
-                    onEditingValueChange={setEditingValue}
-                    onCommitRename={commitRename}
-                    onCancelRename={() => setEditingKey(null)}
-                    onStartRename={startRename}
-                    onTogglePin={togglePin}
-                    onOpen={navigateToEntry}
-                    onContextMenu={(entry, event) => {
-                      event.preventDefault();
-                      setContextMenu({
-                        key: entry.key,
-                        x: Math.min(event.clientX, window.innerWidth - 180),
-                        y: Math.min(event.clientY, window.innerHeight - 140),
-                      });
-                    }}
-                  />
-                ))}
+                {shownSections.map((section) =>
+                  section === "trash" ? (
+                    <TrashSortableSection key={section} draggingId={draggingId} labels={labels} />
+                  ) : (
+                    <SortableSection
+                      key={section}
+                      pinnedVisible={section.startsWith("pinned") ? pinnedVisible : 0}
+                      section={section}
+                      label={sectionLabels[section]}
+                      emptyLabel={emptyLabels[section]}
+                      draggingId={draggingId}
+                      entries={sectionEntries[section]}
+                      childrenByProject={
+                        section === "projects" || section === "mods" ? childrenByProject : undefined
+                      }
+                      onNewInProject={(entry) => {
+                        setOpenMobile(false);
+                        if (entry.projectRef) void handleNewThread(entry.projectRef);
+                      }}
+                      onNewOutside={
+                        section === "threads" && outsideEnvironmentId
+                          ? () => {
+                              setOpenMobile(false);
+                              void startScratchThread(outsideEnvironmentId);
+                            }
+                          : undefined
+                      }
+                      activeKey={activeKey}
+                      editingKey={editing?.section === section ? editing.key : null}
+                      editingValue={editingValue}
+                      labels={labels}
+                      isEntryPinned={isEntryPinned}
+                      onEditingValueChange={setEditingValue}
+                      onCommitRename={commitRename}
+                      onCancelRename={() => setEditing(null)}
+                      onStartRename={(entry) => startRename(entry, section)}
+                      onTogglePin={togglePin}
+                      onOpen={navigateToEntry}
+                      onContextMenu={(entry, event) => {
+                        event.preventDefault();
+                        setContextMenu({
+                          key: entry.key,
+                          section,
+                          x: Math.min(event.clientX, window.innerWidth - 180),
+                          y: Math.min(event.clientY, window.innerHeight - 140),
+                        });
+                      }}
+                    />
+                  ),
+                )}
               </SortableContext>
             </div>
           </DndContext>
@@ -718,7 +708,7 @@ function ClaudeSidebarModule() {
               type="button"
               data-claude-context-item=""
               role="menuitem"
-              onClick={() => startRename(contextEntry)}
+              onClick={() => startRename(contextEntry, contextMenu.section)}
             >
               <PencilIcon className="size-3.5" />
               {labels.rename}
@@ -794,15 +784,12 @@ function SortableSection(props: {
     data: { type: "section", section: props.section },
   });
   const dragging = props.draggingId === sectionId || isDragging;
-  const pinned =
-    props.section === "recent" || props.pinnedVisible === 0
-      ? []
-      : props.entries.filter(props.isEntryPinned);
-  const scrolled = pinned.length > props.pinnedVisible ? pinned : [];
-  const rest = props.entries.filter((entry) => !scrolled.includes(entry));
+  // Past the limit a pinned section scrolls on its own, so no entry is out of reach.
+  const scrolls = props.pinnedVisible > 0 && props.entries.length > props.pinnedVisible;
   const row = (entry: SidebarEntry, nested = false) => (
     <SortableEntryRow
       key={entry.key}
+      section={props.section}
       entry={entry}
       nested={nested}
       onNewInProject={props.onNewInProject}
@@ -830,6 +817,7 @@ function SortableSection(props: {
     return (
       <Fragment key={entry.key}>
         {row(entry)}
+        {props.section === "mods" ? <ModActions projectKey={entry.key} /> : null}
         {shown.map((child) => row(child, true))}
         {children.length > shown.length || (all && children.length > PROJECT_PREVIEW) ? (
           <button
@@ -877,25 +865,19 @@ function SortableSection(props: {
         </button>
       ) : null}
       <SortableContext
-        items={props.entries.map((entry) => `item:${entry.key}`)}
+        items={props.entries.map((entry) => `item:${props.section}:${entry.key}`)}
         strategy={verticalListSortingStrategy}
       >
         <div>
           {props.entries.length === 0 ? (
             <div className="px-2 py-1 text-xs text-muted-foreground">{props.emptyLabel}</div>
           ) : (
-            <>
-              {/* Pinned entries lead their section; past the limit they scroll on their own. */}
-              {scrolled.length > 0 ? (
-                <div
-                  className="overflow-y-auto"
-                  style={{ maxHeight: `${props.pinnedVisible * 2}rem` }}
-                >
-                  {scrolled.map(tree)}
-                </div>
-              ) : null}
-              {rest.map(tree)}
-            </>
+            <div
+              className={scrolls ? "overflow-y-auto" : undefined}
+              style={scrolls ? { maxHeight: `${props.pinnedVisible * 2}rem` } : undefined}
+            >
+              {props.entries.map(tree)}
+            </div>
           )}
         </div>
       </SortableContext>
@@ -904,6 +886,7 @@ function SortableSection(props: {
 }
 
 function SortableEntryRow(props: {
+  readonly section: SidebarSectionId;
   readonly entry: SidebarEntry;
   readonly active: boolean;
   readonly editing: boolean;
@@ -922,8 +905,8 @@ function SortableEntryRow(props: {
   readonly onOpen: (entry: SidebarEntry) => void;
   readonly onContextMenu: (entry: SidebarEntry, event: MouseEvent) => void;
 }) {
-  // A nested row may also show in Recents, so its drag id has to differ.
-  const rowId = props.nested ? `nested:${props.entry.key}` : `item:${props.entry.key}`;
+  // An entry may show in several sections, so each row's drag id names its own.
+  const rowId = `${props.nested ? "nested" : "item"}:${props.section}:${props.entry.key}`;
   const gt = useGT();
   const {
     attributes,
@@ -935,7 +918,7 @@ function SortableEntryRow(props: {
     isDragging,
   } = useSortable({
     id: rowId,
-    data: { type: "item", section: props.entry.section, key: props.entry.key },
+    data: { type: "item", section: props.section, key: props.entry.key },
     disabled: props.nested,
   });
   const dragging = props.draggingId === rowId || isDragging;
@@ -996,6 +979,7 @@ function SortableEntryRow(props: {
       ) : (
         <span data-claude-row-title="">{props.entry.title}</span>
       )}
+      {props.section === "mods" && !props.nested ? <span data-mod-badge="">MOD</span> : null}
       <div data-claude-row-actions="">
         {props.entry.kind === "project" ? (
           <button
@@ -1039,6 +1023,53 @@ function SortableEntryRow(props: {
         </button>
       </div>
     </div>
+  );
+}
+
+/** "Recently deleted", folded until asked for and dragged like the other sections. */
+function TrashSortableSection(props: {
+  readonly draggingId: string | null;
+  readonly labels: ReturnType<typeof claudeSidebarLabels>;
+}) {
+  const gt = useGT();
+  const [open, setOpen] = useState(false);
+  const count = useTrash().length;
+  const sectionId = "section:trash";
+  const {
+    attributes,
+    listeners,
+    setNodeRef,
+    setActivatorNodeRef,
+    transform,
+    transition,
+    isDragging,
+  } = useSortable({ id: sectionId, data: { type: "section", section: "trash" } });
+
+  return (
+    <section
+      ref={setNodeRef}
+      style={{ transform: CSS.Translate.toString(transform), transition }}
+      data-claude-section="trash"
+      data-feature="trash"
+    >
+      <button
+        type="button"
+        ref={setActivatorNodeRef}
+        data-claude-section-header=""
+        data-dragging={props.draggingId === sectionId || isDragging ? "true" : undefined}
+        data-tip={props.labels.dragHint}
+        {...attributes}
+        {...listeners}
+        aria-expanded={open}
+        onClick={() => setOpen(!open)}
+      >
+        <GripVerticalIcon className="size-3 opacity-60" />
+        <span>{gt`Recently deleted`}</span>
+        <ChevronRightIcon aria-hidden className={open ? "size-3 rotate-90" : "size-3"} />
+        <span className="ml-auto text-3xs font-normal opacity-70">{count}</span>
+      </button>
+      {open ? <TrashItems /> : null}
+    </section>
   );
 }
 

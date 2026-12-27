@@ -1,5 +1,5 @@
 import { useGT } from "gt-react";
-import { DownloadIcon, Trash2Icon } from "lucide-react";
+import { DownloadIcon, ExternalLinkIcon, Trash2Icon } from "lucide-react";
 import { useEffect, useState } from "react";
 
 import { useCopyToClipboard } from "../../hooks/useCopyToClipboard";
@@ -14,9 +14,15 @@ import {
   removeLog,
   useLogStore,
 } from "../../studioLogs";
+import { STUDIO_GITHUB_URL } from "../../branding";
+import { openExternalLink } from "../../openExternalLink";
+import { FeedbackButtons } from "../claudeFeedback/FeedbackButtons";
+import { openBugReport } from "../claudeFeedback/hub";
+import { essentialLogs } from "../claudeFeedback/report";
 import { studioModule } from "../claudeNotice/StudioErrorBoundary";
 import { downloadText } from "../claudeProject/documents";
 import { Button } from "../ui/button";
+import { Input } from "../ui/input";
 import { Dialog, DialogHeader, DialogPanel, DialogPopup, DialogTitle } from "../ui/dialog";
 import { closeLogCenter, useLogCenterOpen } from "./hub";
 
@@ -40,14 +46,18 @@ function LevelBadge({ level }: { readonly level: LogLevel }) {
 
 function LogList() {
   const gt = useGT();
-  const { logs, next } = useLogStore();
+  const { logs } = useLogStore();
   const { copyToClipboard, isCopied } = useCopyToClipboard();
-  const [selected, setSelected] = useState<number | null>(null);
+  const [selected, setSelected] = useState(() => useLogCenterOpen.getState().logId);
   const [confirming, setConfirming] = useState<Filter | null>(null);
   const [filter, setFilter] = useState<Filter>("all");
+  const [query, setQuery] = useState("");
   const of = (wanted: Filter) =>
     wanted === "all" ? logs : logs.filter((entry) => logLevel(entry) === wanted);
-  const shown = of(filter);
+  const wanted = query.trim().toLowerCase();
+  const shown = of(filter).filter((entry) =>
+    `${logName(entry)} ${entry.summary} ${entry.details}`.toLowerCase().includes(wanted),
+  );
   const log = shown.find((entry) => entry.id === selected) ?? shown[0];
   const remove = gt`Delete`;
   const tabs: Record<Filter, string> = {
@@ -65,9 +75,6 @@ function LogList() {
     essential: gt`Delete essential`,
     secondary: gt`Delete secondary`,
   };
-
-  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- stores in localStorage that the listed logs were read
-  useEffect(markLogsSeen, [next]);
 
   return (
     <div className="flex h-[min(36rem,70dvh)] gap-3 text-sm max-sm:flex-col">
@@ -114,6 +121,7 @@ function LogList() {
               type="button"
               size="xs"
               variant={filter === level ? "secondary" : "ghost"}
+              data-tip={tabs[level]}
               aria-pressed={filter === level}
               onClick={() => setFilter(level)}
             >
@@ -121,6 +129,14 @@ function LogList() {
             </Button>
           ))}
         </div>
+        <Input
+          size="sm"
+          type="search"
+          aria-label={gt`Search the logs`}
+          placeholder={gt`Search the logs`}
+          value={query}
+          onChange={(event) => setQuery(event.target.value)}
+        />
         <ul className="min-h-0 flex-1 overflow-y-auto">
           {shown.map((entry) => (
             <li key={entry.id} className="flex items-center gap-1">
@@ -207,16 +223,75 @@ function LogList() {
   );
 }
 
+function LogActions({ onLeave }: { readonly onLeave: () => void }) {
+  const gt = useGT();
+  const { logs } = useLogStore();
+  return (
+    <div className="mb-3 flex flex-wrap items-center gap-2">
+      <Button
+        type="button"
+        size="xs"
+        data-tip={gt`Report these errors`}
+        disabled={essentialLogs(logs).length === 0}
+        onClick={() => {
+          onLeave();
+          openBugReport();
+        }}
+      >
+        {gt`Send the essential errors`}
+      </Button>
+      <FeedbackButtons onOpen={onLeave} />
+      <Button
+        type="button"
+        size="xs"
+        variant="outline"
+        data-tip={gt`Official GitHub`}
+        onClick={() => openExternalLink(STUDIO_GITHUB_URL)}
+      >
+        <ExternalLinkIcon />
+        {gt`Official GitHub`}
+      </Button>
+    </div>
+  );
+}
+
+/** Mounted while the log center is open, so only opening it clears the badge. */
+function MarkRead() {
+  const { next } = useLogStore();
+  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- stores in localStorage that the listed logs were read
+  useEffect(markLogsSeen, [next]);
+  return null;
+}
+
+/** The whole log store, for a window other than the log center. */
+export function LogPanel({ onLeave }: { readonly onLeave: () => void }) {
+  return (
+    <div>
+      <LogActions onLeave={onLeave} />
+      <LogList />
+    </div>
+  );
+}
+
 function LogCenterModule() {
   const gt = useGT();
   const open = useLogCenterOpen((state) => state.open);
+  const request = useLogCenterOpen((state) => state.request);
   return (
     <Dialog open={open} onOpenChange={(next) => !next && closeLogCenter()}>
       <DialogPopup className="max-w-5xl">
         <DialogHeader>
           <DialogTitle>{gt`Log center`}</DialogTitle>
         </DialogHeader>
-        <DialogPanel>{open ? <LogList /> : null}</DialogPanel>
+        <DialogPanel>
+          {open ? (
+            <>
+              <MarkRead />
+              <LogActions onLeave={closeLogCenter} />
+              <LogList key={request} />
+            </>
+          ) : null}
+        </DialogPanel>
       </DialogPopup>
     </Dialog>
   );

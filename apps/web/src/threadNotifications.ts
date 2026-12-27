@@ -6,6 +6,7 @@ import completionUrl from "./assets/notification-completion.mp3";
 import inputUrl from "./assets/notification-input.mp3";
 import {
   CUSTOM_SOUND_KEY,
+  notificationOutput,
   playCustomSound,
   playStudioNotes,
 } from "./components/claudeSettings/sounds";
@@ -45,26 +46,30 @@ export function threadNotificationTag(environmentId: EnvironmentId, threadId: Th
 let originalFavicon: HTMLLinkElement | undefined;
 let badgeFavicon: HTMLLinkElement | undefined;
 
+/** A red disc with `label`, as a PNG data URL; null without a 2D canvas. */
+export function badgeImage(label: string): string | null {
+  const canvas = document.createElement("canvas");
+  canvas.width = canvas.height = 64;
+  const context = canvas.getContext("2d");
+  if (!context) return null;
+  context.fillStyle = "#e5484d";
+  context.beginPath();
+  context.arc(32, 32, 28, 0, Math.PI * 2);
+  context.fill();
+  context.fillStyle = "white";
+  context.font = `600 ${label.length > 1 ? 30 : 40}px "Segoe UI", sans-serif`;
+  context.textAlign = "center";
+  context.textBaseline = "middle";
+  context.fillText(label, 32, 34);
+  return canvas.toDataURL("image/png");
+}
+
 export function setNotificationBadge(count: number) {
   const bridge = window.desktopBridge;
-  let image: string | null = null;
-  if (count > 0 && (!bridge || bridge.getClientPlatform() === "win32")) {
-    const canvas = document.createElement("canvas");
-    canvas.width = canvas.height = 64;
-    const context = canvas.getContext("2d");
-    if (context) {
-      context.fillStyle = "#e5484d";
-      context.beginPath();
-      context.arc(32, 32, 28, 0, Math.PI * 2);
-      context.fill();
-      context.fillStyle = "white";
-      context.font = `600 ${count > 9 ? 30 : 40}px "Segoe UI", sans-serif`;
-      context.textAlign = "center";
-      context.textBaseline = "middle";
-      context.fillText(count > 9 ? "9+" : String(count), 32, 34);
-      image = canvas.toDataURL("image/png");
-    }
-  }
+  const image =
+    count > 0 && (!bridge || bridge.getClientPlatform() === "win32")
+      ? badgeImage(count > 9 ? "9+" : String(count))
+      : null;
   if (!bridge) {
     if (image) {
       if (!badgeFavicon) {
@@ -135,7 +140,7 @@ export async function playNotificationSound(
     if (context.currentTime < (playingUntil.get(url) ?? 0)) return;
     const source = context.createBufferSource();
     source.buffer = decoded;
-    source.connect(context.destination);
+    source.connect(notificationOutput(context));
     source.start();
     playingUntil.set(url, context.currentTime + decoded.duration);
   } catch {
@@ -154,9 +159,9 @@ export function playAlertTone(kind: AlertKind, test = false) {
   const own = alerts[kind].sound;
   const sound = own === "default" ? general : own;
   const key = own === "default" ? CUSTOM_SOUND_KEY : `${CUSTOM_SOUND_KEY}:${kind}`;
-  if (sound === "custom" && playCustomSound(volume, key)) return;
-  if (!audioContext || audioContext.state !== "running") return;
-  const context = audioContext;
+  const context = audioContext?.state === "running" ? audioContext : undefined;
+  if (sound === "custom" && playCustomSound(volume, key, context)) return;
+  if (!context) return;
   // Threads finishing together ring once.
   if (!test && context.currentTime < chimeUntil) return;
   chimeUntil =

@@ -15,6 +15,11 @@ import {
 import {
   StudioError,
   StudioBackupResult,
+  StudioUpdateApplyInput,
+  StudioUpdateResult,
+  StudioUpdateRollbackInput,
+  StudioUpdateStatus,
+  StudioUpdateStatusInput,
   StudioClientDataInput,
   StudioImportInput,
   StudioImportPreview,
@@ -605,6 +610,9 @@ export const WS_METHODS = {
   studioImport: "studio.import",
   studioSaveClientData: "studio.saveClientData",
   studioBackup: "studio.backup",
+  studioUpdateStatus: "studio.updateStatus",
+  studioUpdateApply: "studio.updateApply",
+  studioUpdateRollback: "studio.updateRollback",
   studioSummarize: "studio.summarize",
   studioPromptHistory: "studio.promptHistory",
   studioTranscript: "studio.transcript",
@@ -1980,6 +1988,24 @@ const WsStudioBackupRpc = Rpc.make(WS_METHODS.studioBackup, {
   error: Schema.Union([StudioError, EnvironmentAuthorizationError]),
 });
 
+const WsStudioUpdateStatusRpc = Rpc.make(WS_METHODS.studioUpdateStatus, {
+  payload: StudioUpdateStatusInput,
+  success: StudioUpdateStatus,
+  error: Schema.Union([StudioError, EnvironmentAuthorizationError]),
+});
+
+const WsStudioUpdateApplyRpc = Rpc.make(WS_METHODS.studioUpdateApply, {
+  payload: StudioUpdateApplyInput,
+  success: StudioUpdateResult,
+  error: Schema.Union([StudioError, EnvironmentAuthorizationError]),
+});
+
+const WsStudioUpdateRollbackRpc = Rpc.make(WS_METHODS.studioUpdateRollback, {
+  payload: StudioUpdateRollbackInput,
+  success: StudioUpdateResult,
+  error: Schema.Union([StudioError, EnvironmentAuthorizationError]),
+});
+
 const WsStudioSummarizeRpc = Rpc.make(WS_METHODS.studioSummarize, {
   payload: StudioSummarizeInput,
   success: StudioSummary,
@@ -3248,6 +3274,9 @@ export const WsRpcGroup = RpcGroup.make(
   WsStudioImportRpc,
   WsStudioSaveClientDataRpc,
   WsStudioBackupRpc,
+  WsStudioUpdateStatusRpc,
+  WsStudioUpdateApplyRpc,
+  WsStudioUpdateRollbackRpc,
   WsStudioSummarizeRpc,
   WsStudioPromptHistoryRpc,
   WsStudioTranscriptRpc,

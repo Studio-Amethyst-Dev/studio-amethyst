@@ -1,5 +1,6 @@
 {
   "name": "@t3tools/monorepo",
+  "version": "1.2.0-alpha",
   "private": true,
   "type": "module",
   "scripts": {

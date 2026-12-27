@@ -1,6 +1,7 @@
 import type { ServerProviderUsageWindow } from "@t3tools/contracts/providerUsageLimits";
 
-import { playAlertTone } from "../../threadNotifications";
+import { canShowSystemNotifications, showSystemNotification } from "../../systemNotifications";
+import { badgeImage, playAlertTone } from "../../threadNotifications";
 import { type AlertKind, readStudioSettings } from "../claudeSettings/studioSettings";
 import { toastManager } from "../ui/toast";
 import { isSoundOn } from "./store";
@@ -8,7 +9,12 @@ import { isSoundOn } from "./store";
 /** Sounds and shows one alert, as its line in the Studio settings asks. */
 export function ringAlert(
   kind: AlertKind,
-  text: { readonly title: string; readonly body: string },
+  text: {
+    readonly title: string;
+    readonly body: string;
+    /** The button of both notifications; clicking the Windows one runs it too. */
+    readonly action?: { readonly label: string; readonly run: () => void };
+  },
   test = false,
 ): void {
   const { alerts, systemNotifications } = readStudioSettings();
@@ -16,7 +22,19 @@ export function ringAlert(
   if (mode === "off") return;
   if (mode !== "notification" && (test || isSoundOn())) playAlertTone(kind, test);
   if (mode === "sound") return;
-  toastManager.add({
+  const { action } = text;
+  const toastId: ReturnType<typeof toastManager.add> = toastManager.add({
+    ...(action
+      ? {
+          actionProps: {
+            children: action.label,
+            onClick: () => {
+              toastManager.close(toastId);
+              action.run();
+            },
+          },
+        }
+      : {}),
     type: kind === "error" ? "error" : kind.endsWith("Limit") ? "warning" : "info",
     title: text.title,
     description: text.body,
@@ -25,19 +43,23 @@ export function ringAlert(
   if (
     systemNotifications === "off" ||
     (systemNotifications !== "always" && !test && document.hasFocus()) ||
-    typeof Notification === "undefined" ||
-    Notification.permission !== "granted"
+    !canShowSystemNotifications()
   ) {
     return;
   }
   try {
+    const badge = badgeImage("!");
     // The tag keeps one banner per kind of alert.
-    const shown = new Notification(text.title, {
+    const shown = showSystemNotification(text.title, {
       body: text.body,
-      silent: true,
       tag: `studio-${kind}`,
+      ...(action ? { actionLabel: action.label } : {}),
+      ...(badge === null ? {} : { badge }),
     });
-    shown.addEventListener("click", () => window.focus());
+    shown.addEventListener("click", () => {
+      window.focus();
+      action?.run();
+    });
   } catch {
     // Some browsers expose Notification but reject desktop presentation.
   }

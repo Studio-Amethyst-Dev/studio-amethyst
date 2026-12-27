@@ -104,6 +104,11 @@ function useSidebar() {
   return context;
 }
 
+/** For what may also be mounted outside a SidebarProvider: null there. */
+function useOptionalSidebar() {
+  return React.use(SidebarContext);
+}
+
 function useSidebarMobile() {
   const context = React.use(SidebarMobileContext);
   if (!context) {
@@ -1041,6 +1046,7 @@ export {
   SidebarRail,
   SidebarTrigger,
   useMobileSidebarSheetMounted,
+  useOptionalSidebar,
   useSidebar,
   useSidebarMobile,
   useSidebarVisibility,

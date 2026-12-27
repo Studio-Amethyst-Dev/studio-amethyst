@@ -1,6 +1,7 @@
 // Logs are written in English on purpose: they are pasted into bug reports.
 /* oxlint-disable t3code/no-untranslated-copy */
 import { useAtomValue } from "@effect/atom-react";
+import { scopedThreadKey, scopeThreadRef } from "@t3tools/client-runtime/environment";
 import { useParams } from "@tanstack/react-router";
 import { useEffect } from "react";
 
@@ -9,6 +10,7 @@ import { useEnvironments } from "../../state/environments";
 import { primaryServerProvidersAtom } from "../../state/server";
 import { addLog, setLogContext } from "../../studioLogs";
 import { resolveThreadRouteRef } from "../../threadRoutes";
+import { useAutoStore } from "../claudeAuto/store";
 import { studioModule } from "../claudeNotice/StudioErrorBoundary";
 import { asText, skillOfCall } from "../claudeSkills/failures";
 
@@ -35,6 +37,7 @@ function LogCollectorModule() {
   const projection = useQuietThreadProjection(ref)?.projection;
   const selection = projection?.thread.modelSelection;
   const context = selection ? `${selection.instanceId} / ${selection.model}` : "";
+  const { store: auto } = useAutoStore();
 
   // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- tells the log store what is on screen
   useEffect(() => setLogContext(context), [context]);
@@ -95,7 +98,16 @@ function LogCollectorModule() {
       const runtime = thread.runtime;
       if (runtime?.status !== "failed") continue;
       const limit = runtime.lastErrorClass === "usage_limit";
+      // While the watch is retrying it, a failure is a diagnostic; the watch records the last one.
+      const queue = auto.queues[scopedThreadKey(scopeThreadRef(thread.environmentId, thread.id))];
+      const retried =
+        auto.watchdog.enabled &&
+        !limit &&
+        (queue?.watched !== undefined ||
+          queue?.interrupting !== undefined ||
+          (queue?.attempts ?? 0) > 0);
       addLog({
+        level: retried ? "secondary" : "essential",
         key: `session:${thread.id}:${runtime.lastErrorSource ?? runtime.updatedAt}`,
         summary: `The session of "${thread.title}" failed: ${runtime.lastError ?? "no message was given."}`,
         fix: limit
@@ -112,7 +124,8 @@ function LogCollectorModule() {
         ].join("\n"),
       });
     }
-  }, [threads]);
+    // The key records a failure once, so it keeps the level it arrived with.
+  }, [threads, auto]);
 
   const turnItems = projection?.turnItems;
   // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- records failed skills in localStorage

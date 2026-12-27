@@ -1,10 +1,14 @@
 import { useAtomValue } from "@effect/atom-react";
-import { scopeProjectRef, scopeThreadRef } from "@t3tools/client-runtime/environment";
+import {
+  scopedThreadKey,
+  scopeProjectRef,
+  scopeThreadRef,
+} from "@t3tools/client-runtime/environment";
 import { EnvironmentId, ProjectId, ThreadId } from "@t3tools/contracts/baseSchemas";
 import { useNavigate } from "@tanstack/react-router";
 import * as Schema from "effect/Schema";
 import { useGT } from "gt-react";
-import { PlusIcon, XIcon } from "lucide-react";
+import { PlusIcon, PuzzleIcon, XIcon } from "lucide-react";
 import { useEffect } from "react";
 
 import { type DraftId, useComposerDraftStore } from "../../composerDraftStore";
@@ -16,6 +20,8 @@ import { useProjects, useQuietThreadShell, useQuietThreadShells } from "../../st
 import { primaryServerProvidersAtom } from "../../state/server";
 import { buildThreadRouteParams } from "../../threadRoutes";
 import { ProviderInstanceIcon } from "../chat/ProviderInstanceIcon";
+import { DuoStatus } from "../claudeDuo/DuoStatus";
+import { useMods } from "../claudeMods/mods";
 import { studioModule } from "../claudeNotice/StudioErrorBoundary";
 import { Button } from "../ui/button";
 import { Menu, MenuItem, MenuPopup, MenuTrigger } from "../ui/menu";
@@ -26,7 +32,7 @@ const State = Schema.Struct({
     Schema.Struct({
       key: Schema.String,
       target: Schema.Struct({
-        kind: Schema.Literals(["thread", "draft", "project", "empty"]),
+        kind: Schema.Literals(["thread", "draft", "project", "mods", "empty"]),
         environmentId: Schema.String,
         id: Schema.String,
       }),
@@ -64,14 +70,23 @@ function Tab(props: {
   const entry = providers.find(
     (item) => item.instanceId === (shell?.modelSelection.instanceId ?? picked),
   );
+  const discussion =
+    target.kind === "thread"
+      ? { environmentId: EnvironmentId.make(target.environmentId), threadId: target.id }
+      : draft
+        ? { environmentId: draft.environmentId, threadId: draft.threadId }
+        : null;
+  const mods = useMods();
   const title =
-    target.kind === "project"
-      ? (project?.title ?? gt`Project`)
-      : target.kind === "draft"
-        ? gt`New discussion · ${{ project: project?.title ?? "" }}`
-        : target.kind === "empty"
-          ? gt`New tab`
-          : (shell?.title ?? gt`Discussion`);
+    target.kind === "mods"
+      ? (mods.find((item) => item.mod.id === target.id)?.mod.name ?? gt`Mod Workshop`)
+      : target.kind === "project"
+        ? (project?.title ?? gt`Project`)
+        : target.kind === "draft"
+          ? gt`New discussion · ${{ project: project?.title ?? "" }}`
+          : target.kind === "empty"
+            ? gt`New tab`
+            : (shell?.title ?? gt`Discussion`);
   return (
     <div
       className={
@@ -95,7 +110,15 @@ function Tab(props: {
             className="size-3.5"
           />
         ) : null}
+        {target.kind === "mods" ? <PuzzleIcon className="size-3.5" /> : null}
         <span className="truncate">{title}</span>
+        {discussion ? (
+          <DuoStatus
+            threadKey={scopedThreadKey(
+              scopeThreadRef(discussion.environmentId, ThreadId.make(discussion.threadId)),
+            )}
+          />
+        ) : null}
       </button>
       <Button
         type="button"
@@ -146,6 +169,8 @@ function TabStripModule(props: {
           projectId: ProjectId.make(target.id),
         },
       });
+    } else if (target.kind === "mods") {
+      void navigate({ to: "/mods", search: target.id ? { mod: target.id } : {} });
     } else {
       void navigate({ to: "/" });
     }

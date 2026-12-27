@@ -15,6 +15,13 @@ const State = Schema.Struct({
 });
 
 export const newSeat = (): DuoSeat => ({ id: randomUUID(), instanceId: "", model: "" });
+export const ACTIVE_RUN_STATUSES: ReadonlySet<string> = new Set([
+  "queued",
+  "preparing",
+  "starting",
+  "running",
+  "waiting",
+]);
 export const MIN_SEATS = 2;
 export const MAX_SEATS = 4;
 

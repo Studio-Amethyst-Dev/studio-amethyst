@@ -2,6 +2,7 @@ import type { EnvironmentId, ThreadId } from "@t3tools/contracts/baseSchemas";
 import { useSyncExternalStore } from "react";
 import { create } from "zustand";
 
+import { notificationOutput } from "../claudeSettings/sounds";
 import { readStudioSettings } from "../claudeSettings/studioSettings";
 
 export const SOUND_STORAGE_KEY = "t3code:completion-sound";
@@ -72,7 +73,7 @@ export function playAlertSound(requestId: string): void {
       oscillator.frequency.value = frequency;
       gain.gain.setValueAtTime(0.08, start);
       gain.gain.exponentialRampToValueAtTime(0.0001, start + 0.16);
-      oscillator.connect(gain).connect(context.destination);
+      oscillator.connect(gain).connect(notificationOutput(context));
       oscillator.start(start);
       oscillator.stop(start + 0.17);
       if (index === 1) oscillator.onended = () => void context.close();

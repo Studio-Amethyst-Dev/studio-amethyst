@@ -138,16 +138,40 @@ function subscribe(listener: () => void) {
 
 const NONE: ReadonlyArray<InstalledMod> = [];
 export const useMods = () => useSyncExternalStore(subscribe, readMods, () => NONE);
+export const useTestedModIds = () =>
+  useSyncExternalStore(
+    subscribe,
+    () => testedIds,
+    () => NOT_TESTED,
+  );
 
 const enabledOf = (mods: ReadonlyArray<InstalledMod>) =>
   mods.filter((entry) => entry.enabled).map((entry) => entry.mod);
 
 /** The mods this session runs: fixed at launch, so a change takes effect on relaunch. */
-let running: ReadonlyArray<Mod> | null = null;
-export const runningMods = () => (running ??= enabledOf(readMods()));
+let launched: ReadonlyArray<Mod> | null = null;
+const atLaunch = () => (launched ??= enabledOf(readMods()));
+
+/** Mods being tried live, over the launch set, until the test is stopped or the app restarts. */
+const tested = new Map<string, Mod>();
+const NOT_TESTED: ReadonlyArray<string> = [];
+/** A new array on each change, so that what shows a live test draws again. */
+let testedIds = NOT_TESTED;
+export const runningMods = (): ReadonlyArray<Mod> =>
+  tested.size === 0
+    ? atLaunch()
+    : [...atLaunch().filter((mod) => !tested.has(mod.id)), ...tested.values()];
+
+export function setTestedMod(id: string, mod: Mod | null): void {
+  if (mod === null) tested.delete(id);
+  else tested.set(id, mod);
+  testedIds = [...tested.keys()];
+  startMods();
+  for (const listener of listeners) listener();
+}
 
 export const needsRelaunch = (mods: ReadonlyArray<InstalledMod>) =>
-  encodeJson(enabledOf(mods)) !== encodeJson(runningMods());
+  encodeJson(enabledOf(mods)) !== encodeJson(atLaunch());
 
 /** `/command words` of a mod becomes its prompt; any other text is returned as it is. */
 export function expandModCommand(text: string, mods: ReadonlyArray<Mod>): string {
@@ -205,6 +229,7 @@ export function githubRawUrl(link: string): string | null {
 /** Puts the running mods' styles on the page. */
 export function startMods(): void {
   if (typeof document === "undefined") return;
+  document.querySelector("style[data-studio-mods]")?.remove();
   const css = runningMods()
     .flatMap((mod) => (mod.css ? [mod.css] : []))
     .join("\n");

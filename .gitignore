@@ -12,6 +12,8 @@ packages/*/dist
 .env
 .env.local
 build/
+# Studio Amethyst's window and taskbar icons.
+!apps/desktop/build/
 .logs/
 release/
 release-mock/

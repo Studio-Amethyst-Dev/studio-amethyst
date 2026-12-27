@@ -21,6 +21,10 @@ const REMOTE_EDITOR_PROTOCOLS = new Set(
   }),
 );
 
+// A bug report sent by email, to this address only.
+const isStudioReportMail = (url: URL) =>
+  url.protocol === "mailto:" && url.pathname === "Studio.amethyst.dev@gmail.com";
+
 // "Use T3 Code in another app" opens these apps (apps/web/src/components/mcp/mcpApps.ts). Match
 // each exact link shape the wizard sends, never a whole scheme.
 const isAppLaunchUrl = (url: URL) =>
@@ -57,6 +61,7 @@ export function parseSafeExternalUrl(rawUrl: unknown): Option.Option<string> {
   try {
     const url = new URL(rawUrl);
     return SAFE_WEB_PROTOCOLS.has(url.protocol) ||
+      isStudioReportMail(url) ||
       isAppLaunchUrl(url) ||
       isRemoteEditorUrl(url) ||
       isLocalEditorFileUrl(url)

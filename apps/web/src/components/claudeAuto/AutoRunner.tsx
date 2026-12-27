@@ -30,6 +30,7 @@ import {
   retryMessage,
 } from "./runner";
 import { useAutoStore, useAutoView } from "./store";
+import { logRestart } from "./watchLog";
 
 const TICK_MS = 5_000;
 
@@ -120,6 +121,12 @@ function ThreadRunner({ shell }: { readonly shell: EnvironmentThreadShell }) {
       });
     }
 
+    // Remembered so that a crash is still known once the run is no longer active.
+    if (active && store.watchdog.enabled && queue.watched !== run.id) {
+      update(threadKey, (current) => ({ ...current, watched: run.id }));
+      return;
+    }
+
     const items = run ? projection.turnItems.filter((item) => item.runId === run.id) : [];
     const problem =
       active && run.status !== "waiting" && store.watchdog.enabled
@@ -147,7 +154,7 @@ function ThreadRunner({ shell }: { readonly shell: EnvironmentThreadShell }) {
         limited ||
         overBudget ||
         projection.runs.some((entry) => entry.status === "queued"),
-      restartManual: store.watchdog.restartManual,
+      restartManual: store.watchdog.restartMine !== false,
       now: Date.now(),
       maxRetries,
     });
@@ -174,6 +181,14 @@ function ThreadRunner({ shell }: { readonly shell: EnvironmentThreadShell }) {
       update(threadKey, (current) =>
         applyAction(current, action, { run: runState, messageId, prompt, now: Date.now() }),
       );
+      logRestart(action, {
+        threadId: shell.id,
+        title: shell.title,
+        runId: run?.id ?? "",
+        attempts: queue.attempts,
+        max: maxRetries,
+        error: shell.runtime?.lastError ?? null,
+      });
       if (action.type === "interrupt") {
         void interrupt({
           environmentId: shell.environmentId,
@@ -298,7 +313,12 @@ function AutoRunnerModule() {
     if (shell.archivedAt || shell.lineage.parentThreadId !== null) return false;
     const queue = store.queues[scopedThreadKey(scopeThreadRef(shell.environmentId, shell.id))];
     if (queue && (queue.items.length > 0 || queue.interrupting || queue.batch)) return true;
-    return store.watchdog.enabled && shell.runtime?.status === "running";
+    if (!store.watchdog.enabled) return false;
+    return (
+      queue?.watched !== undefined ||
+      (queue?.attempts ?? 0) > 0 ||
+      shell.runtime?.status === "running"
+    );
   });
   return (
     <>

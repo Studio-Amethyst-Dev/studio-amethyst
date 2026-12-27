@@ -5,11 +5,26 @@
 ---
 
 <a name="français"></a>
+
 ## 🇫🇷 Français
 
 **Studio Amethyst** est une édition personnalisée, moddable et enrichie de **T3 Code**. Elle permet de piloter plusieurs intelligences artificielles (Claude Code, OpenAI/Codex, Gemini, GitHub Copilot, Cursor, OpenRouter et Ollama) tout en offrant un contrôle complet sur les sessions, la file d’attente, les tokens et l’environnement de travail.
 
 ### Fonctionnalités exclusives de Studio Amethyst
+
+#### Nouveautés de la version Alpha 1.2
+
+- **Choix de la langue au premier lancement** : un premier écran propose le français ou l’anglais, puis l’assistant de bienvenue en quatre étapes continue dans la langue choisie, avec import des paramètres existants.
+- **Nouvelle identité visuelle** : logo cristal d’améthyste, typographies _Unbounded_ et _Bodoni Moda_, écran de démarrage en escalier, icône Windows et menu Démarrer.
+- **Notifications Windows natives** : de vraies bannières sur le bureau, même fenêtre réduite, y compris quand l’IA demande un choix ; erreurs affichées 7 secondes avec « Voir les logs », badge rouge persistant sur les Logs et volume des alertes doublé.
+- **Mode Duo suivi par onglet** : statut _En cours_ ou _Terminée_ sous l’icône Duo de chaque onglet.
+- **Barre latérale modulable** : accès rapides en haut (suggestion, logs, bug), sections déplaçables dont _Épinglés_ et _Supprimés récemment_, et nouveau compte IA à côté du compte actif.
+- **Atelier des Mods en onglet** : gestion, import et création de mods `.amethystmod`, avec la section _Mods création_ dans la barre latérale.
+- **Onglet Skills amélioré** : _Installation facile (lien)_ sous _Nouveau skill_, import d’un fichier `.md` ou d’un dossier complet depuis la fenêtre _Nouveau skill_, et ouverture du dossier `~/.claude/skills` (créé au besoin) dans l’application de bureau.
+- **Relance automatique des agents** : une exécution plantée, en boucle ou silencieuse est relancée jusqu’à trois fois, avec le compteur de tentatives. Les relances vont dans les logs secondaires ; seul un échec définitif va dans les logs essentiels.
+- **Commandes lentes sous Windows** : avec Claude Code, une commande qui dépasse 90 secondes passe en arrière-plan et l’agent reprend la main ; il a pour consigne de ne pas lancer les suites de tests globales.
+- **Double système de mises à jour** : Studio Amethyst et T3 Code, restauration d’une version antérieure (installation depuis le dossier source) et pop-up des nouveautés après chaque mise à jour.
+- **GitHub officiel et soutien** : liens vers le dépôt et rappel pour donner une étoile ⭐.
 
 #### Multi-IA, onglets et productivité
 
@@ -55,11 +70,26 @@
 ---
 
 <a name="english"></a>
+
 ## 🇬🇧 English
 
 **Studio Amethyst** is a customized, moddable, feature-rich edition of **T3 Code**. It lets you orchestrate multiple AI agents (Claude Code, OpenAI/Codex, Gemini, GitHub Copilot, Cursor, OpenRouter, and Ollama) while giving you comprehensive control over sessions, prompt queues, token usage, and your working environment.
 
 ### Exclusive Studio Amethyst Features
+
+#### New in Alpha 1.2
+
+- **Language Choice on First Launch**: a first screen offers French or English, then the four-step welcome continues in that language, with import of existing settings.
+- **New Visual Identity**: amethyst crystal logo, _Unbounded_ and _Bodoni Moda_ typography, stepped start screen, Windows and Start menu icon.
+- **Native Windows Notifications**: real desktop banners even when the window is minimized, including when the AI asks you to choose; errors shown for 7 seconds with “View logs”, a persistent red badge on Logs, and doubled alert volume.
+- **Per-Tab Duo Status**: _In progress_ or _Finished_ under the Duo icon of each tab.
+- **Modular Sidebar**: quick actions at the top (suggestion, logs, bug), movable sections including _Pinned_ and _Recently deleted_, and a new AI account beside the active account.
+- **Mod Workshop in a Tab**: manage, import, and create `.amethystmod` mods, with the _Mods création_ section in the sidebar.
+- **Improved Skills Tab**: _Easy install (link)_ under _New skill_, import of a `.md` file or a whole folder from the _New skill_ window, and the desktop app opens `~/.claude/skills`, creating it if needed.
+- **Automatic Agent Restart**: a failed, looping, or silent run is restarted up to three times, with an attempt counter. Restarts go to the secondary logs; only a final failure reaches the essential logs.
+- **Slow Commands on Windows**: with Claude Code, a command running longer than 90 seconds moves to the background and the agent regains control; it is instructed not to run repository-wide test suites.
+- **Two Update Channels**: Studio Amethyst and T3 Code, restore of an earlier version (installs run from source), and a what’s-new pop-up after each update.
+- **Official GitHub and Support**: links to the repository and a reminder to give a star ⭐.
 
 #### Multi-AI, Tabs, and Productivity
 

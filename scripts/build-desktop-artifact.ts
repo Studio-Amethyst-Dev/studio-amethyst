@@ -68,6 +68,8 @@ import * as ChildProcessSpawner from "effect/process/ChildProcessSpawner";
 
 const LINUX_ICON_SIZES = [16, 22, 24, 32, 48, 64, 128, 256, 512] as const;
 const DESKTOP_APP_ID = "com.t3tools.t3code";
+const STUDIO_WINDOWS_APP_ID = "com.studioamethyst.app";
+export const STUDIO_WINDOWS_PRODUCT_NAME = "Studio Amethyst";
 const APPLE_TEAM_ID_PATTERN = /^[A-Z0-9]{10}$/u;
 
 const BuildPlatform = Schema.Literals(["mac", "linux", "win"]);
@@ -3160,7 +3162,15 @@ export const createBuildConfig = Effect.fn("createBuildConfig")(function* (
 
   if (platform === "win") {
     buildConfig.npmRebuild = false;
+    // The same id as the running app sets, so its Start menu shortcut can show toasts.
+    buildConfig.appId = STUDIO_WINDOWS_APP_ID;
+    buildConfig.productName = STUDIO_WINDOWS_PRODUCT_NAME;
+    buildConfig.artifactName = "Studio-Amethyst-${version}-${arch}.${ext}";
     buildConfig.nsis = {
+      oneClick: true,
+      perMachine: false,
+      createStartMenuShortcut: true,
+      shortcutName: STUDIO_WINDOWS_PRODUCT_NAME,
       differentialPackage: true,
       include: "apps/desktop/resources/installer.nsh",
     };
@@ -3210,7 +3220,9 @@ const assertPlatformBuildResources = Effect.fn("assertPlatformBuildResources")(f
   }
 
   if (platform === "win") {
-    yield* stageWindowsIcons(stageResourcesDir, iconAssets.windowsIconIco);
+    const path = yield* Path.Path;
+    const studioIcon = path.join(yield* RepoRoot, "apps/desktop/build/icon.ico");
+    yield* stageWindowsIcons(stageResourcesDir, studioIcon);
   }
 });
 
@@ -3422,7 +3434,8 @@ const countPayloadFiles = Effect.fn("desktopArtifact.countPayloadFiles")(functio
       const entryPath = path.join(directory, name);
       const kind = yield* resolveEntryType(fs, entryPath, type);
       if (kind === "Directory") {
-        pendingDirectories.push(entryPath);
+        // One bytecode file per server module; it is worth more at startup than it costs to install.
+        if (name !== "server-compile-cache") pendingDirectories.push(entryPath);
       } else if (kind === "File") {
         count += 1;
       }
@@ -4448,7 +4461,7 @@ const buildDesktopArtifactUnlocked = Effect.fn("buildDesktopArtifactUnlocked")(f
   if (options.platform === "win") {
     yield* validateWindowsPackagedPayload({
       stageDistDir,
-      appExecutableName: `${resolveDesktopProductName(appVersion)}.exe`,
+      appExecutableName: `${STUDIO_WINDOWS_PRODUCT_NAME}.exe`,
       targetArch: options.arch,
       expectWslRuntime: bundlesWslRuntime({
         platform: options.platform,

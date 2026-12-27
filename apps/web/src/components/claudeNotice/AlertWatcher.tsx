@@ -4,6 +4,7 @@ import { useGT } from "gt-react";
 import { useEffect, useRef } from "react";
 
 import { useAccountName } from "../claudeAccounts/names";
+import { openLogCenter } from "../claudeLogs/hub";
 import { deriveProviderInstanceEntries } from "../../providerInstances";
 import { usePrimaryEnvironmentId } from "../../state/environments";
 import { primaryServerProvidersAtom, serverEnvironment } from "../../state/server";
@@ -95,6 +96,7 @@ function AlertWatcherModule() {
     ringAlert(essential ? "error" : "secondaryLog", {
       title: essential ? gt`A problem was detected` : gt`Diagnostic recorded`,
       body: newest.summary,
+      action: { label: gt`View logs`, run: () => openLogCenter(newest.id) },
     });
   }, [next, logs, gt]);
 

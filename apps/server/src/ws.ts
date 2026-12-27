@@ -286,6 +286,8 @@ import { StudioError } from "@t3tools/contracts/studio";
 import { ProviderInstanceId } from "@t3tools/contracts/providerInstance";
 import * as StudioBackup from "./studio/StudioBackup.ts";
 import * as StudioImport from "./studio/StudioImport.ts";
+import * as ProcessRunner from "./processRunner.ts";
+import * as StudioUpdates from "./studio/StudioUpdates.ts";
 import * as ChildProcessSpawner from "effect/process/ChildProcessSpawner";
 import { studioSummaryPrompt } from "./studio/summaryPrompt.ts";
 import * as FetchHttpClient from "effect/http/FetchHttpClient";
@@ -3594,6 +3596,7 @@ const layerWsRpc = (
           | ServerSecretStore.ServerSecretStore
           | EventSink.EventSinkV2
           | SqlClient.SqlClient
+          | ChildProcessSpawner.ChildProcessSpawner
         >();
         /** Folders of the projects that have their own skills. */
         const skillProjectRoots = (
@@ -4844,6 +4847,21 @@ const layerWsRpc = (
             StudioBackup.saveClientData(values).pipe(Effect.provide(studioContext)),
           [WS_METHODS.studioBackup]: ({ values }) =>
             StudioBackup.create(values).pipe(Effect.provide(studioContext)),
+          [WS_METHODS.studioUpdateStatus]: () =>
+            StudioUpdates.status().pipe(
+              Effect.provide([ProcessRunner.layer, FetchHttpClient.layer]),
+              Effect.provide(studioContext),
+            ),
+          [WS_METHODS.studioUpdateApply]: (input) =>
+            StudioUpdates.apply(input).pipe(
+              Effect.provide([ProcessRunner.layer, FetchHttpClient.layer]),
+              Effect.provide(studioContext),
+            ),
+          [WS_METHODS.studioUpdateRollback]: (input) =>
+            StudioUpdates.rollback(input).pipe(
+              Effect.provide([ProcessRunner.layer, FetchHttpClient.layer]),
+              Effect.provide(studioContext),
+            ),
           [WS_METHODS.studioSummarize]: ({ generatorId, model, text }) =>
             textGenerators
               .generateText(ProviderInstanceId.make(generatorId), model, studioSummaryPrompt(text))

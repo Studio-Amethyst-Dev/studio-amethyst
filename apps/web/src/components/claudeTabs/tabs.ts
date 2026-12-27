@@ -1,7 +1,7 @@
 /** The tabs of the central area: each one is a discussion, a draft or a project page. */
 export interface TabTarget {
-  readonly kind: "thread" | "draft" | "project" | "empty";
-  /** "" for drafts and empty tabs. */
+  readonly kind: "thread" | "draft" | "project" | "mods" | "empty";
+  /** "" for drafts, the Mod Workshop and empty tabs. */
   readonly environmentId: string;
   readonly id: string;
 }
@@ -25,12 +25,18 @@ export function showTarget(state: TabsState, target: TabTarget, newKey: string):
       active: existing.key,
     };
   }
-  if (!state.tabs.some((tab) => tab.key === state.active)) {
+  // The Mod Workshop keeps a tab of its own: it takes no other tab, and no page takes its.
+  const isMods = target.kind === "mods";
+  const taker =
+    state.tabs.find((tab) => tab.key === state.active && (tab.target.kind === "mods") === isMods) ??
+    state.tabs.findLast((tab) => (tab.target.kind === "mods") === isMods);
+  // A closed active tab also leaves the page a tab of its own.
+  if (!taker || !state.tabs.some((tab) => tab.key === state.active)) {
     return { tabs: [...state.tabs, { key: newKey, target }], active: newKey };
   }
   return {
-    tabs: state.tabs.map((tab) => (tab.key === state.active ? { ...tab, target } : tab)),
-    active: state.active,
+    tabs: state.tabs.map((tab) => (tab.key === taker.key ? { ...tab, target } : tab)),
+    active: taker.key,
   };
 }
 

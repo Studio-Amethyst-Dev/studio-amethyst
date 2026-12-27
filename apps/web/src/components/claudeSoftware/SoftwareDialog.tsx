@@ -555,17 +555,16 @@ function SoftwareEntryModule() {
   const [open, setOpen] = useState(false);
   return (
     <>
-      <Button
+      <button
         type="button"
-        size="sm"
-        variant="outline"
-        className="mx-2 mb-2"
+        data-studio-entry=""
+        data-tip={gt`Connected software`}
         data-feature="software"
         onClick={() => setOpen(true)}
       >
         <AppWindowIcon />
-        {gt`Connected software`}
-      </Button>
+        <span>{gt`Connected software`}</span>
+      </button>
       <Dialog open={open} onOpenChange={setOpen}>
         <DialogPopup className="max-w-3xl">
           <DialogHeader>

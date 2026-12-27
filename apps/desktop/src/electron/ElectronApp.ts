@@ -1,3 +1,5 @@
+// oxlint-disable-next-line effecttsgo/node-builtin-import -- a one-shot registry write at launch
+import * as NodeChildProcess from "node:child_process";
 import * as HostProcess from "@t3tools/shared/HostProcess";
 import * as Context from "effect/Context";
 import * as Effect from "effect/Effect";
@@ -39,6 +41,12 @@ export class ElectronAppWhenReadyError extends Schema.TaggedError<ElectronAppWhe
   }
 }
 
+export interface StartMenuShortcut {
+  readonly link: string;
+  readonly operation: "create" | "update";
+  readonly options: Electron.ShortcutDetails;
+}
+
 export class ElectronApp extends Context.Service<
   ElectronApp,
   {
@@ -62,8 +70,17 @@ export class ElectronApp extends Context.Service<
       options: Electron.AboutPanelOptionsOptions,
     ) => Effect.Effect<void>;
     readonly setAppUserModelId: (id: string) => Effect.Effect<void>;
+    /** Names the app to Windows: registry entry and Start menu shortcut, which search lists. */
+    readonly registerToastIdentity: (identity: {
+      readonly appUserModelId: string;
+      readonly displayName: string;
+      readonly iconPath?: string;
+      readonly shortcut?: StartMenuShortcut;
+    }) => Effect.Effect<void>;
     readonly getAppMetrics: Effect.Effect<ReadonlyArray<Electron.ProcessMetric>>;
     readonly setDockIcon: (iconPath: string) => Effect.Effect<void>;
+    /** Gives every window opened from now on this taskbar and title bar icon. */
+    readonly setWindowsIcon: (iconPath: string) => Effect.Effect<void>;
     readonly appendCommandLineSwitch: (switchName: string, value?: string) => Effect.Effect<void>;
     readonly onBeforeQuitForUpdate: (
       listener: () => void,
@@ -191,12 +208,46 @@ export const make = ElectronApp.of({
       Electron.app.setAboutPanelOptions(options);
     });
   }),
+  // Windows drops the toasts of an unpackaged app it has no name and icon for.
+  registerToastIdentity: Effect.fn("ElectronApp.registerToastIdentity")(function* ({
+    appUserModelId,
+    displayName,
+    iconPath,
+    shortcut,
+  }) {
+    if (shortcut) {
+      yield* Effect.sync(() =>
+        Electron.shell.writeShortcutLink(shortcut.link, shortcut.operation, shortcut.options),
+      ).pipe(
+        Effect.catchDefect((defect) => Effect.logWarning("Could not write the shortcut", defect)),
+      );
+    }
+    const key = `HKCU\\Software\\Classes\\AppUserModelId\\${appUserModelId}`;
+    for (const [name, value] of [
+      ["DisplayName", displayName],
+      ...(iconPath === undefined ? [] : [["IconUri", iconPath] as const]),
+    ] as const) {
+      yield* Effect.sync(() => {
+        NodeChildProcess.execFile(
+          "reg",
+          ["add", key, "/v", name, "/d", value, "/f"],
+          { windowsHide: true },
+          () => undefined,
+        );
+      });
+    }
+  }),
   setAppUserModelId: Effect.fn("ElectronApp.setAppUserModelId")(function (id) {
     return Effect.sync(() => {
       Electron.app.setAppUserModelId(id);
     });
   }),
   getAppMetrics: Effect.sync(() => Electron.app.getAppMetrics()),
+  setWindowsIcon: Effect.fn("ElectronApp.setWindowsIcon")(function (iconPath) {
+    return Effect.sync(() => {
+      Electron.app.on("browser-window-created", (_event, window) => window.setIcon(iconPath));
+    });
+  }),
   setDockIcon: Effect.fn("ElectronApp.setDockIcon")(function (iconPath) {
     return Effect.sync(() => {
       Electron.app.dock?.setIcon(iconPath);

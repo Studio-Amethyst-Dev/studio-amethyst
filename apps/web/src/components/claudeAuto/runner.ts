@@ -14,7 +14,7 @@ export const ACTIVE_RUN_STATUSES: ReadonlyArray<string> = [
 export const SEND_TIMEOUT_MS = 60_000;
 
 export interface Cause {
-  readonly kind: "tool-loop" | "text-loop" | "stall";
+  readonly kind: "tool-loop" | "text-loop" | "stall" | "crash";
   /** The repeated call or text, or the silent seconds. */
   readonly detail: string;
 }
@@ -46,6 +46,8 @@ export interface ThreadQueue {
   readonly ackRunId?: string | undefined;
   /** Set from the first prompt the queue sends until its last reply ends. */
   readonly batch?: boolean | undefined;
+  /** The run seen at work under the watch, until it ends well or is given up. */
+  readonly watched?: string | undefined;
   readonly failures: ReadonlyArray<Failure>;
 }
 
@@ -67,6 +69,7 @@ export type Action =
   | { readonly type: "interrupt"; readonly cause: Cause }
   | { readonly type: "retry"; readonly attempt: number; readonly cause: Cause }
   | { readonly type: "fail"; readonly cause: Cause }
+  | { readonly type: "settle" }
   | { readonly type: "next"; readonly item: QueueItem }
   | { readonly type: "pause" };
 
@@ -98,6 +101,15 @@ export function decide(input: {
   if (run && queue.interrupting?.runId === run.id) {
     if (run.status === "completed") return next(queue, input.waiting);
     const { cause } = queue.interrupting;
+    return queue.attempts < (input.maxRetries ?? MAX_RETRIES)
+      ? { type: "retry", attempt: queue.attempts + 1, cause }
+      : { type: "fail", cause };
+  }
+  if (run && queue.watched === run.id) {
+    // A failed run crashed; a completed or stopped one only needs forgetting.
+    if (run.status !== "failed") return { type: "settle" };
+    if (input.waiting) return NONE;
+    const cause: Cause = { kind: "crash", detail: "" };
     return queue.attempts < (input.maxRetries ?? MAX_RETRIES)
       ? { type: "retry", attempt: queue.attempts + 1, cause }
       : { type: "fail", cause };
@@ -141,12 +153,15 @@ export function applyAction(
         attempts: 0,
         interrupting: undefined,
         sent: undefined,
+        watched: undefined,
         ackRunId: context.run?.id,
         failures: [
           ...queue.failures,
           { cause: action.cause, prompt: context.prompt, at: new Date(context.now).toISOString() },
         ].slice(-10),
       };
+    case "settle":
+      return { ...queue, watched: undefined, attempts: 0 };
     case "next":
       return {
         ...queue,
@@ -243,9 +258,11 @@ export function retryMessage(attempt: number, cause: Cause, max = MAX_RETRIES): 
   const what =
     cause.kind === "tool-loop"
       ? `You were interrupted for repeating the same call without progress: ${cause.detail}. Do not run it again with those arguments.`
-      : cause.kind === "text-loop"
-        ? `You were interrupted for repeating the same text: "${cause.detail}". Do not write it again.`
-        : "You were interrupted after producing nothing for a long time. Work in smaller steps and avoid the last action if it cannot finish.";
+      : cause.kind === "crash"
+        ? "Your previous run ended with an error before the task was done."
+        : cause.kind === "text-loop"
+          ? `You were interrupted for repeating the same text: "${cause.detail}". Do not write it again.`
+          : "You were interrupted after producing nothing for a long time. Work in smaller steps and avoid the last action if it cannot finish.";
   // oxlint-disable-next-line t3code/no-untranslated-copy -- agent prompt
   return `<watchdog attempt="${attempt}/${max}">\n${what}\n</watchdog>\n\nContinue the task from where it stopped, using a different approach.`;
 }

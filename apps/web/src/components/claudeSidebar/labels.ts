@@ -5,8 +5,13 @@ import type { UiLanguage } from "../../i18n/localeSwitch";
 export interface ClaudeSidebarLabels {
   readonly newThread: string;
   readonly recent: string;
+  readonly modsInProgress: string;
   readonly projects: string;
   readonly discussions: string;
+  readonly pinned: string;
+  readonly pinnedProjects: string;
+  readonly pinnedDiscussions: string;
+  readonly emptyPinned: string;
   readonly rename: string;
   readonly pin: string;
   readonly unpin: string;
@@ -25,8 +30,13 @@ const LABELS: Readonly<Record<UiLanguage, ClaudeSidebarLabels>> = {
   fr: {
     newThread: "Nouveau",
     recent: "Récents",
+    modsInProgress: "Mods création",
     projects: "Projets",
     discussions: "Hors projet",
+    pinned: "Épinglés",
+    pinnedProjects: "Projets épinglés",
+    pinnedDiscussions: "Discussions épinglées",
+    emptyPinned: "Aucun élément épinglé",
     rename: "Renommer",
     pin: "Épingler",
     unpin: "Désépingler",
@@ -43,8 +53,13 @@ const LABELS: Readonly<Record<UiLanguage, ClaudeSidebarLabels>> = {
   en: {
     newThread: "New",
     recent: "Recent",
+    modsInProgress: "Mods creation",
     projects: "Projects",
     discussions: "No project",
+    pinned: "Pinned",
+    pinnedProjects: "Pinned projects",
+    pinnedDiscussions: "Pinned discussions",
+    emptyPinned: "Nothing pinned",
     rename: "Rename",
     pin: "Pin",
     unpin: "Unpin",

@@ -5,10 +5,28 @@ export const CLAUDE_SIDEBAR_STORAGE_KEY = "t3code:claude-sidebar:v1";
 export const MAX_RECENT_ENTRIES = 15;
 export const UNNAMED_ENTRY_TITLE = "New";
 
-export type SidebarSectionId = "recent" | "projects" | "threads";
+/** `pinned` holds both kinds; the settings can split it into the two sections after it. */
+export type SidebarSectionId =
+  | "pinned"
+  | "pinnedProjects"
+  | "pinnedThreads"
+  | "recent"
+  | "mods"
+  | "projects"
+  | "threads"
+  | "trash";
 export type SidebarEntryKind = "project" | "thread" | "draft";
 
-export const DEFAULT_SECTION_ORDER: readonly SidebarSectionId[] = ["recent", "projects", "threads"];
+export const DEFAULT_SECTION_ORDER: readonly SidebarSectionId[] = [
+  "pinned",
+  "pinnedProjects",
+  "pinnedThreads",
+  "recent",
+  "mods",
+  "projects",
+  "threads",
+  "trash",
+];
 
 export interface SidebarLayoutState {
   readonly sections: readonly SidebarSectionId[];
@@ -16,6 +34,8 @@ export interface SidebarLayoutState {
   readonly threadOrder: readonly string[];
   readonly pinnedProjects: readonly string[];
   readonly pinnedThreads: readonly string[];
+  /** The order inside the pinned sections, apart from the one of projects and discussions. */
+  readonly pinnedOrder: readonly string[];
   readonly customNames: Readonly<Record<string, string>>;
   readonly recentKeys: readonly string[];
 }
@@ -26,6 +46,7 @@ export const DEFAULT_SIDEBAR_LAYOUT: SidebarLayoutState = {
   threadOrder: [],
   pinnedProjects: [],
   pinnedThreads: [],
+  pinnedOrder: [],
   customNames: {},
   recentKeys: [],
 };
@@ -42,9 +63,16 @@ function parseSections(value: unknown): readonly SidebarSectionId[] {
   if (!isStringArray(value)) return DEFAULT_SECTION_ORDER;
   const valid = value.filter((item): item is SidebarSectionId => SECTION_SET.has(item));
   const unique = [...new Set(valid)];
-  for (const section of DEFAULT_SECTION_ORDER) {
-    if (!unique.includes(section)) unique.push(section);
+  // A layout saved before a section existed: pinned ones join at the top, the others below.
+  const missing = DEFAULT_SECTION_ORDER.filter((section) => !unique.includes(section));
+  unique.unshift(...missing.filter((section) => section.startsWith("pinned")));
+  // "mods" belongs above the projects it is drawn from, not below the trash.
+  if (missing.includes("mods") && unique.includes("projects")) {
+    unique.splice(unique.indexOf("projects"), 0, "mods");
   }
+  unique.push(
+    ...missing.filter((section) => !section.startsWith("pinned") && !unique.includes(section)),
+  );
   return unique;
 }
 
@@ -66,6 +94,7 @@ export function parseSidebarLayout(raw: unknown): SidebarLayoutState {
     threadOrder: isStringArray(record.threadOrder) ? [...new Set(record.threadOrder)] : [],
     pinnedProjects: isStringArray(record.pinnedProjects) ? [...new Set(record.pinnedProjects)] : [],
     pinnedThreads: isStringArray(record.pinnedThreads) ? [...new Set(record.pinnedThreads)] : [],
+    pinnedOrder: isStringArray(record.pinnedOrder) ? [...new Set(record.pinnedOrder)] : [],
     customNames: parseCustomNames(record.customNames),
     recentKeys: isStringArray(record.recentKeys)
       ? [...new Set(record.recentKeys)].slice(0, MAX_RECENT_ENTRIES)

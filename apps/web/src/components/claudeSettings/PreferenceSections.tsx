@@ -6,9 +6,14 @@ import { DEFAULT_SECTION_ORDER, updateSidebarLayout } from "../claudeSidebar/sta
 import { Button } from "../ui/button";
 import { toastManager } from "../ui/toast";
 import { exportConfig, importConfig } from "./config";
-import { Group, Hint, NumberField, SliderField, SwitchField } from "./fields";
+import { Group, Hint, NumberField, SelectField, SliderField, SwitchField } from "./fields";
 import { spotlight } from "./spotlight";
-import { STUDIO_RANGES, useStudioSettings, writeStudioSettings } from "./studioSettings";
+import {
+  STUDIO_RANGES,
+  type StudioSettings,
+  useStudioSettings,
+  writeStudioSettings,
+} from "./studioSettings";
 
 export function LayoutSection() {
   const gt = useGT();
@@ -26,11 +31,25 @@ export function LayoutSection() {
           {...range("recentEntries")}
           onChange={(recentEntries) => writeStudioSettings({ recentEntries })}
         />
-        <NumberField
-          label={gt`Pinned entries before scrolling (0 = unlimited)`}
-          value={studio.pinnedVisible}
-          {...range("pinnedVisible")}
-          onChange={(pinnedVisible) => writeStudioSettings({ pinnedVisible })}
+        <SelectField<StudioSettings["pinnedMode"]>
+          label={gt`Pinned entries`}
+          value={studio.pinnedMode}
+          options={[
+            { value: "combined", label: gt`One “Pinned” section` },
+            { value: "split", label: gt`Projects and discussions apart` },
+          ]}
+          onChange={(pinnedMode) => writeStudioSettings({ pinnedMode })}
+        />
+        <SelectField<string>
+          label={gt`Most pinned entries shown`}
+          value={String(studio.pinnedVisible)}
+          options={[...new Set([0, 3, 5, 10, 15, 20, 30, 50, studio.pinnedVisible])]
+            .toSorted((left, right) => left - right)
+            .map((value) => ({
+              value: String(value),
+              label: value === 0 ? gt`Unlimited (∞)` : String(value),
+            }))}
+          onChange={(value) => writeStudioSettings({ pinnedVisible: Number(value) })}
         />
         <Button
           type="button"
@@ -42,6 +61,7 @@ export function LayoutSection() {
               sections: DEFAULT_SECTION_ORDER,
               projectOrder: [],
               threadOrder: [],
+              pinnedOrder: [],
             }));
             toastManager.add({ type: "success", title: gt`Sidebar order reset` });
           }}
@@ -201,8 +221,8 @@ export function WatchdogSection() {
         />
         <SwitchField
           label={gt`Also restart my own messages when they freeze`}
-          checked={store.watchdog.restartManual}
-          onChange={(restartManual) => setWatchdog({ restartManual })}
+          checked={store.watchdog.restartMine !== false}
+          onChange={(restartMine) => setWatchdog({ restartMine })}
         />
       </Group>
       <Group title={gt`Studio configuration`}>

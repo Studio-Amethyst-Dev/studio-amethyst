@@ -1,3 +1,4 @@
+import * as HostProcess from "@t3tools/shared/HostProcess";
 import * as Context from "effect/Context";
 import * as Effect from "effect/Effect";
 import * as FileSystem from "effect/FileSystem";
@@ -89,6 +90,42 @@ export const make = Effect.gen(function* () {
     Effect.provide(userDataContext),
   );
 
+  // Windows search lists what the Start menu folder holds.
+  const startMenuShortcut = Effect.fn("desktop.appIdentity.startMenuShortcut")(function* (
+    appUserModelId: string,
+    icon: string,
+  ) {
+    const { path } = environment;
+    const link = path.join(
+      environment.appDataDirectory,
+      "Microsoft/Windows/Start Menu/Programs/Studio Amethyst.lnk",
+    );
+    const has = (file: string) => fileSystem.exists(file).pipe(Effect.orElseSucceed(() => false));
+    const exists = yield* has(link);
+    const executable = yield* HostProcess.ExecutablePath;
+    const launcher = path.join(environment.rootDir, "Lancer-Studio-Amethyst.vbs");
+    const useLauncher = !environment.isPackaged && (yield* has(launcher));
+    // A checkout without the launcher, such as a worktree, must not take over an existing shortcut.
+    if (exists && !environment.isPackaged && !useLauncher) return null;
+    const windows = (yield* HostProcess.Environment).SystemRoot ?? "C:\\Windows";
+    const target = useLauncher
+      ? { target: path.join(windows, "System32/wscript.exe"), args: `"${launcher}"` }
+      : {
+          target: executable,
+          ...(environment.isPackaged ? {} : { args: `"${environment.appRoot}"` }),
+        };
+    return {
+      link,
+      operation: exists ? ("update" as const) : ("create" as const),
+      options: {
+        ...target,
+        icon: environment.isPackaged ? executable : icon,
+        iconIndex: 0,
+        appUserModelId,
+      },
+    };
+  });
+
   const configure = Effect.gen(function* () {
     const commitHash = yield* resolveAboutCommitHash;
     // Electron strips spaces but keeps parentheses in its User-Agent token, breaking Turnstile in preview sessions.
@@ -102,7 +139,27 @@ export const make = Effect.gen(function* () {
     });
 
     if (environment.platform === "win32") {
-      yield* electronApp.setAppUserModelId(environment.appUserModelId);
+      // One identity in every mode: Windows drops the toasts of an id it has no shortcut for.
+      const appUserModelId = DesktopEnvironment.STUDIO_APP_USER_MODEL_ID;
+      yield* electronApp.setAppUserModelId(appUserModelId);
+      yield* electronApp.setName("Studio Amethyst");
+      const icon = environment.path.join(environment.rootDir, "apps/desktop/build/icon.ico");
+      const shortcut = yield* startMenuShortcut(appUserModelId, icon);
+      yield* electronApp.registerToastIdentity({
+        appUserModelId,
+        displayName: "Studio Amethyst",
+        ...(environment.isPackaged
+          ? {}
+          : {
+              iconPath: environment.path.join(
+                environment.rootDir,
+                "apps/desktop/resources/studio-amethyst.png",
+              ),
+            }),
+        ...(shortcut === null ? {} : { shortcut }),
+      });
+      // Without its own icon a window shows Electron's.
+      if (!environment.isPackaged) yield* electronApp.setWindowsIcon(icon);
     }
 
     // Packaged bundles carry their icon in Info.plist; setting it again overwrites the user's custom icon.

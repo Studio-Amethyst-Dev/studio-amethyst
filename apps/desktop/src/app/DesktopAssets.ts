@@ -99,8 +99,15 @@ const resolveIconPath = Effect.fn("desktop.assets.resolveIconPath")(function* (
 > {
   const fileSystem = yield* FileSystem.FileSystem;
   const environment = yield* DesktopEnvironment.DesktopEnvironment;
-  const sourceTreeIconPath = resolveSourceTreeIconPath(environment, ext);
-  if (sourceTreeIconPath !== undefined) {
+  // Studio Amethyst's own icon wins over the T3 Code ones when running from source.
+  const sourceTreeIconPaths =
+    environment.isPackaged || ext === "icns"
+      ? []
+      : [
+          environment.path.join(environment.rootDir, "apps/desktop/build", `icon.${ext}`),
+          resolveSourceTreeIconPath(environment, ext),
+        ].filter((path) => path !== undefined);
+  for (const sourceTreeIconPath of sourceTreeIconPaths) {
     const sourceTreeIconExists = yield* fileSystem.exists(sourceTreeIconPath).pipe(
       Effect.mapError(
         (cause) =>

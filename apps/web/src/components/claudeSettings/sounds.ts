@@ -32,6 +32,27 @@ const NOTES: Record<Exclude<SoundId, "custom">, ReadonlyArray<Note>> = {
   bell: [note(440, 0, 2.4), note(1188, 0, 1.4, 0.04), note(2376, 0, 0.7, 0.02, "triangle")],
 };
 
+const outputs = new WeakMap<AudioContext, AudioNode>();
+
+/** Where every notification sound goes: twice as loud, with peaks held below clipping. */
+export function notificationOutput(context: AudioContext): AudioNode {
+  let output = outputs.get(context);
+  if (!output) {
+    const gain = context.createGain();
+    gain.gain.value = 2;
+    const limiter = context.createDynamicsCompressor();
+    limiter.threshold.value = -3;
+    limiter.knee.value = 3;
+    limiter.ratio.value = 12;
+    limiter.attack.value = 0.003;
+    limiter.release.value = 0.25;
+    gain.connect(limiter).connect(context.destination);
+    outputs.set(context, gain);
+    output = gain;
+  }
+  return output;
+}
+
 /** The seconds the sound lasts, so two finishing together ring once. */
 export function playStudioNotes(
   context: AudioContext,
@@ -48,7 +69,7 @@ export function playStudioNotes(
     gain.gain.setValueAtTime(0.0001, start);
     gain.gain.exponentialRampToValueAtTime(Math.max(0.0001, peak * volume), start + 0.02);
     gain.gain.exponentialRampToValueAtTime(0.0001, start + length);
-    oscillator.connect(gain).connect(context.destination);
+    oscillator.connect(gain).connect(notificationOutput(context));
     oscillator.start(start);
     oscillator.stop(start + length + 0.05);
     longest = Math.max(longest, delay + length);
@@ -57,7 +78,11 @@ export function playStudioNotes(
 }
 
 /** Plays the file the user picked; false when there is none to play. */
-export function playCustomSound(volume: number, key = CUSTOM_SOUND_KEY): boolean {
+export function playCustomSound(
+  volume: number,
+  key = CUSTOM_SOUND_KEY,
+  context?: AudioContext,
+): boolean {
   let source: string | null = null;
   try {
     source = window.localStorage.getItem(key);
@@ -67,6 +92,8 @@ export function playCustomSound(volume: number, key = CUSTOM_SOUND_KEY): boolean
   if (source === null) return false;
   const audio = new Audio(source);
   audio.volume = volume;
+  // Without a running context the file still plays, only not amplified.
+  if (context) context.createMediaElementSource(audio).connect(notificationOutput(context));
   void audio.play().catch(() => undefined);
   return true;
 }

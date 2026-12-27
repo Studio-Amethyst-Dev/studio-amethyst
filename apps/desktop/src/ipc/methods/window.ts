@@ -467,6 +467,23 @@ export const openExternal = DesktopIpc.makeIpcMethod({
   }),
 });
 
+export const openSkillsFolder = DesktopIpc.makeIpcMethod({
+  channel: IpcChannels.OPEN_SKILLS_FOLDER_CHANNEL,
+  payload: Schema.Void,
+  result: Schema.Boolean,
+  handler: Effect.fn("desktop.ipc.window.openSkillsFolder")(function* () {
+    const fs = yield* FileSystem.FileSystem;
+    const environment = yield* DesktopEnvironment.DesktopEnvironment;
+    const folder = environment.path.join(environment.homeDirectory, ".claude", "skills");
+    const made = yield* fs.makeDirectory(folder, { recursive: true }).pipe(
+      Effect.as(true),
+      Effect.orElseSucceed(() => false),
+    );
+    // openPath resolves to an error message, empty when the folder opened.
+    return made && (yield* Effect.promise(() => Electron.shell.openPath(folder))) === "";
+  }),
+});
+
 const READ_MEDIA_MAX_BYTES = 256 * 1024 * 1024;
 
 // No URL field: media URLs can carry signed query tokens.

@@ -1,6 +1,8 @@
 import { useGT } from "gt-react";
 import { useState } from "react";
 
+import { STUDIO_VERSION } from "../../branding";
+
 import { Button } from "../ui/button";
 import { Input } from "../ui/input";
 import { type FeatureTarget, useGoToFeature } from "./goToFeature";
@@ -28,10 +30,10 @@ function useVersion01(): ReadonlyArray<Feature> {
   return [
     {
       id: "accounts",
-      target: sidebar("accounts"),
+      target: thread("accounts"),
       title: gt`One-click account connection`,
       what: gt`Connects Claude, Google Antigravity, ChatGPT, OpenRouter or Ollama without a terminal, and shows whether each account is connected, expired or not configured.`,
-      how: gt`Use “Connect an AI account” in the account menu above a discussion or in the Studio sidebar. An expired account has a “Reconnect now” button beside its name.`,
+      how: gt`Use “Connect an AI account” beside the account name above a discussion. An expired account has a “Reconnect now” button there.`,
     },
     {
       id: "names",
@@ -505,6 +507,129 @@ function useVersion10(): ReadonlyArray<Feature> {
   ];
 }
 
+function useVersion11(): ReadonlyArray<Feature> {
+  const gt = useGT();
+  return [
+    {
+      id: "updates",
+      target: settings("updates", '[data-feature="updates"]'),
+      title: gt`Updates and restore`,
+      what: gt`Watches the releases of Studio Amethyst and T3 Code, shows how many are waiting, saves a restore point before installing and can go back to it.`,
+      how: gt`Click the arrow button at the bottom of the sidebar, or open “Updates” in Studio Amethyst settings.`,
+    },
+    {
+      id: "feedback",
+      target: sidebar("bug-report"),
+      title: gt`Report a bug or suggest a feature`,
+      what: gt`Prepares a GitHub ticket with your text and, if you wish, the essential errors with keys and user names removed.`,
+      how: gt`Use “Report a bug” or “Suggest a feature” in the Studio sidebar or the log center.`,
+    },
+  ];
+}
+
+function useVersion12(): ReadonlyArray<Feature> {
+  const gt = useGT();
+  return [
+    {
+      id: "skills-tab",
+      target: sidebar("tab-skills"),
+      title: gt`Easier Skills tab`,
+      what: gt`“Easy install (link)” sits under “New skill”, a new skill can be written from scratch or imported from a .md file or a whole folder, and the desktop app always opens your skills folder, creating it if needed.`,
+      how: gt`Open the “Skills” tab of the Studio sidebar.`,
+    },
+    {
+      id: "auto-restart",
+      target: settings("watchdog"),
+      title: gt`Automatic restart, up to three times`,
+      what: gt`A run that fails, loops or goes silent is restarted up to three times, with the attempt shown above the message field. Restarts go to the secondary logs; only a task that still fails reaches the essential logs and the red badge. On Windows, a Claude command running for more than 90 seconds moves to the background so the agent can carry on or stop it.`,
+      how: gt`Set the silence limit and the number of attempts in Studio Amethyst settings, “Watchdog & backup”.`,
+    },
+    {
+      id: "identity",
+      target: settings("appearance"),
+      title: gt`New look and amethyst crystal logo`,
+      what: gt`The Studio Amethyst name is set in Unbounded and Bodoni Moda, with the amethyst crystal on its left everywhere. The start screen is laid out in steps, the settings button has a gear, and Windows and the Start menu show the Studio icon.`,
+      how: gt`It is on by default. Colours follow your own theme when you choose a custom one in “Appearance & Studio theme”.`,
+    },
+    {
+      id: "choice-alert",
+      target: settings("notifications"),
+      title: gt`Windows notifications and louder sound`,
+      what: gt`Real Windows notifications appear even when the window is minimised, including when the AI asks you to choose. A logged error shows for 7 seconds with a “View logs” button, a red badge stays on the logs icon until you open it, and the alert volume is doubled.`,
+      how: gt`Choose the alerts and the volume in Studio Amethyst settings, “Notifications”.`,
+    },
+    {
+      id: "duo-status",
+      target: {
+        where: "thread",
+        selector: '[data-feature="duo"]',
+        open: ['[data-feature="details"]'],
+      },
+      title: gt`Duo status on each tab`,
+      what: gt`Every open tab shows under its Duo icon whether its own Duo run is in progress or finished.`,
+      how: gt`Start Duo mode in a discussion, then look at its tab.`,
+    },
+    {
+      id: "header-tools",
+      target: sidebar("logs"),
+      title: gt`Reorganised sidebar`,
+      what: gt`Ideas, logs and bugs sit at the top, with “Connected software” and “Mod Workshop” above the threads and skills tabs. “Connect a new AI account” is beside the account name, and the T3 Code / Studio Amethyst switch is above the bottom tools.`,
+      how: gt`Look at the top and bottom of the Studio sidebar.`,
+    },
+    {
+      id: "movable-sections",
+      target: sidebar("sidebar-switch"),
+      title: gt`Movable sidebar sections`,
+      what: gt`Pinned, Recent, Projects, Outside projects and Recently deleted can be put in any order. Pinned discussions can be grouped or separate, with a limit you choose.`,
+      how: gt`Drag a section by its title. The pinned options are in Studio Amethyst settings, “Sidebar & input”.`,
+    },
+    {
+      id: "workshop-tab",
+      target: sidebar("mods"),
+      title: gt`Mod Workshop and mod creation`,
+      what: gt`A full tab to manage, import and create .amethystmod files, with the mods you are building listed under “Mods création” in the sidebar.`,
+      how: gt`Click “Mod Workshop” in the Studio sidebar.`,
+    },
+    {
+      id: "dual-updates",
+      target: settings("updates", '[data-feature="updates"]'),
+      title: gt`Two update channels, restore and summary`,
+      what: gt`A pop-up and a counter announce updates of Studio Amethyst and of T3 Code. When the Studio runs from its source folder, one click installs them or goes back to an earlier version. This list appears after each update.`,
+      how: gt`Click the arrow button at the bottom of the sidebar, or open “Updates” in Studio Amethyst settings.`,
+    },
+    {
+      id: "welcome",
+      target: settings("startup"),
+      title: gt`First launch welcome and official GitHub`,
+      what: gt`The first screen asks for French or English. A four step welcome then follows that can import your existing settings, an “Official GitHub” button in the log center, and a reminder to give a star ⭐ after 1, 4 and 6 hours of use.`,
+      how: gt`Open the welcome again from Studio Amethyst settings, “Startup & behaviour”.`,
+    },
+  ];
+}
+
+/** Every release and its features, the installed one first. */
+export function useStudioVersions() {
+  const gt = useGT();
+  return [
+    { title: STUDIO_VERSION, date: "27/12/2026", features: useVersion12() },
+    { title: gt`Alpha 1.1`, date: "27/12/2026", features: useVersion11() },
+    { title: gt`Alpha 1.0`, date: "27/12/2026", features: useVersion10() },
+    { title: gt`Alpha 0.9`, date: "27/12/2026", features: useVersion09() },
+    { title: gt`Alpha 0.8`, date: "27/12/2026", features: useVersion08() },
+    { title: gt`Alpha 0.7`, date: "27/12/2026", features: useVersion07() },
+    { title: gt`Alpha 0.6`, date: "27/12/2026", features: useVersion06() },
+    { title: gt`Alpha 0.5`, date: "27/12/2026", features: useVersion05() },
+    { title: gt`Alpha 0.4`, date: "26/12/2026", features: useVersion04() },
+    { title: gt`Alpha 0.3`, date: "26/12/2026", features: useVersion03() },
+    { title: gt`Alpha 0.2`, date: "26/12/2026", features: useVersion02() },
+    {
+      title: gt`Alpha 0.1: Studio Amethyst edition`,
+      date: "26/12/2026",
+      features: useVersion01(),
+    },
+  ];
+}
+
 export function ChangelogSection(props: {
   readonly close: () => void;
   readonly showSection: (section: SectionId) => void;
@@ -517,22 +642,10 @@ export function ChangelogSection(props: {
     features.filter((feature) =>
       `${feature.title} ${feature.what} ${feature.how}`.toLowerCase().includes(wanted),
     );
-  const versions = [
-    { title: gt`Beta 1.0`, date: "27/12/2026", features: matching(useVersion10()) },
-    { title: gt`Beta 0.9`, date: "27/12/2026", features: matching(useVersion09()) },
-    { title: gt`Beta 0.8`, date: "27/12/2026", features: matching(useVersion08()) },
-    { title: gt`Beta 0.7`, date: "27/12/2026", features: matching(useVersion07()) },
-    { title: gt`Beta 0.6`, date: "27/12/2026", features: matching(useVersion06()) },
-    { title: gt`Beta 0.5`, date: "27/12/2026", features: matching(useVersion05()) },
-    { title: gt`Beta 0.4`, date: "26/12/2026", features: matching(useVersion04()) },
-    { title: gt`Beta 0.3`, date: "26/12/2026", features: matching(useVersion03()) },
-    { title: gt`Beta 0.2`, date: "26/12/2026", features: matching(useVersion02()) },
-    {
-      title: gt`Beta 0.1: Studio Amethyst edition`,
-      date: "26/12/2026",
-      features: matching(useVersion01()),
-    },
-  ];
+  const versions = useStudioVersions().map((version) => ({
+    ...version,
+    features: matching(version.features),
+  }));
   const go = async (target: Feature["target"]) => {
     if (!("section" in target)) return goToFeature(target);
     props.showSection(target.section);

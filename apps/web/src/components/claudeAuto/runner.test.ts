@@ -135,6 +135,22 @@ describe("watchdog", () => {
     ).toBe("text-loop");
   });
 
+  it("retries a crashed run three times, then gives up", () => {
+    const run = { id: "r1", userMessageId: "m1", status: "failed" };
+    const queue = { ...EMPTY_QUEUE, watched: "r1" };
+    const input = {
+      run,
+      active: false,
+      problem: null,
+      waiting: false,
+      restartManual: true,
+      now: 0,
+    };
+    expect(decide({ ...input, queue })).toMatchObject({ type: "retry", attempt: 1 });
+    expect(decide({ ...input, queue: { ...queue, attempts: 3 } }).type).toBe("fail");
+    expect(decide({ ...input, queue, run: { ...run, status: "interrupted" } }).type).toBe("settle");
+  });
+
   it("calls a silence a stall only when nothing is expected to be silent", () => {
     const stalled = { items: [], silentMs: 46_000, thresholdMs: 45_000, held: false };
     expect(detectStall(stalled)?.kind).toBe("stall");

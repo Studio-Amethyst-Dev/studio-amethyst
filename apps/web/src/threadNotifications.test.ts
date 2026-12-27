@@ -7,6 +7,20 @@ const audio = { currentTime: 0, started: 0 };
 class FakeAudioContext {
   state = "running";
   destination = {};
+  createGain() {
+    return { gain: { value: 1 }, connect: (next: unknown) => next };
+  }
+  createDynamicsCompressor() {
+    const param = () => ({ value: 0 });
+    return {
+      threshold: param(),
+      knee: param(),
+      ratio: param(),
+      attack: param(),
+      release: param(),
+      connect() {},
+    };
+  }
   get currentTime() {
     return audio.currentTime;
   }

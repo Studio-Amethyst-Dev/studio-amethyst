@@ -28,9 +28,8 @@ import { Button } from "../ui/button";
 import { Textarea } from "../ui/textarea";
 import { toastManager } from "../ui/toast";
 import { SeatEditor } from "./SeatEditor";
-import { type DuoSeat, useDuoStore } from "./store";
+import { ACTIVE_RUN_STATUSES, type DuoSeat, useDuoStore } from "./store";
 
-const ACTIVE = new Set(["queued", "preparing", "starting", "running", "waiting"]);
 const SHOWN_MESSAGES = 6;
 
 interface StageProps {
@@ -62,7 +61,7 @@ function Column(props: {
     (latest, item) => (!latest || item.ordinal > latest.ordinal ? item : latest),
     null,
   );
-  const active = run ? ACTIVE.has(run.status) : false;
+  const active = run ? ACTIVE_RUN_STATUSES.has(run.status) : false;
   const startMs = run ? DateTime.toEpochMillis(run.startedAt ?? run.requestedAt) : 0;
   const endMs = run?.completedAt ? DateTime.toEpochMillis(run.completedAt) : null;
   const tokens = projection && run ? runTokens(projection, run.id) : 0;

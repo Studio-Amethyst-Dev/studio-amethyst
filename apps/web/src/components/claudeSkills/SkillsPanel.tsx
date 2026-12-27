@@ -74,6 +74,8 @@ function SkillsPanelModule() {
   const disk = useDiskSkills(environmentId);
   const openInEditor = useAtomCommand(shellEnvironment.openInEditor, "open skills folder");
   const [installing, setInstalling] = useState(false);
+  // The desktop app opens the folder itself, creating it first when it is missing.
+  const openInFileManager = window.desktopBridge?.openSkillsFolder;
 
   const failed = (title: string) => toastManager.add({ type: "error", title });
   const projectName = (projectId: ProjectId) =>
@@ -141,29 +143,46 @@ function SkillsPanelModule() {
 
   return (
     <div className="flex min-h-0 flex-1 flex-col gap-2 px-2">
-      <Button type="button" size="sm" variant="outline" onClick={() => setEditing(BLANK)}>
+      <Button
+        type="button"
+        size="sm"
+        variant="outline"
+        data-tip={gt`Create or import a skill`}
+        onClick={() => setEditing(BLANK)}
+      >
         <PlusIcon />
         {gt`New skill`}
       </Button>
       <Button
         type="button"
         size="sm"
+        data-tip={gt`Install from a link`}
+        onClick={() => setInstalling(true)}
+      >
+        <LinkIcon />
+        {gt`Easy install (link)`}
+      </Button>
+      <Button
+        type="button"
+        size="sm"
         variant="outline"
-        disabled={environmentId === null || disk.root === null}
+        data-tip={gt`Open the skills folder`}
+        disabled={!openInFileManager && (environmentId === null || disk.root === null)}
         onClick={() => {
-          if (environmentId === null || disk.root === null) return;
-          void openInEditor({
-            environmentId,
-            input: { cwd: disk.root, editor: "file-manager" },
-          });
+          if (openInFileManager) {
+            void openInFileManager().then((opened) => {
+              if (!opened) failed(gt`Could not open the skills folder.`);
+            });
+          } else if (environmentId !== null && disk.root !== null) {
+            void openInEditor({
+              environmentId,
+              input: { cwd: disk.root, editor: "file-manager" },
+            });
+          }
         }}
       >
         <FolderOpenIcon />
         {gt`Open the skills folder`}
-      </Button>
-      <Button type="button" size="sm" onClick={() => setInstalling(true)}>
-        <LinkIcon />
-        {gt`Easy install (link)`}
       </Button>
       {installing && environmentId !== null ? (
         <SkillInstaller
@@ -176,19 +195,6 @@ function SkillsPanelModule() {
           onClose={() => setInstalling(false)}
         />
       ) : null}
-      <div className="flex flex-wrap gap-1">
-        <Button type="button" size="xs" variant="ghost" onClick={() => fileInput.current?.click()}>
-          {gt`Import a .md file`}
-        </Button>
-        <Button
-          type="button"
-          size="xs"
-          variant="ghost"
-          onClick={() => folderInput.current?.click()}
-        >
-          {gt`Import a folder`}
-        </Button>
-      </div>
       <input
         ref={fileInput}
         type="file"
@@ -285,6 +291,38 @@ function SkillsPanelModule() {
                   void submit(editing);
                 }}
               >
+                {editing.saved === null ? (
+                  <div className="flex flex-wrap gap-1">
+                    <Button
+                      type="button"
+                      size="xs"
+                      variant="secondary"
+                      data-tip={gt`Start with an empty skill`}
+                      onClick={() => setEditing(BLANK)}
+                    >
+                      <PlusIcon />
+                      {gt`Create from scratch`}
+                    </Button>
+                    <Button
+                      type="button"
+                      size="xs"
+                      variant="outline"
+                      data-tip={gt`Fill the form from a Markdown file`}
+                      onClick={() => fileInput.current?.click()}
+                    >
+                      {gt`Import a .md file`}
+                    </Button>
+                    <Button
+                      type="button"
+                      size="xs"
+                      variant="outline"
+                      data-tip={gt`Pick a folder that holds a SKILL.md`}
+                      onClick={() => folderInput.current?.click()}
+                    >
+                      {gt`Import a whole skill folder`}
+                    </Button>
+                  </div>
+                ) : null}
                 <Input
                   aria-label={gt`Title`}
                   placeholder={gt`Title`}

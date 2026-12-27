@@ -136,6 +136,16 @@ contextBridge.exposeInMainWorld("desktopBridge", {
     ipcRenderer.on(IpcChannels.SET_NOTIFICATION_BADGE_CHANNEL, handler);
     return () => ipcRenderer.removeListener(IpcChannels.SET_NOTIFICATION_BADGE_CHANNEL, handler);
   },
+  showNotification: (notification) =>
+    ipcRenderer.invoke(IpcChannels.SHOW_NOTIFICATION_CHANNEL, notification),
+  closeNotification: (id) => ipcRenderer.invoke(IpcChannels.CLOSE_NOTIFICATION_CHANNEL, id),
+  onNotificationActivated: (listener) => {
+    const handler = (_event: unknown, id: unknown) => {
+      if (typeof id === "string") listener(id);
+    };
+    ipcRenderer.on(IpcChannels.NOTIFICATION_ACTIVATED_CHANNEL, handler);
+    return () => ipcRenderer.removeListener(IpcChannels.NOTIFICATION_ACTIVATED_CHANNEL, handler);
+  },
   onSystemResume: (listener) => {
     const handler = () => listener();
     ipcRenderer.on(IpcChannels.SYSTEM_RESUME_CHANNEL, handler);
@@ -289,6 +299,7 @@ contextBridge.exposeInMainWorld("desktopBridge", {
     ipcRenderer.invoke(IpcChannels.CANCEL_PROVIDER_AUTH_CALLBACK_CHANNEL, url),
   startFileDrag: (input) => ipcRenderer.invoke(IpcChannels.START_FILE_DRAG_CHANNEL, input),
   openExternal: (url: string) => ipcRenderer.invoke(IpcChannels.OPEN_EXTERNAL_CHANNEL, url),
+  openSkillsFolder: () => ipcRenderer.invoke(IpcChannels.OPEN_SKILLS_FOLDER_CHANNEL),
   readMedia: (url: string) => ipcRenderer.invoke(IpcChannels.READ_MEDIA_CHANNEL, url),
   ...(clientPlatform === "linux" && (process.env.WSL_DISTRO_NAME || process.env.WSL_INTEROP)
     ? { takeWslImagePaste: () => ipcRenderer.invoke(IpcChannels.TAKE_WSL_IMAGE_PASTE_CHANNEL) }

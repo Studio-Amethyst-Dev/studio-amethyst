@@ -6,6 +6,7 @@ import { MessagesSquareIcon } from "lucide-react";
 import { studioModule } from "../claudeNotice/StudioErrorBoundary";
 import { PowerSwitch } from "../claudePower/PowerSwitch";
 import { Button } from "../ui/button";
+import { DuoStatus } from "./DuoStatus";
 import { SeatEditor } from "./SeatEditor";
 import { useDuoStore } from "./store";
 
@@ -35,6 +36,7 @@ function DuoCardModule(props: {
         <MessagesSquareIcon />
         {gt`Duo`}
       </Button>
+      <DuoStatus threadKey={key} />
       <PowerSwitch environmentId={props.environmentId} />
       {open ? (
         <div className="w-full">

@@ -2,6 +2,7 @@ import { T } from "gt-react";
 import { Empty, EmptyDescription, EmptyHeader, EmptyTitle } from "./ui/empty";
 import { SidebarInset } from "./ui/sidebar";
 import { isElectron } from "../env";
+import { StudioLockup } from "./StudioBrand";
 import { WorkspacePageHeader } from "./WorkspacePageHeader";
 
 export function NoActiveThreadState() {
@@ -25,6 +26,7 @@ export function NoActiveThreadState() {
         <Empty className="flex-1">
           <div className="w-full max-w-lg px-8 py-12">
             <EmptyHeader className="max-w-none">
+              <StudioLockup className="mb-6" />
               <EmptyTitle>
                 <T>Pick a thread to continue</T>
               </EmptyTitle>

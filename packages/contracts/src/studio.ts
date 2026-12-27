@@ -322,3 +322,59 @@ export const StudioDiskSkillChangeInput = Schema.Struct({
   folder: TrimmedNonEmptyString,
   action: Schema.Literals(["enable", "disable", "remove"]),
 });
+
+/** The version of this edition; releases of the Studio are compared with it. */
+export const STUDIO_VERSION = "1.2.0-alpha";
+/** The same release as the interface and the guide name it. */
+export const STUDIO_VERSION_LABEL = "Alpha 1.2";
+/** The T3 Code release the Studio is built on, for installs without a git checkout. */
+export const STUDIO_T3_BASE_VERSION = "0.1.19-nightly.20261226.6833";
+
+export const StudioUpdateTarget = Schema.Literals(["studio", "t3"]);
+export type StudioUpdateTarget = typeof StudioUpdateTarget.Type;
+
+export const StudioUpdateComponent = Schema.Struct({
+  current: Schema.String,
+  /** A published release newer than what is installed. */
+  available: Schema.NullOr(Schema.Struct({ version: Schema.String, url: Schema.String })),
+});
+export type StudioUpdateComponent = typeof StudioUpdateComponent.Type;
+
+/** The state of the code just before an update. */
+export const StudioRestorePoint = Schema.Struct({
+  id: Schema.String,
+  at: Schema.String,
+  commit: Schema.String,
+  t3Version: Schema.String,
+  studioVersion: Schema.String,
+  backupPath: Schema.String,
+});
+export type StudioRestorePoint = typeof StudioRestorePoint.Type;
+
+export const StudioUpdateStatus = Schema.Struct({
+  studio: StudioUpdateComponent,
+  t3: StudioUpdateComponent,
+  /** False for an install that is not a git checkout: it can only be told about releases. */
+  canInstall: Schema.Boolean,
+  /** GitHub could not be asked, so "nothing available" means nothing is known. */
+  checkFailed: Schema.Boolean,
+  restorePoints: Schema.Array(StudioRestorePoint),
+});
+export type StudioUpdateStatus = typeof StudioUpdateStatus.Type;
+
+export const StudioUpdateStatusInput = Schema.Struct({});
+
+export const StudioUpdateApplyInput = Schema.Struct({
+  targets: Schema.Array(StudioUpdateTarget),
+  values: StudioClientDataInput.fields.values,
+});
+export type StudioUpdateApplyInput = typeof StudioUpdateApplyInput.Type;
+
+export const StudioUpdateRollbackInput = Schema.Struct({
+  id: Schema.String,
+  values: StudioClientDataInput.fields.values,
+});
+export type StudioUpdateRollbackInput = typeof StudioUpdateRollbackInput.Type;
+
+export const StudioUpdateResult = Schema.Struct({ backupPath: Schema.String });
+export type StudioUpdateResult = typeof StudioUpdateResult.Type;

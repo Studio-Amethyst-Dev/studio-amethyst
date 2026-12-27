@@ -1,5 +1,11 @@
 import { IconTips } from "../components/claudeNotice/IconTips";
 import { LogCenter } from "../components/claudeLogs/LogCenter";
+import { FeedbackDialogs } from "../components/claudeFeedback/FeedbackDialogs";
+import { StudioUpdates } from "../components/claudeUpdates/StudioUpdates";
+import { StarPrompt } from "../components/claudeOnboarding/StarPrompt";
+import { StudioWelcome } from "../components/claudeOnboarding/StudioWelcome";
+import { UpdateInstalled } from "../components/claudeOnboarding/UpdateInstalled";
+import { StudioSettingsHost } from "../components/claudeSettings/StudioSettingsDialog";
 import { LogCollector } from "../components/claudeLogs/LogCollector";
 import { AlertWatcher } from "../components/claudeNotice/AlertWatcher";
 import { TrashCoordinator } from "../components/claudeTrash/TrashCoordinator";
@@ -258,11 +264,19 @@ function RootRouteBranch() {
       <LogCollector />
       <AlertWatcher />
       <LogCenter />
+      <FeedbackDialogs />
+      <StudioUpdates />
+      {/* The /welcome page guides on its own. */}
+      {isWelcome ? null : <StudioWelcome />}
+      {isWelcome ? null : <UpdateInstalled />}
+      <StarPrompt />
       <StudioStartup />
       <ConnectorTooltipHost />
       <CloudSyncDialog />
       <AppSidebarLayout showSidebar={!isWelcome}>
         <Outlet />
+        {/* Inside the layout: its guide opens the sidebar. */}
+        <StudioSettingsHost />
       </AppSidebarLayout>
       {/* Beside the layout, so a pop-out does not read the main window's sidebar state. */}
       <ThreadPopoutHost />
@@ -283,10 +297,7 @@ function RootRouteBranch() {
           {appShell}
         </>
       ) : (
-        <FirstRunGate
-          enabled={primaryEnvironmentAuthenticated}
-          hostedStatic={authGateState.status === "hosted-static"}
-        >
+        <FirstRunGate enabled={false} hostedStatic={authGateState.status === "hosted-static"}>
           {appHosts}
           {primaryEnvironmentAuthenticated ? (
             <EventRouter skipInitialBootstrapNavigation={returningFromWelcome} />

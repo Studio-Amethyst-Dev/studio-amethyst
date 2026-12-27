@@ -30,6 +30,9 @@ export function studioThemeVariables(
     "--studio-selected": mix(accent, 32, card),
     "--studio-text": text,
     "--studio-muted": textMuted,
+    // Unset outside custom mode: the wordmark keeps its own signature colours.
+    "--studio-brand-text": text,
+    "--studio-brand-accent": accent,
   };
 }
 

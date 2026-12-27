@@ -45,7 +45,9 @@ function useCauseText() {
       ? gt`The same call was repeated without progress: ${{ call: cause.detail }}`
       : cause.kind === "text-loop"
         ? gt`The same text was repeated: ${{ text: cause.detail }}`
-        : gt`No sign of activity for ${{ seconds: cause.detail }} seconds`;
+        : cause.kind === "crash"
+          ? gt`The run ended with an error`
+          : gt`No sign of activity for ${{ seconds: cause.detail }} seconds`;
 }
 
 /** The account and model one queued prompt runs on; none keeps the discussion's. */
@@ -350,7 +352,16 @@ function QueueDrawerModule({ threadRef }: { readonly threadRef: ScopedThreadRef 
     }
   };
 
-  if (!open && !limited && !stalled && queueDone && !failure && sentCount === 0) return null;
+  if (
+    !open &&
+    !limited &&
+    !stalled &&
+    queueDone &&
+    !failure &&
+    sentCount === 0 &&
+    queue.attempts === 0
+  )
+    return null;
   return (
     <div className="pointer-events-auto mb-1 flex flex-col gap-2 rounded-lg border border-primary/35 bg-card p-2">
       <div className="flex items-center gap-2">
@@ -511,8 +522,8 @@ function QueueDrawerModule({ threadRef }: { readonly threadRef: ScopedThreadRef 
             <label className="flex items-center gap-1">
               <input
                 type="checkbox"
-                checked={store.watchdog.restartManual}
-                onChange={(event) => setWatchdog({ restartManual: event.target.checked })}
+                checked={store.watchdog.restartMine !== false}
+                onChange={(event) => setWatchdog({ restartMine: event.target.checked })}
               />
               {gt`Also restart my own messages when silent`}
             </label>

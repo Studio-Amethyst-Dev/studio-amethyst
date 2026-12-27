@@ -17,7 +17,7 @@ import {
 } from "@t3tools/contracts/providerInstance";
 import { useParams } from "@tanstack/react-router";
 import { useGT, useMessages } from "gt-react";
-import { PlusIcon } from "lucide-react";
+import { UserPlusIcon } from "lucide-react";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 
 import {
@@ -60,21 +60,22 @@ const PRODUCTS = { claude: "Claude", antigravity: "Google Antigravity", codex: "
 /** Set once the hub has offered itself, so it does not come back on every reload. */
 const OFFERED_KEY = "t3code:account-hub-offered";
 
-/** Opens the hub; shown beside the account picker and in the Studio sidebar. */
-export function ConnectAccountButton({ className }: { readonly className?: string }) {
+/** Opens the hub; shown beside the account in use. */
+export function ConnectAccountButton() {
   const gt = useGT();
+  const label = gt`Connect a new AI account`;
   return (
     <Button
       type="button"
-      size="xs"
+      size="icon-xs"
       variant="outline"
-      className={className}
+      data-tip={label}
+      aria-label={label}
       data-connect-account=""
       data-feature="accounts"
       onClick={() => openAccountHub()}
     >
-      <PlusIcon />
-      {gt`Connect an AI account`}
+      <UserPlusIcon />
     </Button>
   );
 }

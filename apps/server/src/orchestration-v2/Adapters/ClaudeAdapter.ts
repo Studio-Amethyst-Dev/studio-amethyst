@@ -3028,6 +3028,28 @@ const CLAUDE_BACKGROUND_MOVE_INSTRUCTIONS = `
 
 "Manually backgrounded by user" means T3 Code moved it to deliver a message, not the user.`;
 
+/** How long a foreground command may hold a Windows agent before Claude Code hands control back. */
+const WINDOWS_SHELL_LIMIT_MS = "90000";
+
+/** A hung `pnpm` or test runner can keep a Windows shell open; values already set win. */
+export const windowsShellLimit = (
+  environment: NodeJS.ProcessEnv,
+  platform: NodeJS.Platform,
+): NodeJS.ProcessEnv =>
+  platform === "win32"
+    ? {
+        BASH_DEFAULT_TIMEOUT_MS: WINDOWS_SHELL_LIMIT_MS,
+        BASH_MAX_TIMEOUT_MS: WINDOWS_SHELL_LIMIT_MS,
+        ...environment,
+      }
+    : environment;
+
+const CLAUDE_WINDOWS_SHELL_INSTRUCTIONS = `
+
+### Commands on Windows
+- Do not run repository-wide test or lint suites here, such as \`vp run check:changed\`, \`vp run -r test\` or \`vp test\` without files. Check only what you changed: the build of the affected apps, \`tsc --noEmit\` on one package, or named test files.
+- A foreground command moves to the background after 90 seconds. If its output has stopped changing, stop it with TaskStop, which ends its whole process tree, and say so. Start long builds with \`run_in_background\`.`;
+
 // Claude 5.1+ returns text written before a tool call as a progress update, which the API
 // returns only as a summary.
 const CLAUDE_SEND_TO_USER_INSTRUCTIONS = `
@@ -3090,6 +3112,8 @@ export function makeClaudeQueryOptions(input: {
    * CLAUDE_CODE_ENABLE_CFC=1. Claude Code still lets user and managed settings turn it off.
    */
   readonly claudeInChrome?: boolean;
+  /** The agent's commands run on Windows, so it is told how they are limited. */
+  readonly windowsHost?: boolean;
 }): ClaudeAgentSdkQueryOptions {
   const compiledSelection = compileClaudeModelSelection(input.modelSelection, input.modelCatalog);
   const {
@@ -3246,6 +3270,7 @@ export function makeClaudeQueryOptions(input: {
           runtimePolicy: { cwd: input.cwd, workspace: input.workspace },
         }) +
           CLAUDE_BACKGROUND_MOVE_INSTRUCTIONS +
+          (input.windowsHost === true ? CLAUDE_WINDOWS_SHELL_INSTRUCTIONS : "") +
           (input.mcpServers?.[CLAUDE_T3_MCP_SERVER] === undefined
             ? ""
             : t3CodeOrchestrationInstructions({
@@ -17064,9 +17089,10 @@ export const makeClaudeAdapter = Effect.fn("makeClaudeAdapter")(function* (
             settings: adapterOptions.settings,
             promptSuggestions,
             ...(sdkSettings === undefined ? {} : { sdkSettings }),
+            windowsHost: hostPlatform === "win32",
             environment: claudeQueryEnvironment(
               {
-                ...adapterOptions.environment,
+                ...windowsShellLimit(adapterOptions.environment, hostPlatform),
                 ...ProviderAdapter.runtimePolicyEnvironment(turnInput.runtimePolicy),
               },
               turnInput.appThread,

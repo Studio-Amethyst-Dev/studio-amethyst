@@ -41,6 +41,7 @@ export type SoundId = (typeof SOUND_IDS)[number];
 
 export const ALERT_KINDS = [
   "done",
+  "choice",
   "sessionLimit",
   "sessionReset",
   "weeklyLimit",
@@ -65,7 +66,7 @@ const DEFAULT_ALERTS = {
   ...(Object.fromEntries(
     ALERT_KINDS.map((kind) => [kind, { mode: "both", sound: "default" }]),
   ) as Record<AlertKind, AlertSetting>),
-  error: { mode: "both", sound: "default", seconds: 10 },
+  error: { mode: "both", sound: "default", seconds: 7 },
   secondaryLog: { mode: "off", sound: "default", seconds: 5 },
 } satisfies Readonly<Record<AlertKind, AlertSetting>>;
 
@@ -90,6 +91,8 @@ const Fields = {
   recentEntries: Schema.Number,
   /** 0 shows every pinned entry. */
   pinnedVisible: Schema.Number,
+  /** `split` gives pinned projects and pinned discussions a section each. */
+  pinnedMode: Schema.Literals(["combined", "split"]),
   recentModels: Schema.Number,
   quoteChars: Schema.Number,
   slashMenu: Schema.Boolean,
@@ -114,6 +117,8 @@ const Fields = {
   /** What the “when done” switch does, and how long after the last reply. */
   powerAction: Schema.Literals(["shutdown", "sleep"]),
   powerDelaySeconds: Schema.Number,
+  /** Raised when a default changes and saved copies of the old one must follow. */
+  revision: Schema.Number,
 };
 
 export const usesModelSummary = (engine: (typeof Fields)["compactionEngine"]["Type"]) =>
@@ -141,9 +146,10 @@ export const DEFAULT_STUDIO_SETTINGS: StudioSettings = {
   volume: 1,
   noticeSeconds: 5,
   noticePosition: "bottom-right",
-  systemNotifications: "t3",
+  systemNotifications: "background",
   recentEntries: 3,
   pinnedVisible: 0,
+  pinnedMode: "combined",
   recentModels: 3,
   quoteChars: 2_000,
   slashMenu: true,
@@ -163,6 +169,7 @@ export const DEFAULT_STUDIO_SETTINGS: StudioSettings = {
   themeColors: DEFAULT_THEME_COLORS,
   powerAction: "sleep",
   powerDelaySeconds: 0,
+  revision: 2,
 };
 
 /** Numbers an imported file or an edited field may not push out of range. */
@@ -217,7 +224,20 @@ export function parseStudioSettings(raw: string | null): StudioSettings {
   const alerts = Object.fromEntries(
     ALERT_KINDS.map((kind) => [kind, { ...DEFAULT_ALERTS[kind], ...next.alerts[kind] }]),
   ) as StudioSettings["alerts"];
-  return { ...next, ...clamped, themeColors, alerts };
+  // Error alerts stayed 10 s by default before revision 1, and every save copied that.
+  const saw = Option.getOrUndefined(saved);
+  const outdated = saw && saw.revision === undefined && alerts.error.seconds === 10;
+  return {
+    ...next,
+    ...clamped,
+    revision: 2,
+    // `t3` was the default before revision 2, and T3 Code ships its notifications off.
+    ...(saw && (saw.revision ?? 0) < 2 && saw.systemNotifications === "t3"
+      ? { systemNotifications: "background" as const }
+      : {}),
+    themeColors,
+    alerts: outdated ? { ...alerts, error: { ...alerts.error, seconds: 7 } } : alerts,
+  };
 }
 
 const listeners = new Set<() => void>();

@@ -5,7 +5,7 @@ import { logLevel, useLogStore } from "../../studioLogs";
 import { Button } from "../ui/button";
 import { openLogCenter } from "./hub";
 
-export function LogsButton() {
+export function LogsButton({ size = "icon-sm" }: { readonly size?: "icon-sm" | "icon-xs" }) {
   const gt = useGT();
   const { logs, seen } = useLogStore();
   const unread = logs.filter((log) => log.id > seen && logLevel(log) === "essential").length;
@@ -14,12 +14,12 @@ export function LogsButton() {
     <span className="relative inline-flex shrink-0">
       <Button
         type="button"
-        size="icon-sm"
+        size={size}
         variant="ghost"
         data-tip={label}
         aria-label={label}
         data-feature="logs"
-        onClick={openLogCenter}
+        onClick={() => openLogCenter()}
       >
         <ScrollTextIcon />
       </Button>

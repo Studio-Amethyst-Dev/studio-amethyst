@@ -1672,6 +1672,18 @@ export function createServerEnvironmentAtoms<R, E>(
       label: "environment-data:server:studio-backup",
       tag: WS_METHODS.studioBackup,
     }),
+    studioUpdateStatus: createEnvironmentRpcCommand(runtime, {
+      label: "environment-data:server:studio-update-status",
+      tag: WS_METHODS.studioUpdateStatus,
+    }),
+    studioUpdateApply: createEnvironmentRpcCommand(runtime, {
+      label: "environment-data:server:studio-update-apply",
+      tag: WS_METHODS.studioUpdateApply,
+    }),
+    studioUpdateRollback: createEnvironmentRpcCommand(runtime, {
+      label: "environment-data:server:studio-update-rollback",
+      tag: WS_METHODS.studioUpdateRollback,
+    }),
     studioCountTokens: createEnvironmentRpcCommand(runtime, {
       label: "environment-data:server:studio-count-tokens",
       tag: WS_METHODS.studioCountTokens,

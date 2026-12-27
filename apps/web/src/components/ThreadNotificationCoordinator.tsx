@@ -24,6 +24,7 @@ import {
 
 import { getClientSettings, subscribeClientSettings } from "../hooks/useSettings";
 import { resolveThreadOpenRoute } from "../lib/sideChatPane";
+import { canShowSystemNotifications, showSystemNotification } from "../systemNotifications";
 import { isWindowsPlatform } from "../lib/utils";
 import { selectActiveRightPanelSurface, useRightPanelStore } from "../rightPanelStore";
 import { environmentSummaries } from "../state/presentation";
@@ -70,6 +71,7 @@ interface NotificationState extends ThreadNotificationObservation {
 }
 
 type ToastId = ReturnType<typeof toastManager.add>;
+type SystemNotification = ReturnType<typeof showSystemNotification>;
 
 const RESTING_STATUSES: ReadonlySet<OrchestrationV2ThreadShell["status"]> = new Set([
   "idle",
@@ -104,7 +106,7 @@ export function startThreadNotifications(
     {
       environmentId: EnvironmentId;
       threadId: ThreadId;
-      notification: Notification;
+      notification: SystemNotification;
       visitedAtMs: number;
     }
   >();
@@ -139,7 +141,7 @@ export function startThreadNotifications(
   };
   const visitedAtMs = (thread: EnvironmentThreadShell) =>
     thread.lastVisitedAt ? Date.parse(thread.lastVisitedAt) : Number.NEGATIVE_INFINITY;
-  const forgetNotification = (tag: string, notification: Notification) => {
+  const forgetNotification = (tag: string, notification: SystemNotification) => {
     if (pending.get(tag)?.notification !== notification) return;
     pending.delete(tag);
     if (badged.delete(tag)) setNotificationBadge(badged.size);
@@ -147,7 +149,7 @@ export function startThreadNotifications(
   const trackNotification = (
     environmentId: EnvironmentId,
     thread: EnvironmentThreadShell,
-    notification: Notification,
+    notification: SystemNotification,
   ) => {
     const tag = threadNotificationTag(environmentId, thread.id);
     pending.get(tag)?.notification.close();
@@ -292,21 +294,25 @@ export function startThreadNotifications(
               : status === "request"
                 ? m(msg("Guest request"))
                 : m(msg("Input needed"));
+    // The AI waits on an answer: a choice, an approval or a question.
+    const asksChoice =
+      kind === "input" && (status === "input" || status === "action" || status === "approval");
     // The speaker switch mutes everything. With the sound setting off, a finished response
-    // still rings the chime.
+    // or a choice to make still rings the chime.
     const studio = readStudioSettings();
-    // The Studio settings can quiet a finished response, or give it its own sound.
-    const done = kind === "completion" ? studio.alerts.done : undefined;
-    if (isSoundOn() && done?.mode !== "notification" && done?.mode !== "off") {
-      const picked = done !== undefined && (done.sound !== "default" || studio.sound !== "chime");
+    // The Studio settings can quiet either one, or give it its own sound.
+    const alertKind = kind === "completion" ? "done" : asksChoice ? "choice" : null;
+    const own = alertKind === null ? undefined : studio.alerts[alertKind];
+    if (isSoundOn() && own?.mode !== "notification" && own?.mode !== "off") {
+      const picked = own !== undefined && (own.sound !== "default" || studio.sound !== "chime");
       if (hasNotificationSound(mode) && !picked) {
         void playNotificationSound(
           kind,
           () => isSoundOn() && hasNotificationSound(getClientSettings().notificationMode),
         );
-      } else if (kind === "completion" && !quietCompletion) playAlertTone("done");
+      } else if (alertKind !== null && !quietCompletion) playAlertTone(alertKind);
     }
-    if (done?.mode === "sound" || done?.mode === "off") return;
+    if (own?.mode === "sound" || own?.mode === "off") return;
     const threadRef = { environmentId, threadId: thread.id };
     // A thread watched in its own focused window needs no toast or OS notification.
     if (isThreadPopoutFocused(threadRef)) return;
@@ -330,12 +336,14 @@ export function startThreadNotifications(
         },
       });
     }
+    // A choice to make always gets its banner, still there on the way back to the window.
     if (
-      inAppNotificationsEnabled &&
-      document.visibilityState === "visible" &&
-      document.hasFocus() &&
-      // The main window has only a placeholder for a popped-out thread.
-      (!isOnScreen(environmentId, thread) || isThreadPoppedOut(threadRef))
+      asksChoice ||
+      (inAppNotificationsEnabled &&
+        document.visibilityState === "visible" &&
+        document.hasFocus() &&
+        // The main window has only a placeholder for a popped-out thread.
+        (!isOnScreen(environmentId, thread) || isThreadPoppedOut(threadRef)))
     ) {
       const toastKey = threadKey({ environmentId, threadId: thread.id });
       const toastId: ToastId = toastManager.add({
@@ -368,26 +376,23 @@ export function startThreadNotifications(
         },
       });
       openToasts.set(toastKey, [...(openToasts.get(toastKey) ?? []), toastId]);
-      return;
     }
     const system = readStudioSettings().systemNotifications;
     if (
-      !(system === "t3" ? hasDesktopNotifications(mode) : system !== "off") ||
+      !(system === "t3" ? hasDesktopNotifications(mode) : system !== "off" && !quietCompletion) ||
       (system !== "always" && document.visibilityState === "visible" && document.hasFocus()) ||
-      typeof Notification === "undefined" ||
-      Notification.permission !== "granted"
+      !canShowSystemNotifications()
     )
       return;
     const windows = isWindowsPlatform(navigator.platform);
     const tag = threadNotificationTag(environmentId, thread.id);
     try {
-      const notification = new Notification(title, {
+      const notification = showSystemNotification(title, {
         body: thread.title,
         // Closing the previous banner must not withdraw its replacement with the same native ID.
         tag: windows || macDesktop ? `${tag}-${(notificationSequence += 1)}` : tag,
-        silent: true,
         // Windows drops clicks after a toast moves into Notification Center.
-        requireInteraction: kind === "completion" && windows,
+        persistent: kind === "completion" && windows,
       });
       trackNotification(environmentId, thread, notification);
       notification.addEventListener("click", () => {
@@ -591,7 +596,8 @@ export function startThreadNotifications(
     stopModeListeners();
     clearPending();
     const stops: Array<() => void> = [];
-    if (hasDesktopNotifications(nextMode)) {
+    // Not tied to the mode: the Studio settings can ask for system notifications on their own.
+    {
       const unsubscribeBadgeClear = window.desktopBridge?.onNotificationBadgeClear(clearOnFocus);
       window.addEventListener("focus", clearOnFocus);
       stops.push(() => {

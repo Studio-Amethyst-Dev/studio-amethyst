@@ -435,8 +435,31 @@
         display: flex;
         align-items: center;
         justify-content: center;
-        width: 96px;
-        height: 96px;
+        gap: 12px;
+        min-height: 96px;
+      }
+
+      /* "Studio" sits 1px under "Amethyst", which starts below the middle of it. */
+      #boot-shell-words {
+        display: flex;
+        flex-direction: column;
+        line-height: 1.05;
+        font-size: 36px;
+      }
+
+      #boot-shell-studio {
+        font:
+          700 35px "Unbounded Variable",
+          Unbounded,
+          system-ui,
+          sans-serif;
+      }
+
+      #boot-shell-amethyst {
+        margin-left: 1.9em;
+        color: #8b5cf6;
+        font-family: "Bodoni Moda Variable", "Bodoni Moda", Didot, serif;
+        font-weight: 500;
       }
 
       #boot-shell-logo {
@@ -740,8 +763,12 @@
   <body>
     <div id="root">
       <div id="boot-shell">
-        <div id="boot-shell-card" aria-label="T3 Code splash screen">
-          <img id="boot-shell-logo" src="/apple-touch-icon.png" alt="T3 Code" />
+        <div id="boot-shell-card" aria-label="Studio Amethyst">
+          <img id="boot-shell-logo" src="/amethyst-logo.png" alt="" />
+          <div id="boot-shell-words" aria-hidden="true">
+            <span id="boot-shell-studio">Studio</span>
+            <span id="boot-shell-amethyst">Amethyst</span>
+          </div>
           <div id="boot-shell-progress" hidden>
             <p id="boot-shell-progress-title">Finishing update</p>
             <div id="boot-shell-progress-track" aria-hidden="true">

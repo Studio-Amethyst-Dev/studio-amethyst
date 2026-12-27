@@ -10,7 +10,7 @@ import { playAlertSound } from "../claudeNotice/store";
 import { useBudgets } from "./budget";
 import { calibratedRatio, readCalibration, settle, updateCalibration } from "./calibration";
 import { backendForDriver, modelWeight, sessionUnits } from "./engine";
-import { limitImpact, requestWindow, windowBudget } from "./impact";
+import { requestImpact, requestWindow, windowBudget } from "./impact";
 import { detectPlan, indicativeCapacity, PLANS } from "./plans";
 import { useAccountUsage } from "./useAccountUsage";
 
@@ -83,23 +83,17 @@ function Measured({
     session && plan && plan.capacity > 0 && usage.units === 0
       ? indicativeCapacity(plan, "session")
       : 0;
-  const impact = request.local
-    ? null
-    : usedPercent === undefined
+  const impact =
+    request.local || usedPercent === undefined
       ? null
-      : learned === undefined
-        ? fallbackTokens > 0
-          ? limitImpact({
-              requestTokens: units,
-              usedPercent: 100,
-              recordedTokens: fallbackTokens,
-            })
-          : limitImpact({ requestTokens: units, usedPercent, recordedTokens: usage.units })
-        : {
-            percent: units * learned,
-            left: Math.max(0, 100 - usedPercent),
-            exceeds: usedPercent >= 100 || units * learned > 100 - usedPercent,
-          };
+      : requestImpact({
+          requestTokens: units,
+          usedPercent,
+          recordedTokens: usage.units,
+          learnedRatio: learned,
+          planTokens: fallbackTokens,
+          ownBudget: !window,
+        });
   const resetsAt = window?.resetsAt;
   // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- stores what the provider's new percentage teaches, in localStorage
   useEffect(() => {
@@ -160,13 +154,15 @@ function Measured({
   }
   return (
     <span role="alert" data-limit-exceeded="" className="font-medium">
-      {percent === null
+      {impact.left === 0
         ? session
           ? gt`⚠️ No session limit left on this account`
           : gt`⚠️ No limit left on this account`
-        : session
-          ? gt`⚠️ Over the session limit: ${{ percent }} % needed for ${{ left: number.format(impact.left) }} % left`
-          : gt`⚠️ Over the remaining limit: ${{ percent }} % needed for ${{ left: number.format(impact.left) }} % left`}
+        : percent === null || impact.percent === null || impact.percent <= impact.left
+          ? gt`⚠️ Limit almost reached: ${{ left: number.format(impact.left) }} % left`
+          : session
+            ? gt`⚠️ Over the session limit: ${{ percent }} % needed for ${{ left: number.format(impact.left) }} % left`
+            : gt`⚠️ Over the remaining limit: ${{ percent }} % needed for ${{ left: number.format(impact.left) }} % left`}
     </span>
   );
 }

@@ -68,3 +68,34 @@ export function limitImpact(input: {
       : null;
   return { percent, left, exceeds: left === 0 || (percent !== null && percent > left) };
 }
+
+/** From this share of a window on, the alert needs no estimate. */
+const NEARLY_FULL = 95;
+
+/**
+ * What a request takes out of what is left, and whether to raise the alarm. A provider's window
+ * only gives a percentage, so an estimate of the request's weight is shown but never alarms: use
+ * made elsewhere, or nothing recorded yet, would make any request look too large. Only the budget
+ * the user set, counted from the same records as the request, is known well enough for that.
+ */
+export function requestImpact(input: {
+  readonly requestTokens: number;
+  readonly usedPercent: number;
+  readonly recordedTokens: number;
+  /** The share of the window one token was measured to cost. */
+  readonly learnedRatio?: number | undefined;
+  /** The plan's indicative size, while nothing is recorded. */
+  readonly planTokens?: number | undefined;
+  readonly ownBudget: boolean;
+}): LimitImpact {
+  const { percent: recorded, left } = limitImpact(input);
+  const percent =
+    input.learnedRatio !== undefined
+      ? input.requestTokens * input.learnedRatio
+      : input.planTokens
+        ? (input.requestTokens * 100) / input.planTokens
+        : recorded;
+  const exceeds =
+    input.usedPercent >= NEARLY_FULL || (input.ownBudget && percent !== null && percent > left);
+  return { percent, left, exceeds };
+}

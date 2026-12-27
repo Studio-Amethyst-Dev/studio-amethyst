@@ -57,7 +57,9 @@ const layerElectronApp = (calls: ElectronAppCalls) =>
         calls.setAboutPanelOptions.push(options);
       }),
     setAppUserModelId: () => Effect.void,
+    registerToastIdentity: () => Effect.void,
     getAppMetrics: Effect.succeed([]),
+    setWindowsIcon: () => Effect.void,
     setDockIcon: (iconPath) =>
       Effect.sync(() => {
         calls.setDockIcon.push(iconPath);
