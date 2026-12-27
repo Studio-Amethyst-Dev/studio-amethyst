@@ -1676,6 +1676,10 @@ export function createServerEnvironmentAtoms<R, E>(
       label: "environment-data:server:studio-disk-skills",
       tag: WS_METHODS.studioDiskSkills,
     }),
+    studioSkillGuide: createEnvironmentRpcQueryAtomFamily(runtime, {
+      label: "environment-data:server:studio-skill-guide",
+      tag: WS_METHODS.studioSkillGuide,
+    }),
     studioChangeDiskSkill: createEnvironmentRpcCommand(runtime, {
       label: "environment-data:server:studio-change-disk-skill",
       tag: WS_METHODS.studioChangeDiskSkill,

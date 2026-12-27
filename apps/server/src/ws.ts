@@ -291,6 +291,7 @@ import * as FetchHttpClient from "effect/http/FetchHttpClient";
 import {
   changeDiskSkill,
   diskSkills,
+  skillGuide,
   resolveSkillLink,
   startOllama,
 } from "./studio/skillInstall.ts";
@@ -4861,6 +4862,8 @@ const layerWsRpc = (
             resolveSkillLink(link).pipe(Effect.provide(FetchHttpClient.layer)),
           [WS_METHODS.studioDiskSkills]: () =>
             projectWorkspaceRoots.pipe(Effect.flatMap(diskSkills), Effect.provide(studioContext)),
+          [WS_METHODS.studioSkillGuide]: () =>
+            projectWorkspaceRoots.pipe(Effect.flatMap(skillGuide), Effect.provide(studioContext)),
           [WS_METHODS.studioChangeDiskSkill]: ({ folder, action }) =>
             projectWorkspaceRoots.pipe(
               Effect.flatMap((roots) => changeDiskSkill(roots, folder, action)),

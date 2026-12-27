@@ -1,4 +1,6 @@
 import { QueueDrawer } from "./claudeAuto/QueueDrawer";
+import { useSkillGuide } from "./claudeSkills/guide";
+import { MySkillsCard } from "./claudeSkills/MySkillsCard";
 import { DuoStage } from "./claudeDuo/DuoStage";
 import { TabStrip } from "./claudeTabs/TabStrip";
 import { useAutoCompaction } from "./claudeSaver/useAutoCompaction";
@@ -2021,13 +2023,15 @@ export default function ChatView(props: ChatViewProps) {
   const [dockedDraftHeroThreadKey, setDockedDraftHeroThreadKey] = useState<string | null>(null);
   const draftHeroDockRequested =
     activeThreadKey !== null && dockedDraftHeroThreadKey === activeThreadKey;
+  const skillQuery = useSkillGuide((state) => state.queries[routeThreadKey] ?? null);
   const isDraftHeroState = resolveDraftHeroState({
     isLocalDraftThread,
     hasTimelineEntries: draftTimelineEntries.length > 0,
     isWorking,
     draftHeroDockRequested,
     backgroundSubmissionPending,
-    hasWorktreeSetupCard: worktreeSetup !== null,
+    // The `/my-skills` answer needs the timeline, like the setup card.
+    hasWorktreeSetupCard: worktreeSetup !== null || skillQuery !== null,
   });
   const {
     transitionGroupRef: draftHeroTransitionGroupRef,
@@ -4033,7 +4037,17 @@ export default function ChatView(props: ChatViewProps) {
       .join(" · ") || null;
   // The end of the timeline holds the thread's present and next turns: what it is doing now,
   // its lifecycle status, guest messages awaiting you, then your queued messages.
+  const skillGuideCard =
+    skillQuery === null ? null : (
+      <MySkillsCard
+        key={skillQuery}
+        environmentId={environmentId}
+        threadKey={routeThreadKey}
+        query={skillQuery}
+      />
+    );
   const timelineFooter =
+    skillGuideCard === null &&
     !mergeBackPending &&
     !hasThreadNow &&
     threadStatusLine === null &&
@@ -4051,6 +4065,7 @@ export default function ChatView(props: ChatViewProps) {
         ) : null}
         <ThreadNow key={routeThreadKey} attention={attentionNow} work={workNow} goal={goalNow} />
         {threadStatusLine}
+        {skillGuideCard}
         {pendingGuestMessageCount > 0 && isServerThread && activeThread ? (
           <GuestPendingMessages
             threadRef={scopeThreadRef(activeThread.environmentId, activeThread.id)}

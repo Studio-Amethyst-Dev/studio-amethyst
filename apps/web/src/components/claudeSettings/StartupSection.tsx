@@ -19,7 +19,7 @@ export function StartupSection() {
           value={studio.startupInterface}
           options={[
             { value: "last", label: gt`Last used` },
-            { value: "studio", label: gt`Studio Violet` },
+            { value: "studio", label: gt`Studio Amethyst` },
             { value: "t3", label: gt`Standard T3 Code` },
           ]}
           onChange={(startupInterface) => writeStudioSettings({ startupInterface })}

@@ -1,5 +1,9 @@
 import type { StudioDiskSkill, StudioSkillSource } from "@t3tools/contracts/studio";
-import { StudioError } from "@t3tools/contracts/studio";
+import {
+  StudioError,
+  type StudioSkillGuide,
+  type StudioSkillGuideCommand,
+} from "@t3tools/contracts/studio";
 import * as Effect from "effect/Effect";
 import * as FileSystem from "effect/FileSystem";
 import * as HttpClient from "effect/http/HttpClient";
@@ -14,6 +18,7 @@ import * as NodeZlib from "node:zlib";
 import { parseSkillDocument } from "../skills/SkillLibrary.ts";
 
 const MAX_SKILLS = 20;
+const MAX_COMMANDS = 30;
 /** What one skill may carry, as the library accepts it. */
 const MAX_FILES = 64;
 const MAX_FILE_BYTES = 500_000;
@@ -287,6 +292,88 @@ export const changeDiskSkill = Effect.fn("studio.changeDiskSkill")(function* (
   }
   return yield* diskSkills(projectRoots);
 });
+
+const COMMAND = String.raw`/[a-zA-Z][\w:-]*(?![\w:/\\.-])`;
+const QUOTED_COMMAND = new RegExp("`(" + COMMAND + "[^`]{0,80})`", "g");
+const LEADING_COMMAND = new RegExp(
+  String.raw`^\s*(?:[-*+|>#]+\s*|\d+\.\s+)?(?:\*\*)?(` +
+    COMMAND +
+    // oxlint-disable-next-line t3code/no-em-dash-copy -- matches the dashes SKILL.md files use; not product copy
+    String.raw`[^|\u2014\u2013:*\x60]{0,60})`,
+);
+const COMMAND_HEADING = /command|usage|utilisation|invocation/i;
+
+/**
+ * The commands a SKILL.md documents. The bare `/name` always comes first; other slash words
+ * count only when they carry the skill's name or sit under a commands heading, so that paths
+ * and routes written in the instructions are not listed.
+ */
+export function skillCommands(name: string, document: string): StudioSkillGuideCommand[] {
+  const hint = /^argument-hint:[ \t]*["']?(.*?)["']?[ \t]*$/m.exec(document)?.[1];
+  const { description, instructions } = parseSkillDocument(name, document);
+  const found = new Map<string, string | null>([[`/${name}`, null]]);
+  let inSection = false;
+  for (const line of instructions.split(/\r?\n/)) {
+    const heading = /^#{1,6}\s+(.*)$/.exec(line)?.[1];
+    if (heading !== undefined) inSection = COMMAND_HEADING.test(heading);
+    const quoted = [...line.matchAll(QUOTED_COMMAND)];
+    const leading = quoted.length === 0 ? LEADING_COMMAND.exec(line) : null;
+    for (const match of leading ? [leading] : quoted) {
+      const command = match[1]!.trim();
+      const word = command.slice(1).split(/\s/)[0]!;
+      const own = word === name || word.startsWith(`${name}-`) || word.startsWith(`${name}:`);
+      if (!own && !inSection) continue;
+      const rest = line
+        .slice(match.index + match[0].length)
+        .replace(/^[\s`*:|—–>)\]-]+/, "")
+        .split("|")[0]!
+        .replace(/[*`]/g, "")
+        .trim();
+      // A sentence that only mentions the command starts in the middle, without a separator.
+      const described = /^\s*(?:\*\*)?\s*(?:[|:—–]|-\s|->|→)/.test(
+        line.slice(match.index + match[0].length),
+      );
+      if (found.get(command) == null) found.set(command, described && rest ? rest : null);
+    }
+    if (found.size >= MAX_COMMANDS) break;
+  }
+  return Array.from(found, ([command, text]) => ({
+    command,
+    description: text ?? (command === `/${name}` && description ? description : null),
+    example:
+      command === `/${name}` && hint
+        ? `${command} ${hint}`
+        : /\s/.test(command) && !/[<>[\]{}|…]/.test(command)
+          ? command
+          : null,
+  }));
+}
+
+/** Every enabled skill the agents can read on this machine, the library's own included. */
+export const skillGuide = Effect.fn("studio.skillGuide")(function* (
+  projectRoots: ReadonlyArray<string>,
+) {
+  const fs = yield* FileSystem.FileSystem;
+  const path = yield* Path.Path;
+  const skills = new Map<string, StudioSkillGuide["skills"][number]>();
+  for (const root of yield* skillRoots(projectRoots)) {
+    if (!(yield* fs.exists(root))) continue;
+    for (const name of yield* fs.readDirectory(root)) {
+      if (skills.has(name)) continue;
+      const file = path.join(root, name, "SKILL.md");
+      if (!(yield* fs.exists(file))) continue;
+      const document = yield* fs.readFileString(file);
+      const parsed = parseSkillDocument(name, document);
+      if (!parsed.enabled) continue;
+      skills.set(name, {
+        name,
+        description: parsed.description,
+        commands: skillCommands(name, document),
+      });
+    }
+  }
+  return { skills: [...skills.values()].toSorted((a, b) => a.name.localeCompare(b.name)) };
+}, Effect.mapError(asError));
 
 /** Starts Ollama's server and leaves it running; it exits by itself when one already does. */
 export const startOllama = Effect.fn("studio.startOllama")(function* () {

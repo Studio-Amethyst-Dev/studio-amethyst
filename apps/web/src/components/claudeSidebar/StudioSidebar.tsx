@@ -55,7 +55,7 @@ export function StudioSidebar({ routeReveal }: { readonly routeReveal: SidebarRo
             onClick={() => setView(entry)}
           >
             {/* oxlint-disable-next-line t3code/no-untranslated-copy -- product names */}
-            {entry === "t3" ? "T3 Code" : "Studio"}
+            {entry === "t3" ? "T3 Code" : "Studio Amethyst"}
           </Button>
         ))}
       </div>

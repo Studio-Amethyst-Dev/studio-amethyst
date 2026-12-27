@@ -45,7 +45,7 @@ function useVersion01(): ReadonlyArray<Feature> {
       target: settings("startup"),
       title: gt`Startup and default behaviour`,
       what: gt`Chooses the interface, the first screen and the connector and model used when the app starts.`,
-      how: gt`Open the violet gear, then “Startup & behaviour”. Nothing changes until you choose something else.`,
+      how: gt`Click the amethyst button, then “Startup & behaviour”. Nothing changes until you choose something else.`,
     },
     {
       id: "panel",
@@ -126,7 +126,7 @@ function useVersion01(): ReadonlyArray<Feature> {
       target: sidebar("sound"),
       title: gt`End of answer notices`,
       what: gt`A soft sound, a card and, in the background, a Windows notification when an answer is ready.`,
-      how: gt`Mute with the speaker button in the Studio sidebar. Choose the sound and position in Studio settings, Notifications.`,
+      how: gt`Mute with the speaker button in the Studio sidebar. Choose the sound and position in Studio Amethyst settings, Notifications.`,
     },
     {
       id: "reply",
@@ -154,14 +154,14 @@ function useVersion01(): ReadonlyArray<Feature> {
       target: thread("queue"),
       title: gt`Automatic queue and watchdog`,
       what: gt`Sends waiting prompts one after the other, waits for quotas and retries a blocked or looping task up to three times.`,
-      how: gt`Add prompts to the queue above the message field. Set the watchdog in Studio settings, Watchdog & backup.`,
+      how: gt`Add prompts to the queue above the message field. Set the watchdog in Studio Amethyst settings, Watchdog & backup.`,
     },
     {
       id: "import",
       target: settings("data"),
       title: gt`Import, compaction and backup`,
       what: gt`Brings projects and discussions from standard T3 Code, chooses how long discussions are summarized and saves your preferences.`,
-      how: gt`Open the violet gear, then Data & migration, Compaction, or Watchdog & backup.`,
+      how: gt`Click the amethyst button, then Data & migration, Compaction, or Watchdog & backup.`,
     },
   ];
 }
@@ -188,7 +188,7 @@ function useVersion02(): ReadonlyArray<Feature> {
       target: settings("layout", '[data-feature="highlight-settings"]'),
       title: gt`Go to feature`,
       what: gt`Opens the screen of a feature and frames it in light. You choose the color and the time.`,
-      how: gt`Click “Go to feature” on a card here. Change the frame in Studio settings, Sidebar & input, “Highlight & guide”.`,
+      how: gt`Click “Go to feature” on a card here. Change the frame in Studio Amethyst settings, Sidebar & input, “Highlight & guide”.`,
     },
     {
       id: "project",
@@ -282,7 +282,7 @@ function useVersion03(): ReadonlyArray<Feature> {
       target: settings("appearance", '[data-feature="appearance-settings"]'),
       title: gt`Studio theme editor`,
       what: gt`Changes every main color of the Studio, with a preview, or brings back the violet theme.`,
-      how: gt`Open the violet gear, then “Appearance & Studio theme”. Choose “Custom”, pick the colors and click “Save and apply”.`,
+      how: gt`Click the amethyst button, then “Appearance & Studio theme”. Choose “Custom”, pick the colors and click “Save and apply”.`,
     },
     {
       id: "sync",
@@ -310,7 +310,7 @@ function useVersion03(): ReadonlyArray<Feature> {
       target: settings("trash", '[data-feature="trash-settings"]'),
       title: gt`Trash settings`,
       what: gt`Chooses whether “Delete” uses the trash, and after how many days it is emptied.`,
-      how: gt`Open the violet gear, then “Trash & deletion”.`,
+      how: gt`Click the amethyst button, then “Trash & deletion”.`,
     },
   ];
 }
@@ -337,14 +337,14 @@ function useVersion04(): ReadonlyArray<Feature> {
       target: settings("notifications"),
       title: gt`Sounds and notifications per alert`,
       what: gt`Eight alerts: finished answer, session and weekly limits reached or renewed, prompt queue started and finished, and errors. Each has its own mode and sound, or follows the general one.`,
-      how: gt`Open the violet gear, then “Notifications”. Pick the general sound or import your own file, set each line and click “Test”.`,
+      how: gt`Click the amethyst button, then “Notifications”. Pick the general sound or import your own file, set each line and click “Test”.`,
     },
     {
       id: "compaction-engines",
       target: settings("compaction"),
       title: gt`Free or paid compaction, with connection`,
       what: gt`Chooses between a local summary, Ollama, OpenRouter :free, Gemini, Claude-Mem Cloud Sync, a paid fast model or your subscription's /compact, each with its connection status.`,
-      how: gt`Open the violet gear, then “Compaction”. Pick an engine, use “Connect now” or save an API key, then choose the model.`,
+      how: gt`Click the amethyst button, then “Compaction”. Pick an engine, use “Connect now” or save an API key, then choose the model.`,
     },
   ];
 }
@@ -357,7 +357,7 @@ function useVersion05(): ReadonlyArray<Feature> {
       target: settings("notifications"),
       title: gt`Essential and secondary logs`,
       what: gt`Real failures are essential and alert you. Diagnostics that block nothing, such as a connector that is not installed, are secondary and recorded silently.`,
-      how: gt`Open the violet gear, then “Notifications”, and set the mode, sound and time on screen of each level. In the log center, filter, download or delete by level.`,
+      how: gt`Click the amethyst button, then “Notifications”, and set the mode, sound and time on screen of each level. In the log center, filter, download or delete by level.`,
     },
     {
       id: "tabs",
@@ -401,8 +401,8 @@ function useVersion06(): ReadonlyArray<Feature> {
       id: "compaction-native",
       target: settings("compaction", '[data-feature="compaction-native"]'),
       title: gt`Built-in compaction as a choice`,
-      what: gt`The native compaction of T3 Code and of the provider is listed first among the engines, ready without any setup. The choice is kept and travels with the Studio settings export.`,
-      how: gt`Open the violet gear, then “Compaction”, and pick “Basic built-in compaction”.`,
+      what: gt`The native compaction of T3 Code and of the provider is listed first among the engines, ready without any setup. The choice is kept and travels with the Studio Amethyst settings export.`,
+      how: gt`Click the amethyst button, then “Compaction”, and pick “Basic built-in compaction”.`,
     },
     {
       id: "live-eta",
@@ -410,6 +410,19 @@ function useVersion06(): ReadonlyArray<Feature> {
       title: gt`Time left that counts down`,
       what: gt`Counts the thinking down first, then follows the real writing speed. The estimate never climbs while the reply is written, and each connector and model is remembered after every finished turn.`,
       how: gt`Send a message and look under “Working for”: the step, the time spent and the time left are shown.`,
+    },
+  ];
+}
+
+function useVersion07(): ReadonlyArray<Feature> {
+  const gt = useGT();
+  return [
+    {
+      id: "my-skills",
+      target: thread("composer-skills"),
+      title: gt`/my-skills: your skills explained`,
+      what: gt`Reads the SKILL.md files on this computer and shows, in the discussion, every installed skill with its commands, what each one does and an example to copy. No AI tokens are used.`,
+      how: gt`Type /my-skills above the message field and press Enter. Add part of a name, such as /my-skills design, for the full sheet of one skill.`,
     },
   ];
 }
@@ -427,13 +440,14 @@ export function ChangelogSection(props: {
       `${feature.title} ${feature.what} ${feature.how}`.toLowerCase().includes(wanted),
     );
   const versions = [
+    { title: gt`Version 0.7`, date: "27/12/2026", features: matching(useVersion07()) },
     { title: gt`Version 0.6`, date: "27/12/2026", features: matching(useVersion06()) },
     { title: gt`Version 0.5`, date: "27/12/2026", features: matching(useVersion05()) },
     { title: gt`Version 0.4`, date: "26/12/2026", features: matching(useVersion04()) },
     { title: gt`Version 0.3`, date: "26/12/2026", features: matching(useVersion03()) },
     { title: gt`Version 0.2`, date: "26/12/2026", features: matching(useVersion02()) },
     {
-      title: gt`Version 0.1: Studio Violet edition`,
+      title: gt`Version 0.1: Studio Amethyst edition`,
       date: "26/12/2026",
       features: matching(useVersion01()),
     },

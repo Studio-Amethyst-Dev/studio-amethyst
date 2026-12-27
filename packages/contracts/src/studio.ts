@@ -255,6 +255,25 @@ export const StudioDiskSkills = Schema.Struct({
 });
 export type StudioDiskSkills = typeof StudioDiskSkills.Type;
 
+export const StudioSkillGuideCommand = Schema.Struct({
+  command: Schema.String,
+  description: Schema.NullOr(Schema.String),
+  example: Schema.NullOr(Schema.String),
+});
+export type StudioSkillGuideCommand = typeof StudioSkillGuideCommand.Type;
+
+/** What each installed skill offers, read from its SKILL.md. */
+export const StudioSkillGuide = Schema.Struct({
+  skills: Schema.Array(
+    Schema.Struct({
+      name: Schema.String,
+      description: Schema.String,
+      commands: Schema.Array(StudioSkillGuideCommand),
+    }),
+  ),
+});
+export type StudioSkillGuide = typeof StudioSkillGuide.Type;
+
 export const StudioDiskSkillChangeInput = Schema.Struct({
   folder: TrimmedNonEmptyString,
   action: Schema.Literals(["enable", "disable", "remove"]),

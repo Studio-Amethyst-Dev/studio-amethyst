@@ -11,6 +11,7 @@ import {
   parseSideChatCommand,
 } from "@t3tools/shared/composerTrigger";
 import { readWorktreeBaseBranch } from "../../worktreeRepositoryChoiceStore";
+import { parseMySkillsCommand, useSkillGuide } from "../claudeSkills/guide";
 import { armFreshSession, disarmFreshSession, readFreshSessionArm } from "./freshSessionArms";
 import {
   mergeDirectPreviewAnnotation,
@@ -496,6 +497,21 @@ export function useComposerSend(input: ComposerSendInput) {
     // decline approvals for a draft that changed meanwhile.
     let promptAtSend = detachedOverride ? detachedOverride.prompt : promptRef.current;
     const isCurrentRouteThread = () => currentRouteThreadKeyRef.current === routeThreadKey;
+    // `/my-skills` is answered here, from the files on disk: no turn starts.
+    const skillQuery =
+      directAnnotation || queuedRunEdit.isEditing || activePendingUserInput
+        ? null
+        : parseMySkillsCommand(promptAtSend);
+    if (skillQuery !== null) {
+      useSkillGuide.getState().show(routeThreadKey, skillQuery);
+      setComposerDraftPrompt(composerDraftTarget, "");
+      if (isCurrentRouteThread()) {
+        promptRef.current = "";
+        composerRef.current?.resetCursorState();
+      }
+      return;
+    }
+    useSkillGuide.getState().close(routeThreadKey);
     const fork =
       !queuedRunEdit.isEditing &&
       !activePendingUserInput &&

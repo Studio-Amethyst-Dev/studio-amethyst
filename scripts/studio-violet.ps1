@@ -1,4 +1,4 @@
-# Starts this checkout's desktop app (T3 Code Studio Violet) beside an installed T3 Code.
+# Starts this checkout's desktop app (T3 Code Studio Amethyst) beside an installed T3 Code.
 # It keeps its own data in ~/.t3-studio, so ~/.t3 is never opened.
 $ErrorActionPreference = 'Stop'
 
@@ -42,6 +42,6 @@ try {
   }
 } catch {
   Add-Type -AssemblyName System.Windows.Forms
-  [System.Windows.Forms.MessageBox]::Show("$_", 'T3 Code Studio Violet') | Out-Null
+  [System.Windows.Forms.MessageBox]::Show("$_", 'T3 Code Studio Amethyst') | Out-Null
   exit 1
 }

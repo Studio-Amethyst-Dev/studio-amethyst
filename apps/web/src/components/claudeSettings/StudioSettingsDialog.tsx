@@ -1,10 +1,10 @@
 import { studioModule } from "../claudeNotice/StudioErrorBoundary";
 import { useGT } from "gt-react";
-import { SettingsIcon } from "lucide-react";
 import { useState } from "react";
 
 import { Button } from "../ui/button";
 import { Dialog, DialogHeader, DialogPanel, DialogPopup, DialogTitle } from "../ui/dialog";
+import { AmethystSettingsIcon } from "./AmethystSettingsIcon";
 import { AppearanceSection } from "./AppearanceSection";
 import { ChangelogSection } from "./ChangelogSection";
 import { CompactionSection } from "./CompactionSection";
@@ -29,7 +29,7 @@ function StudioSettingsWindow({ close }: { readonly close: () => void }) {
   const gt = useGT();
   const [section, setSection] = useState<SectionId>("changelog");
   const sections: ReadonlyArray<{ readonly id: SectionId; readonly label: string }> = [
-    { id: "changelog", label: gt`What's new & guide · v0.6` },
+    { id: "changelog", label: gt`What's new & guide · v0.7` },
     { id: "startup", label: gt`Startup & behaviour` },
     { id: "appearance", label: gt`Appearance & Studio theme` },
     { id: "data", label: gt`Data & migration` },
@@ -42,7 +42,7 @@ function StudioSettingsWindow({ close }: { readonly close: () => void }) {
   return (
     <div className="flex h-[min(34rem,70dvh)] gap-3 max-sm:flex-col">
       <nav
-        aria-label={gt`Studio settings`}
+        aria-label={gt`Studio Amethyst settings`}
         className="flex w-52 shrink-0 flex-col gap-1 max-sm:w-full max-sm:flex-row max-sm:flex-wrap"
       >
         {sections.map((entry) => (
@@ -88,15 +88,16 @@ function StudioSettingsButtonModule() {
         size="icon-xs"
         variant="secondary"
         data-tip={gt`Settings`}
-        aria-label={gt`Studio settings`}
+        aria-label={gt`Studio Amethyst settings`}
+        data-feature="studio-settings"
         onClick={() => setOpen(true)}
       >
-        <SettingsIcon className="text-primary" />
+        <AmethystSettingsIcon className="size-5" />
       </Button>
       <Dialog open={open} onOpenChange={setOpen}>
         <DialogPopup className="max-w-3xl">
           <DialogHeader>
-            <DialogTitle>{gt`Studio settings`}</DialogTitle>
+            <DialogTitle>{gt`Studio Amethyst settings`}</DialogTitle>
           </DialogHeader>
           <DialogPanel>
             {open ? <StudioSettingsWindow close={() => setOpen(false)} /> : null}

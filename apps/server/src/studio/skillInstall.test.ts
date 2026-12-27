@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vite-plus/test";
 
-import { parseSkillLink, skillFolders } from "./skillInstall.ts";
+import { parseSkillLink, skillCommands, skillFolders } from "./skillInstall.ts";
 
 describe("skill links", () => {
   it("reads the links and commands skills are shared with", () => {
@@ -24,5 +24,26 @@ describe("skill links", () => {
     const paths = ["skills/pdf/SKILL.md", "skills/doc/SKILL.md", "README.md"];
     expect(skillFolders(paths, "", "pdf")).toEqual(["skills/pdf"]);
     expect(skillFolders(paths, "skills/doc", null)).toEqual(["skills/doc"]);
+  });
+});
+
+describe("skill commands", () => {
+  it("lists the commands a SKILL.md documents and leaves paths and routes out", () => {
+    const document = [
+      "---",
+      "description: Keeps changes small",
+      "argument-hint: [lite|full]",
+      "---",
+      "Read `/tmp/log` and call `/api` first.",
+      "- `/lazy lite` — the gentle level",
+      "## Commands",
+      "| `/lazy-review` | Reviews a diff |",
+    ].join("\n");
+
+    expect(skillCommands("lazy", document)).toEqual([
+      { command: "/lazy", description: "Keeps changes small", example: "/lazy [lite|full]" },
+      { command: "/lazy lite", description: "the gentle level", example: "/lazy lite" },
+      { command: "/lazy-review", description: "Reviews a diff", example: null },
+    ]);
   });
 });

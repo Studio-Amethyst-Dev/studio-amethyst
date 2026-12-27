@@ -2,6 +2,7 @@ import { useContext } from "react";
 import { RegistryContext } from "@effect/atom-react";
 import { exportConversation } from "./exportConversation";
 import { useStudioSettings } from "../claudeSettings/studioSettings";
+import { useSkillGuide } from "../claudeSkills/guide";
 import { useSkillLibrary } from "../claudeSkills/useSkillLibrary";
 import { copySnapshot } from "./copySnapshot";
 import { composerRequiresModifier } from "@t3tools/client-runtime/composer-shortcut-context";
@@ -2773,6 +2774,16 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
         if (applied) {
           setComposerHighlightedItemId(null);
           void navigate({ to: "/wrapped" });
+        }
+        return;
+      }
+      if (item.command === "my-skills") {
+        const applied = applyPromptReplacement(trigger.rangeStart, trigger.rangeEnd, "", {
+          expectedText: snapshot.value.slice(trigger.rangeStart, trigger.rangeEnd),
+        });
+        if (applied) {
+          setComposerHighlightedItemId(null);
+          useSkillGuide.getState().show(scopedThreadKey(routeThreadRef), "");
         }
         return;
       }

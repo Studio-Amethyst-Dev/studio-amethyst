@@ -314,6 +314,7 @@ const RPC_AGGREGATES = {
   [WS_METHODS.studioCountTokens]: "studio",
   [WS_METHODS.studioResolveSkillLink]: "studio",
   [WS_METHODS.studioDiskSkills]: "studio",
+  [WS_METHODS.studioSkillGuide]: "studio",
   [WS_METHODS.studioChangeDiskSkill]: "studio",
   [WS_METHODS.studioStartOllama]: "studio",
   [WS_METHODS.studioProjectContext]: "studio",
