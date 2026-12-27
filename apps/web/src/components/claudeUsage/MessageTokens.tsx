@@ -6,6 +6,22 @@ import { useGT, useLocale } from "gt-react";
 import { useQuietThreadProjection } from "../../state/entities";
 import { useSaverStore } from "../claudeSaver/saver";
 
+type Projection = NonNullable<ReturnType<typeof useQuietThreadProjection>>["projection"];
+
+/** The input and output tokens the provider counted for one run. */
+export function runTokens(projection: Projection, runId: RunId): number {
+  const attempts = new Set(
+    projection.attempts.flatMap((attempt) => (attempt.runId === runId ? [attempt.id] : [])),
+  );
+  let used = 0;
+  for (const turn of projection.providerTurns) {
+    if (turn.runAttemptId === null || !attempts.has(turn.runAttemptId)) continue;
+    const usage = turn.turnTokenUsage ?? turn.tokenUsage;
+    used += (usage?.inputTokens ?? 0) + (usage?.outputTokens ?? 0);
+  }
+  return used;
+}
+
 /** What a finished reply used, and what the token saver spared when its message was sent. */
 function MessageTokensModule({
   threadRef,
@@ -20,15 +36,7 @@ function MessageTokensModule({
   const [saver] = useSaverStore();
   const run = projection?.runs.find((entry) => entry.id === runId);
   if (!run || run.status === "running" || run.status === "waiting") return null;
-  const attempts = new Set(
-    projection!.attempts.flatMap((attempt) => (attempt.runId === runId ? [attempt.id] : [])),
-  );
-  let used = 0;
-  for (const turn of projection!.providerTurns) {
-    if (turn.runAttemptId === null || !attempts.has(turn.runAttemptId)) continue;
-    const usage = turn.turnTokenUsage ?? turn.tokenUsage;
-    used += (usage?.inputTokens ?? 0) + (usage?.outputTokens ?? 0);
-  }
+  const used = runTokens(projection!, runId);
   if (used === 0) return null;
   const number = new Intl.NumberFormat(locale);
   return (

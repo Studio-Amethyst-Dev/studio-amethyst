@@ -3,6 +3,7 @@ import { useAtomValue } from "@effect/atom-react";
 import { scopedThreadKey, scopeThreadRef } from "@t3tools/client-runtime/environment";
 import type { EnvironmentThreadShell } from "@t3tools/client-runtime/state/shell";
 import { RunId } from "@t3tools/contracts/baseSchemas";
+import { ProviderInstanceId } from "@t3tools/contracts/providerInstance";
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { useGT } from "gt-react";
 
@@ -180,6 +181,14 @@ function ThreadRunner({ shell }: { readonly shell: EnvironmentThreadShell }) {
                 : retryMessage(action.attempt, action.cause, maxRetries),
             attachments: [],
           },
+          ...(action.type === "next" && action.item.selection
+            ? {
+                modelSelection: {
+                  instanceId: ProviderInstanceId.make(action.item.selection.instanceId),
+                  model: action.item.selection.model,
+                },
+              }
+            : {}),
           runtimeMode: shell.runtimeMode,
           interactionMode: DEFAULT_INTERACTION_MODE,
           dispatchMode: "start",
@@ -192,6 +201,7 @@ function ThreadRunner({ shell }: { readonly shell: EnvironmentThreadShell }) {
           sent: undefined,
           paused: true,
           items: action.type === "next" ? [action.item, ...current.items] : current.items,
+          history: action.type === "next" ? current.history?.slice(0, -1) : (current.history ?? []),
         }));
       });
     }

@@ -51,7 +51,8 @@ export function NotificationSection() {
     weeklyReset: gt`Weekly limit renewed`,
     queueStart: gt`Prompt queue started`,
     queueEnd: gt`Prompt queue finished`,
-    error: gt`Error or problem`,
+    error: gt`Essential logs`,
+    secondaryLog: gt`Secondary logs`,
   };
 
   const setAlert = (kind: AlertKind, patch: Partial<AlertSetting>) =>
@@ -74,6 +75,66 @@ export function NotificationSection() {
     else setAlert(kind, { sound: "custom" });
     afterUnlock(() => playAlertTone(kind ?? "done", true));
   };
+
+  const alertRow = (kind: AlertKind) => (
+    <div key={kind} className="flex flex-col gap-1 border-b pb-2 last:border-b-0">
+      <span className="font-medium">{alertNames[kind]}</span>
+      <SelectField<AlertSetting["mode"]>
+        label={gt`Alert me with`}
+        value={studio.alerts[kind].mode}
+        options={[
+          { value: "both", label: gt`Sound and notification` },
+          { value: "sound", label: gt`Sound only` },
+          { value: "notification", label: gt`Notification only` },
+          { value: "off", label: gt`Nothing (off)` },
+        ]}
+        onChange={(mode) => setAlert(kind, { mode })}
+      />
+      <SelectField<AlertSetting["sound"]>
+        label={gt`Its sound`}
+        value={studio.alerts[kind].sound}
+        options={[{ value: "default", label: gt`General sound` }, ...sounds]}
+        onChange={(sound) => {
+          setAlert(kind, { sound });
+          if (sound === "custom") pickFile(kind);
+        }}
+      />
+      {kind === "error" || kind === "secondaryLog" ? (
+        <SelectField<string>
+          label={gt`Time on screen`}
+          value={String(studio.alerts[kind].seconds ?? 0)}
+          options={[
+            ...[2, 5, 10, 15, 20, 30].map((value) => ({
+              value: String(value),
+              label: `${value} s`,
+            })),
+            { value: "0", label: gt`Until clicked` },
+          ]}
+          onChange={(seconds) => setAlert(kind, { seconds: Number(seconds) })}
+        />
+      ) : null}
+      <div className="flex justify-end gap-2">
+        {studio.alerts[kind].sound === "custom" ? (
+          <Button type="button" size="xs" variant="ghost" onClick={() => pickFile(kind)}>
+            {gt`Change the file`}
+          </Button>
+        ) : null}
+        <Button
+          type="button"
+          size="xs"
+          variant="outline"
+          aria-label={gt`Test ${{ name: alertNames[kind] }}`}
+          onClick={() =>
+            afterUnlock(() =>
+              ringAlert(kind, { title: alertNames[kind], body: gt`This is a test.` }, true),
+            )
+          }
+        >
+          {gt`Test`}
+        </Button>
+      </div>
+    </div>
+  );
 
   return (
     <>
@@ -126,52 +187,12 @@ export function NotificationSection() {
         />
         <Hint>{gt`The speaker button above the sidebar mutes every sound.`}</Hint>
       </Group>
+      <Group title={gt`Log alerts`}>
+        {(["error", "secondaryLog"] as const).map(alertRow)}
+        <Hint>{gt`Essential logs are real failures. Secondary logs are diagnostics that block nothing, such as a connector that is not installed.`}</Hint>
+      </Group>
       <Group title={gt`Alerts`}>
-        {ALERT_KINDS.map((kind) => (
-          <div key={kind} className="flex flex-col gap-1 border-b pb-2 last:border-b-0">
-            <span className="font-medium">{alertNames[kind]}</span>
-            <SelectField<AlertSetting["mode"]>
-              label={gt`Alert me with`}
-              value={studio.alerts[kind].mode}
-              options={[
-                { value: "both", label: gt`Sound and notification` },
-                { value: "sound", label: gt`Sound only` },
-                { value: "notification", label: gt`Notification only` },
-                { value: "off", label: gt`Nothing (off)` },
-              ]}
-              onChange={(mode) => setAlert(kind, { mode })}
-            />
-            <SelectField<AlertSetting["sound"]>
-              label={gt`Its sound`}
-              value={studio.alerts[kind].sound}
-              options={[{ value: "default", label: gt`General sound` }, ...sounds]}
-              onChange={(sound) => {
-                setAlert(kind, { sound });
-                if (sound === "custom") pickFile(kind);
-              }}
-            />
-            <div className="flex justify-end gap-2">
-              {studio.alerts[kind].sound === "custom" ? (
-                <Button type="button" size="xs" variant="ghost" onClick={() => pickFile(kind)}>
-                  {gt`Change the file`}
-                </Button>
-              ) : null}
-              <Button
-                type="button"
-                size="xs"
-                variant="outline"
-                aria-label={gt`Test ${{ name: alertNames[kind] }}`}
-                onClick={() =>
-                  afterUnlock(() =>
-                    ringAlert(kind, { title: alertNames[kind], body: gt`This is a test.` }, true),
-                  )
-                }
-              >
-                {gt`Test`}
-              </Button>
-            </div>
-          </div>
-        ))}
+        {ALERT_KINDS.filter((kind) => kind !== "error" && kind !== "secondaryLog").map(alertRow)}
       </Group>
       <Group title={gt`Popup`}>
         <SliderField

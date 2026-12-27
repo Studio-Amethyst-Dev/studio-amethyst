@@ -6,9 +6,19 @@ import { scopedThreadKey } from "@t3tools/client-runtime/environment";
 import { PROVIDER_DISPLAY_NAMES } from "@t3tools/contracts/model";
 import type { ScopedThreadRef } from "@t3tools/contracts/environment";
 import { useGT, useLocale } from "gt-react";
-import { ArrowDownIcon, ArrowUpIcon, ClockIcon, PlusIcon, XIcon } from "lucide-react";
+import {
+  ArrowDownIcon,
+  ArrowUpIcon,
+  ClockIcon,
+  EyeIcon,
+  ListPlusIcon,
+  PlusIcon,
+  XIcon,
+} from "lucide-react";
+import { useState } from "react";
 
-import { newMessageId } from "../../lib/utils";
+import { useComposerDraftStore } from "../../composerDraftStore";
+import { newMessageId, randomUUID } from "../../lib/utils";
 import { tickTextContent } from "../../lib/tickTextContent";
 import {
   deriveProviderInstanceEntries,
@@ -23,8 +33,9 @@ import { Button } from "../ui/button";
 import { Menu, MenuItem, MenuPopup, MenuTrigger } from "../ui/menu";
 import { Textarea } from "../ui/textarea";
 import { toastManager } from "../ui/toast";
+import { AccountModelPicker } from "../claudeStartup/AccountModelPicker";
 import { useStudioSettings } from "../claudeSettings/studioSettings";
-import { type Cause, type Failure, type ThreadQueue } from "./runner";
+import { type Cause, type Failure, type QueueItem, type ThreadQueue } from "./runner";
 import { addPrompt, toggleDrawer, useAutoStore, useAutoView } from "./store";
 
 function useCauseText() {
@@ -35,6 +46,76 @@ function useCauseText() {
       : cause.kind === "text-loop"
         ? gt`The same text was repeated: ${{ text: cause.detail }}`
         : gt`No sign of activity for ${{ seconds: cause.detail }} seconds`;
+}
+
+/** The account and model one queued prompt runs on; none keeps the discussion's. */
+function ItemTarget(props: {
+  readonly item: QueueItem;
+  readonly onChange: (selection: QueueItem["selection"]) => void;
+}) {
+  const gt = useGT();
+  const entries = deriveProviderInstanceEntries(useAtomValue(primaryServerProvidersAtom));
+  const accountName = useAccountName();
+  const [open, setOpen] = useState(false);
+  const { selection } = props.item;
+  const entry = entries.find((item) => item.instanceId === selection?.instanceId);
+  return (
+    <div className="flex flex-col gap-1">
+      <Button
+        type="button"
+        size="xs"
+        variant="ghost"
+        className="self-start"
+        aria-expanded={open}
+        onClick={() => setOpen(!open)}
+      >
+        {entry && selection
+          ? `${accountName(entry, entries)} · ${selection.model}`
+          : gt`Same account and model`}
+      </Button>
+      {open ? (
+        <AccountModelPicker
+          entries={entries}
+          value={selection ?? { instanceId: "", model: "" }}
+          onChange={(value) => props.onChange(value.instanceId ? value : undefined)}
+        />
+      ) : null}
+    </div>
+  );
+}
+
+/** Every prompt of the queue with where it stands, in full. */
+function AllPrompts({ queue }: { readonly queue: ThreadQueue }) {
+  const gt = useGT();
+  const history = queue.history ?? [];
+  const last = history.at(-1);
+  const failed = new Set(queue.failures.map((failure) => failure.prompt));
+  const rows = [
+    ...history.map((item) => ({
+      item,
+      status: failed.has(item.text)
+        ? gt`Failed`
+        : item !== last || !queue.batch
+          ? gt`Done ✓`
+          : queue.paused
+            ? gt`Stopped`
+            : gt`Running…`,
+    })),
+    ...queue.items.map((item) => ({ item, status: gt`Waiting` })),
+  ];
+  return (
+    <ol className="flex max-h-64 flex-col gap-1 overflow-y-auto">
+      {rows.map(({ item, status }, index) => (
+        <li key={item.id} className="rounded-md border px-2 py-1">
+          <p className="flex justify-between gap-2 text-muted-foreground text-xs">
+            <span>{gt`Automatic prompt ${{ number: index + 1 }}`}</span>
+            <span>{status}</span>
+          </p>
+          <p className="whitespace-pre-wrap break-words text-sm select-text">{item.text}</p>
+        </li>
+      ))}
+    </ol>
+  );
 }
 
 function PromptList(props: {
@@ -51,92 +132,113 @@ function PromptList(props: {
       if (item) items.splice(index + step, 0, item);
       return { ...current, items };
     });
-  if (queue.items.length === 0) {
-    return (
-      <Button type="button" size="xs" variant="outline" onClick={() => onChange(addPrompt)}>
-        <PlusIcon />
-        {gt`Add an automatic prompt`}
-      </Button>
-    );
-  }
+  const add = (
+    <Button
+      type="button"
+      size="xs"
+      variant="outline"
+      className="self-start"
+      onClick={() => onChange(addPrompt)}
+    >
+      <PlusIcon />
+      {gt`Add a prompt`}
+    </Button>
+  );
+  if (queue.items.length === 0) return add;
   return (
-    <ol className="flex max-h-64 flex-col gap-2 overflow-y-auto">
-      {queue.items.map((item, index) => {
-        const name = gt`Automatic prompt ${{ number: index + 1 }}`;
-        return (
-          <li key={item.id} className="flex items-start gap-1">
-            <label className="flex min-w-0 flex-1 flex-col gap-0.5 text-muted-foreground text-xs">
-              {name}
-              <Textarea
-                aria-label={name}
-                data-auto-prompt={props.threadKey}
-                rows={2}
-                value={item.text}
-                onChange={(event) =>
-                  onChange((current) => ({
-                    ...current,
-                    items: current.items.map((other) =>
-                      other.id === item.id ? { ...other, text: event.target.value } : other,
-                    ),
-                  }))
-                }
-              />
-            </label>
-            <div className="flex flex-col pt-4">
-              <Button
-                type="button"
-                size="icon-xs"
-                variant="ghost"
-                disabled={index === 0}
-                data-tip={gt`Move up`}
-                aria-label={gt`Move up ${{ name }}`}
-                onClick={() => move(index, -1)}
-              >
-                <ArrowUpIcon />
-              </Button>
-              <Button
-                type="button"
-                size="icon-xs"
-                variant="ghost"
-                disabled={index === queue.items.length - 1}
-                data-tip={gt`Move down`}
-                aria-label={gt`Move down ${{ name }}`}
-                onClick={() => move(index, 1)}
-              >
-                <ArrowDownIcon />
-              </Button>
-            </div>
-            <div className="flex flex-col pt-4">
-              <Button
-                type="button"
-                size="icon-xs"
-                variant="ghost"
-                data-tip={gt`Add a prompt`}
-                aria-label={gt`Add a prompt after ${{ name }}`}
-                onClick={() => onChange((current) => addPrompt(current, index))}
-              >
-                <PlusIcon />
-              </Button>
-              <Button
-                type="button"
-                size="icon-xs"
-                variant="ghost"
-                data-tip={gt`Delete`}
-                aria-label={gt`Delete ${{ name }}`}
-                onClick={() =>
-                  onChange((current) => ({
-                    ...current,
-                    items: current.items.filter((other) => other.id !== item.id),
-                  }))
-                }
-              >
-                <XIcon />
-              </Button>
-            </div>
-          </li>
-        );
-      })}
-    </ol>
+    <>
+      <ol className="flex max-h-64 flex-col gap-2 overflow-y-auto">
+        {queue.items.map((item, index) => {
+          const name = gt`Automatic prompt ${{ number: index + 1 }}`;
+          return (
+            <li key={item.id} className="flex items-start gap-1">
+              <div className="flex min-w-0 flex-1 flex-col">
+                <label className="flex min-w-0 flex-1 flex-col gap-0.5 text-muted-foreground text-xs">
+                  {name}
+                  <Textarea
+                    aria-label={name}
+                    data-auto-prompt={props.threadKey}
+                    rows={2}
+                    value={item.text}
+                    onChange={(event) =>
+                      onChange((current) => ({
+                        ...current,
+                        items: current.items.map((other) =>
+                          other.id === item.id ? { ...other, text: event.target.value } : other,
+                        ),
+                      }))
+                    }
+                  />
+                </label>
+                <ItemTarget
+                  item={item}
+                  onChange={(selection) =>
+                    onChange((current) => ({
+                      ...current,
+                      items: current.items.map((other) =>
+                        other.id === item.id ? { ...other, selection } : other,
+                      ),
+                    }))
+                  }
+                />
+              </div>
+              <div className="flex flex-col pt-4">
+                <Button
+                  type="button"
+                  size="icon-xs"
+                  variant="ghost"
+                  disabled={index === 0}
+                  data-tip={gt`Move up`}
+                  aria-label={gt`Move up ${{ name }}`}
+                  onClick={() => move(index, -1)}
+                >
+                  <ArrowUpIcon />
+                </Button>
+                <Button
+                  type="button"
+                  size="icon-xs"
+                  variant="ghost"
+                  disabled={index === queue.items.length - 1}
+                  data-tip={gt`Move down`}
+                  aria-label={gt`Move down ${{ name }}`}
+                  onClick={() => move(index, 1)}
+                >
+                  <ArrowDownIcon />
+                </Button>
+              </div>
+              <div className="flex flex-col pt-4">
+                <Button
+                  type="button"
+                  size="icon-xs"
+                  variant="ghost"
+                  data-tip={gt`Add a prompt`}
+                  aria-label={gt`Add a prompt after ${{ name }}`}
+                  onClick={() => onChange((current) => addPrompt(current, index))}
+                >
+                  <PlusIcon />
+                </Button>
+                <Button
+                  type="button"
+                  size="icon-xs"
+                  variant="ghost"
+                  data-tip={gt`Delete`}
+                  aria-label={gt`Delete ${{ name }}`}
+                  onClick={() =>
+                    onChange((current) => ({
+                      ...current,
+                      items: current.items.filter((other) => other.id !== item.id),
+                    }))
+                  }
+                >
+                  <XIcon />
+                </Button>
+              </div>
+            </li>
+          );
+        })}
+      </ol>
+      {add}
+    </>
   );
 }
 
@@ -212,6 +314,8 @@ function QueueDrawerModule({ threadRef }: { readonly threadRef: ScopedThreadRef 
   const limited = quota || budgetResetMs !== undefined;
   const entry = providers.find((item) => item.instanceId === shell?.modelSelection.instanceId);
   const failure = queue.failures.at(-1);
+  const [showAll, setShowAll] = useState(false);
+  const sentCount = queue.history?.length ?? 0;
   const queueDone = queue.items.length === 0;
 
   const runElsewhere = async (instanceId: (typeof providers)[number]["instanceId"]) => {
@@ -246,7 +350,7 @@ function QueueDrawerModule({ threadRef }: { readonly threadRef: ScopedThreadRef 
     }
   };
 
-  if (!open && !limited && !stalled && queueDone && !failure) return null;
+  if (!open && !limited && !stalled && queueDone && !failure && sentCount === 0) return null;
   return (
     <div className="pointer-events-auto mb-1 flex flex-col gap-2 rounded-lg border border-primary/35 bg-card p-2">
       <div className="flex items-center gap-2">
@@ -264,6 +368,17 @@ function QueueDrawerModule({ threadRef }: { readonly threadRef: ScopedThreadRef 
             {gt`Attempt ${{ attempt: queue.attempts }}/${{ max: maxRetries }}`}
           </span>
         ) : null}
+        <Button
+          type="button"
+          size="icon-xs"
+          variant={showAll ? "secondary" : "ghost"}
+          data-tip={gt`See every prompt`}
+          aria-label={gt`See every prompt`}
+          aria-pressed={showAll}
+          onClick={() => setShowAll(!showAll)}
+        >
+          <EyeIcon />
+        </Button>
         {queue.paused ? (
           <Button
             type="button"
@@ -373,6 +488,23 @@ function QueueDrawerModule({ threadRef }: { readonly threadRef: ScopedThreadRef 
         </div>
       ) : null}
 
+      {showAll ? (
+        <>
+          <AllPrompts queue={queue} />
+          {sentCount > 0 ? (
+            <Button
+              type="button"
+              size="xs"
+              variant="ghost"
+              className="self-start"
+              onClick={() => change((current) => ({ ...current, history: [] }))}
+            >
+              {gt`Clear the history`}
+            </Button>
+          ) : null}
+        </>
+      ) : null}
+
       {open || limited ? (
         <>
           <PromptList threadKey={threadKey} queue={queue} onChange={change} />
@@ -419,21 +551,59 @@ function QueueButtonModule({ threadRef }: { readonly threadRef: ScopedThreadRef 
   const threadKey = scopedThreadKey(threadRef);
   const { queueFor, update } = useAutoStore();
   const count = queueFor(threadKey).items.length;
+  const hasText = useComposerDraftStore(
+    (store) => (store.getComposerDraft(threadRef)?.prompt.trim() ?? "") !== "",
+  );
+  const enqueue = () => {
+    const drafts = useComposerDraftStore.getState();
+    const draft = drafts.getComposerDraft(threadRef);
+    const text = draft?.prompt.trim();
+    if (!text) return;
+    const provider = draft?.activeProvider;
+    const selection = provider ? draft?.modelSelectionByProvider[provider] : undefined;
+    update(threadKey, (queue) => ({
+      ...queue,
+      items: [
+        ...queue.items.filter((item) => item.text.trim() !== ""),
+        {
+          id: randomUUID(),
+          text,
+          ...(selection
+            ? { selection: { instanceId: selection.instanceId, model: selection.model } }
+            : {}),
+        },
+      ],
+    }));
+    drafts.setPrompt(threadRef, "");
+  };
   return (
-    <Button
-      type="button"
-      size="icon-xs"
-      variant="ghost"
-      data-tip={gt`Prompt queue`}
-      aria-label={gt`Add to the automatic queue`}
-      data-feature="queue"
-      onClick={() => {
-        if (count === 0) update(threadKey, addPrompt);
-        toggleDrawer(threadKey);
-      }}
-    >
-      <ClockIcon />
-    </Button>
+    <>
+      <Button
+        type="button"
+        size="icon-xs"
+        variant="ghost"
+        disabled={!hasText}
+        data-tip={gt`+ Add to the queue`}
+        aria-label={gt`+ Add to the queue`}
+        onClick={enqueue}
+      >
+        <ListPlusIcon />
+      </Button>
+      <Button
+        type="button"
+        size="icon-xs"
+        variant="ghost"
+        data-tip={gt`Prompt queue`}
+        aria-label={gt`Add to the automatic queue`}
+        data-feature="queue"
+        onClick={() => {
+          if (count === 0) update(threadKey, addPrompt);
+          toggleDrawer(threadKey);
+        }}
+      >
+        <ClockIcon />
+      </Button>
+    </>
   );
 }
 

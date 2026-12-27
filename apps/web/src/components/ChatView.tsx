@@ -1,4 +1,6 @@
 import { QueueDrawer } from "./claudeAuto/QueueDrawer";
+import { DuoStage } from "./claudeDuo/DuoStage";
+import { TabStrip } from "./claudeTabs/TabStrip";
 import { useAutoCompaction } from "./claudeSaver/useAutoCompaction";
 import { LogsButton } from "./claudeLogs/LogsButton";
 import { GlobalSearch } from "./claudeSearch/GlobalSearch";
@@ -4267,67 +4269,87 @@ export default function ChatView(props: ChatViewProps) {
         onMouseUp={preventMiddleClickPasteOutsideEditable}
       >
         {embedded ? null : (
-          <header
-            ref={threadPanelPopoverAnchorRef}
-            data-chat-header
-            className={cn(
-              "relative bg-background [[data-panel-animations=true]_&]:motion-safe:transition-[padding-left] [[data-panel-animations=true]_&]:motion-safe:duration-(--panel-animation-duration) [[data-panel-animations=true]_&]:motion-safe:ease-out",
-              isElectron
-                ? cn(
-                    "drag-region flex h-[var(--workspace-topbar-height)] min-h-[var(--workspace-topbar-height)] shrink-0 items-center px-3 sm:px-5",
-                    reserveTitleBarControlInset &&
-                      !inlineRightPanelOwnsTitleBar &&
-                      "wco:pr-(--workspace-native-controls-inset)",
-                  )
-                : "flex h-[var(--workspace-topbar-height)] min-h-[var(--workspace-topbar-height)] shrink-0 items-center pl-(--workspace-gutter-start) pr-(--workspace-gutter-end)",
-              COLLAPSED_SIDEBAR_TITLEBAR_INSET_CLASS,
-            )}
-          >
-            {isElectron && rightPanelControlsAtRoot ? (
-              <span
-                aria-hidden
-                className="pointer-events-none fixed top-[var(--workspace-controls-top)] right-[var(--workspace-controls-right)] h-[var(--workspace-topbar-height)] w-28 [-webkit-app-region:no-drag]"
+          <>
+            <header
+              ref={threadPanelPopoverAnchorRef}
+              data-chat-header
+              className={cn(
+                "relative bg-background [[data-panel-animations=true]_&]:motion-safe:transition-[padding-left] [[data-panel-animations=true]_&]:motion-safe:duration-(--panel-animation-duration) [[data-panel-animations=true]_&]:motion-safe:ease-out",
+                isElectron
+                  ? cn(
+                      "drag-region flex h-[var(--workspace-topbar-height)] min-h-[var(--workspace-topbar-height)] shrink-0 items-center px-3 sm:px-5",
+                      reserveTitleBarControlInset &&
+                        !inlineRightPanelOwnsTitleBar &&
+                        "wco:pr-(--workspace-native-controls-inset)",
+                    )
+                  : "flex h-[var(--workspace-topbar-height)] min-h-[var(--workspace-topbar-height)] shrink-0 items-center pl-(--workspace-gutter-start) pr-(--workspace-gutter-end)",
+                COLLAPSED_SIDEBAR_TITLEBAR_INSET_CLASS,
+              )}
+            >
+              {isElectron && rightPanelControlsAtRoot ? (
+                <span
+                  aria-hidden
+                  className="pointer-events-none fixed top-[var(--workspace-controls-top)] right-[var(--workspace-controls-right)] h-[var(--workspace-topbar-height)] w-28 [-webkit-app-region:no-drag]"
+                />
+              ) : null}
+              {!rightPanelControlsAtRoot && !rightPanelControlsInPanel ? panelLayoutControls : null}
+              {inlineRightPanelOwnsTitleBar ? threadPanelHeaderControl : null}
+              <ChatHeader
+                activeThreadEnvironmentId={activeThread.environmentId}
+                activeThreadId={activeThread.id}
+                isServerThread={isServerThread}
+                activeThreadTitle={headerTitle}
+                endAccessory={
+                  <>
+                    <GlobalSearch
+                      thread={isServerThread ? { id: activeThread.id, title: headerTitle } : null}
+                    />
+                    <LogsButton />
+                  </>
+                }
+                titleAccessory={<span ref={setAccountSlot} className="ms-1 flex shrink-0" />}
+                activeThreadLinkOrigin={
+                  activeThreadShell?.linkOrigin == null
+                    ? null
+                    : (originEnvironmentLabel ?? activeThreadShell.linkOrigin.label)
+                }
+                activeProject={activeProject ?? null}
+                originTitle={originLink?.title ?? null}
+                originDescription={originLink?.description ?? null}
+                onOpenOrigin={openOriginStable}
+                originThreadEnvironmentId={originRef?.environmentId}
+                originThreadId={originRef?.threadId}
+                rightPanelOpen={inlineRightPanelOwnsTitleBar}
+                // A pop-out is pinned to its thread, so its project is a label there.
+                {...(poppedOut
+                  ? {}
+                  : { onNewThreadInProject: handleNewThreadInActiveProjectStable })}
+                {...(activeDraftLogicalProjectKey
+                  ? { onOpenProjectSettings: handleOpenDraftProjectSettingsStable }
+                  : {})}
+                {...(threadFindEnabled ? { onFindInThread: openThreadFindStable } : {})}
               />
-            ) : null}
-            {!rightPanelControlsAtRoot && !rightPanelControlsInPanel ? panelLayoutControls : null}
-            {inlineRightPanelOwnsTitleBar ? threadPanelHeaderControl : null}
-            <ChatHeader
-              activeThreadEnvironmentId={activeThread.environmentId}
-              activeThreadId={activeThread.id}
-              isServerThread={isServerThread}
-              activeThreadTitle={headerTitle}
-              endAccessory={
-                <>
-                  <GlobalSearch
-                    thread={isServerThread ? { id: activeThread.id, title: headerTitle } : null}
-                  />
-                  <LogsButton />
-                </>
-              }
-              titleAccessory={<span ref={setAccountSlot} className="ms-1 flex shrink-0" />}
-              activeThreadLinkOrigin={
-                activeThreadShell?.linkOrigin == null
-                  ? null
-                  : (originEnvironmentLabel ?? activeThreadShell.linkOrigin.label)
-              }
-              activeProject={activeProject ?? null}
-              originTitle={originLink?.title ?? null}
-              originDescription={originLink?.description ?? null}
-              onOpenOrigin={openOriginStable}
-              originThreadEnvironmentId={originRef?.environmentId}
-              originThreadId={originRef?.threadId}
-              rightPanelOpen={inlineRightPanelOwnsTitleBar}
-              // A pop-out is pinned to its thread, so its project is a label there.
-              {...(poppedOut ? {} : { onNewThreadInProject: handleNewThreadInActiveProjectStable })}
-              {...(activeDraftLogicalProjectKey
-                ? { onOpenProjectSettings: handleOpenDraftProjectSettingsStable }
-                : {})}
-              {...(threadFindEnabled ? { onFindInThread: openThreadFindStable } : {})}
-            />
-          </header>
+            </header>
+            {poppedOut ? null : (
+              <TabStrip
+                kind={draftId ? "draft" : "thread"}
+                environmentId={draftId ? "" : routeThreadRef.environmentId}
+                id={draftId ?? routeThreadRef.threadId}
+              />
+            )}
+          </>
         )}
 
         <div className="relative flex min-h-0 min-w-0 flex-1">
+          {embedded ? null : (
+            <DuoStage
+              environmentId={activeThread.environmentId}
+              threadId={activeThread.id}
+              projectId={activeThread.projectId}
+              isServerThread={isServerThread}
+              {...(draftId ? { draftId } : {})}
+            />
+          )}
           <ThreadFindCanvas
             findOptions={{
               skills: timelineSkills,

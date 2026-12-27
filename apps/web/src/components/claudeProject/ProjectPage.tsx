@@ -17,6 +17,7 @@ import { serverEnvironment } from "../../state/server";
 import { useAtomCommand } from "../../state/use-atom-command";
 import { buildThreadRouteParams } from "../../threadRoutes";
 import { Button } from "../ui/button";
+import { TabStrip } from "../claudeTabs/TabStrip";
 import { Dialog, DialogHeader, DialogPanel, DialogPopup, DialogTitle } from "../ui/dialog";
 import { Input } from "../ui/input";
 import { Spinner } from "../ui/spinner";
@@ -117,6 +118,7 @@ function ProjectPageModule(props: {
     <div className="flex h-full min-h-0 w-full flex-col">
       {/* Clears the window buttons and the closed sidebar's toggle. */}
       <WorkspacePageHeader electron={isElectron} />
+      <TabStrip kind="project" environmentId={props.environmentId} id={props.projectId} />
       <div className="min-h-0 flex-1 overflow-y-auto">
         <WorkspacePageContainer width="expanded">
           <header className="flex items-center gap-3">

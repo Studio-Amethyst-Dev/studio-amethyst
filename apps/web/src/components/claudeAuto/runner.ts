@@ -13,6 +13,8 @@ export interface Cause {
 export interface QueueItem {
   readonly id: string;
   readonly text: string;
+  /** The account and model this prompt asked for; the thread's own when absent. */
+  readonly selection?: { readonly instanceId: string; readonly model: string } | undefined;
 }
 
 export interface Failure {
@@ -24,6 +26,8 @@ export interface Failure {
 
 export interface ThreadQueue {
   readonly items: ReadonlyArray<QueueItem>;
+  /** The prompts this batch has sent, oldest first; the last one may still be running. */
+  readonly history?: ReadonlyArray<QueueItem> | undefined;
   readonly paused: boolean;
   /** Set once a reply ran with prompts waiting, or by Start: typing alone never sends. */
   readonly armed: boolean;
@@ -151,6 +155,7 @@ export function applyAction(
         interrupting: undefined,
         sent,
         batch: true,
+        history: [...(queue.batch ? (queue.history ?? []) : []), action.item].slice(-50),
       };
     case "pause":
       return { ...queue, paused: true, sent: undefined, ackRunId: context.run?.id };

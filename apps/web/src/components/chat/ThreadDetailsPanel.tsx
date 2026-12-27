@@ -15,6 +15,7 @@ import ProjectScriptsControl, { type ProjectScriptActionResult } from "../Projec
 import { T } from "gt-react";
 import { useState, type ComponentProps, type ReactNode } from "react";
 import { ThreadDetailsCard } from "./ThreadDetailsCard";
+import { DuoCard } from "../claudeDuo/DuoCard";
 import { PromptHistory } from "../claudeHistory/PromptHistory";
 import { SkillFailures } from "../claudeSkills/SkillFailures";
 import { OpenInPicker } from "./OpenInPicker";
@@ -373,6 +374,7 @@ export function ThreadDetailsPanel(props: ThreadDetailsPanelProps) {
                 projectId={props.projectId}
                 isServerThread={props.isServerThread}
               />
+              <DuoCard environmentId={props.environmentId} threadId={props.threadId} />
 
               {/* Shown only when no section above has content, so an emptied card can be refilled.
                   `:not(:empty)` instead of `>*` makes WebKit restyle the page for each added icon. */}

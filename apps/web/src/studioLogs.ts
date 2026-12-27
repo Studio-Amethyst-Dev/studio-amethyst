@@ -17,7 +17,9 @@ const Log = Schema.Struct({
   summary: Schema.String,
   fix: Schema.String,
   details: Schema.String,
+  level: Schema.optional(Schema.Literals(["essential", "secondary"])),
 });
+export type LogLevel = "essential" | "secondary";
 export type StudioLog = typeof Log.Type;
 
 const Store = Schema.Struct({
@@ -66,6 +68,8 @@ export function addLog(entry: {
   readonly summary: string;
   readonly fix: string;
   readonly details: string;
+  /** `secondary` is for diagnostics that block nothing. */
+  readonly level?: LogLevel;
   /** An incident with a key already recorded is not recorded twice. */
   readonly key?: string;
 }) {
@@ -81,7 +85,14 @@ export function addLog(entry: {
     ...store,
     next: store.next + 1,
     logs: [
-      { id: store.next, at, summary: entry.summary, fix: entry.fix, details },
+      {
+        id: store.next,
+        at,
+        summary: entry.summary,
+        fix: entry.fix,
+        details,
+        level: entry.level ?? "essential",
+      },
       ...store.logs,
     ].slice(0, MAX_LOGS),
     known: entry.key === undefined ? store.known : [entry.key, ...store.known].slice(0, MAX_KNOWN),
@@ -93,8 +104,17 @@ export function removeLog(id: number) {
   write({ ...store, logs: store.logs.filter((log) => log.id !== id) });
 }
 
-export function clearLogs() {
-  write({ ...read(), logs: [] });
+/** Older entries have no level: connector diagnostics among them blocked nothing. */
+export const logLevel = (log: Pick<StudioLog, "level" | "details">): LogLevel =>
+  log.level ?? (log.details.includes("Source: connector") ? "secondary" : "essential");
+
+/** Every log, or only those of one level. */
+export function clearLogs(level?: LogLevel) {
+  const store = read();
+  write({
+    ...store,
+    logs: level === undefined ? [] : store.logs.filter((log) => logLevel(log) !== level),
+  });
 }
 
 export function markLogsSeen() {
@@ -117,6 +137,7 @@ export const logFileName = (log: Pick<StudioLog, "id" | "at">) =>
 export const logText = (log: StudioLog) =>
   [
     logName(log),
+    `Level: ${logLevel(log)}`,
     "",
     "== Explanation ==",
     log.summary,

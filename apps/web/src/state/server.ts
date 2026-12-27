@@ -30,6 +30,7 @@ import { environmentSession } from "./session";
 import { reuseProvidersIgnoringCheckedAt } from "./serverProviders.logic";
 import { type ProviderUpdateCandidate } from "@t3tools/client-runtime/provider-update-all";
 import { reuseProviderUpdateCandidates } from "../components/ProviderUpdateLaunchNotification.logic";
+import { settleLimits } from "./limitReset";
 
 export const serverEnvironment = createServerEnvironmentAtoms(connectionAtomRuntime, {
   initialConfigValueAtom: environmentSession.initialConfigValueAtom,
@@ -144,10 +145,19 @@ export const primaryServerSettingsAtom = Atom.make(
   (get): ServerSettings => get(primaryServerConfigAtom)?.settings ?? DEFAULT_SERVER_SETTINGS,
 ).pipe(Atom.withLabel("web-primary-server-settings"));
 
-export const primaryServerProvidersAtom = Atom.make(
-  (get): ReadonlyArray<ServerProvider> =>
+export const primaryServerProvidersAtom = Atom.make((get): ReadonlyArray<ServerProvider> => {
+  const now = Date.now();
+  const { providers, nextAt } = settleLimits(
     get(primaryServerConfigAtom)?.providers ?? EMPTY_SERVER_PROVIDERS,
-).pipe(Atom.withLabel("web-primary-server-providers"));
+    now,
+  );
+  if (nextAt !== null) {
+    // Longer delays overflow the timer; waking early only schedules it again.
+    const timer = setTimeout(() => get.refreshSelf(), Math.min(nextAt - now, 2 ** 31 - 1));
+    get.addFinalizer(() => clearTimeout(timer));
+  }
+  return providers;
+}).pipe(Atom.withLabel("web-primary-server-providers"));
 
 /** Without a primary, global shortcuts follow unscoped Settings. */
 export function createShortcutKeybindingsAtom(input: {

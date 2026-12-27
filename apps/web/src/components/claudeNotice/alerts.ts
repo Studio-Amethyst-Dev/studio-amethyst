@@ -12,7 +12,7 @@ export function ringAlert(
   test = false,
 ): void {
   const { alerts, systemNotifications } = readStudioSettings();
-  const { mode } = alerts[kind];
+  const { mode, seconds } = alerts[kind];
   if (mode === "off") return;
   if (mode !== "notification" && (test || isSoundOn())) playAlertTone(kind, test);
   if (mode === "sound") return;
@@ -20,6 +20,7 @@ export function ringAlert(
     type: kind === "error" ? "error" : kind.endsWith("Limit") ? "warning" : "info",
     title: text.title,
     description: text.body,
+    ...(seconds === undefined ? {} : { timeout: seconds * 1000 }),
   });
   if (
     systemNotifications === "off" ||

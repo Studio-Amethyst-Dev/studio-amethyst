@@ -349,6 +349,51 @@ function useVersion04(): ReadonlyArray<Feature> {
   ];
 }
 
+function useVersion05(): ReadonlyArray<Feature> {
+  const gt = useGT();
+  return [
+    {
+      id: "log-levels",
+      target: settings("notifications"),
+      title: gt`Essential and secondary logs`,
+      what: gt`Real failures are essential and alert you. Diagnostics that block nothing, such as a connector that is not installed, are secondary and recorded silently.`,
+      how: gt`Open the violet gear, then “Notifications”, and set the mode, sound and time on screen of each level. In the log center, filter, download or delete by level.`,
+    },
+    {
+      id: "tabs",
+      target: thread("tabs"),
+      title: gt`Tabs for discussions and projects`,
+      what: gt`Keeps several discussions and projects open side by side, each with its own connector, account and model. Their answers run at the same time.`,
+      how: gt`Click “+” above the discussion to open a new discussion, a project or a recent discussion. Click “×” to close a tab.`,
+    },
+    {
+      id: "duo",
+      target: {
+        where: "thread",
+        selector: '[data-feature="duo"]',
+        open: ['[data-feature="details"]'],
+      },
+      title: gt`Multi-AI Duo mode`,
+      what: gt`Sends one message to two to four AIs and shows their answers in columns, each with its tokens and timer. Text only: attachments are not sent.`,
+      how: gt`Open the thread details and click “Duo”, choose each AI, write your message and click “Send to all”. “Keep this response” continues with that AI.`,
+    },
+    {
+      id: "limit-reset",
+      target: sidebar("quota"),
+      title: gt`Limits renewed to the second`,
+      what: gt`As soon as a session or weekly reset time is reached, the window shows 0 % used, the warning lifts, the provider is asked again and the “limit renewed” alert plays.`,
+      how: gt`Nothing to do. The reset time and countdown are shown in “Quotas and budget”.`,
+    },
+    {
+      id: "queue-view",
+      target: thread("queue"),
+      title: gt`Prompt queue: see everything and add while it runs`,
+      what: gt`Lists every prompt as done, running or waiting, and takes new ones at any time, each on the account and model you choose.`,
+      how: gt`Click “+ Add to the queue” beside Send to queue what you typed. In the queue, use the eye button to see every prompt and “Add a prompt” to write one.`,
+    },
+  ];
+}
+
 export function ChangelogSection(props: {
   readonly close: () => void;
   readonly showSection: (section: SectionId) => void;
@@ -362,10 +407,15 @@ export function ChangelogSection(props: {
       `${feature.title} ${feature.what} ${feature.how}`.toLowerCase().includes(wanted),
     );
   const versions = [
-    { title: gt`Version 0.4`, features: matching(useVersion04()) },
-    { title: gt`Version 0.3`, features: matching(useVersion03()) },
-    { title: gt`Version 0.2`, features: matching(useVersion02()) },
-    { title: gt`Version 0.1: Studio Violet edition`, features: matching(useVersion01()) },
+    { title: gt`Version 0.5`, date: "27/12/2026", features: matching(useVersion05()) },
+    { title: gt`Version 0.4`, date: "26/12/2026", features: matching(useVersion04()) },
+    { title: gt`Version 0.3`, date: "26/12/2026", features: matching(useVersion03()) },
+    { title: gt`Version 0.2`, date: "26/12/2026", features: matching(useVersion02()) },
+    {
+      title: gt`Version 0.1: Studio Violet edition`,
+      date: "26/12/2026",
+      features: matching(useVersion01()),
+    },
   ];
   const go = async (target: Feature["target"]) => {
     if (!("section" in target)) return goToFeature(target);
@@ -388,7 +438,7 @@ export function ChangelogSection(props: {
           <div key={version.title} className="flex flex-col gap-1">
             <p className="self-start rounded-full bg-primary/25 px-3 py-1 font-medium">
               {version.title}
-              <span className="text-muted-foreground"> · 26/12/2026</span>
+              <span className="text-muted-foreground"> · {version.date}</span>
             </p>
             {version.features.map((feature) => (
               <details key={feature.id} className="rounded-lg border bg-card px-3 py-2">

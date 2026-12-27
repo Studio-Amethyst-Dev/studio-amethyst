@@ -10,8 +10,15 @@ const CauseSchema = Schema.Struct({
   detail: Schema.String,
 });
 
+const Item = Schema.Struct({
+  id: Schema.String,
+  text: Schema.String,
+  selection: Schema.optional(Schema.Struct({ instanceId: Schema.String, model: Schema.String })),
+});
+
 const Queue = Schema.Struct({
-  items: Schema.Array(Schema.Struct({ id: Schema.String, text: Schema.String })),
+  items: Schema.Array(Item),
+  history: Schema.optional(Schema.Array(Item)),
   paused: Schema.Boolean,
   armed: Schema.Boolean,
   attempts: Schema.Number,

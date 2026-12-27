@@ -48,6 +48,7 @@ export const ALERT_KINDS = [
   "queueStart",
   "queueEnd",
   "error",
+  "secondaryLog",
 ] as const;
 export type AlertKind = (typeof ALERT_KINDS)[number];
 
@@ -55,12 +56,18 @@ const Alert = Schema.Struct({
   mode: Schema.Literals(["both", "sound", "notification", "off"]),
   /** `default` follows the general sound. */
   sound: Schema.Literals(["default", ...SOUND_IDS]),
+  /** Time on screen of the notification; 0 stays until clicked. Log alerts only. */
+  seconds: Schema.optional(Schema.Number),
 });
 export type AlertSetting = typeof Alert.Type;
 
-const DEFAULT_ALERTS = Object.fromEntries(
-  ALERT_KINDS.map((kind) => [kind, { mode: "both", sound: "default" }]),
-) as Readonly<Record<AlertKind, AlertSetting>>;
+const DEFAULT_ALERTS = {
+  ...(Object.fromEntries(
+    ALERT_KINDS.map((kind) => [kind, { mode: "both", sound: "default" }]),
+  ) as Record<AlertKind, AlertSetting>),
+  error: { mode: "both", sound: "default", seconds: 10 },
+  secondaryLog: { mode: "off", sound: "default", seconds: 5 },
+} satisfies Readonly<Record<AlertKind, AlertSetting>>;
 
 const Fields = {
   /** `model` and `paid` both summarise with a text generator; `cloud` compacts locally. */
@@ -109,11 +116,13 @@ const Fields = {
 export const usesModelSummary = (engine: (typeof Fields)["compactionEngine"]["Type"]) =>
   engine === "model" || engine === "paid";
 
-const Saved = Schema.Struct(
-  Object.fromEntries(
+const Saved = Schema.Struct({
+  ...(Object.fromEntries(
     Object.entries(Fields).map(([key, field]) => [key, Schema.optional(field)]),
-  ) as { [Key in keyof typeof Fields]: Schema.optional<(typeof Fields)[Key]> },
-);
+  ) as { [Key in keyof typeof Fields]: Schema.optional<(typeof Fields)[Key]> }),
+  // Settings saved before an alert existed must still load.
+  alerts: Schema.optional(Schema.Record(Schema.String, Alert)),
+});
 const Full = Schema.Struct(Fields);
 export type StudioSettings = typeof Full.Type;
 
@@ -182,7 +191,10 @@ export function parseStudioSettings(raw: string | null): StudioSettings {
       return [key, /^#[0-9a-f]{6}$/i.test(color ?? "") ? color : DEFAULT_THEME_COLORS[key]];
     }),
   ) as StudioSettings["themeColors"];
-  return { ...next, ...clamped, themeColors };
+  const alerts = Object.fromEntries(
+    ALERT_KINDS.map((kind) => [kind, { ...DEFAULT_ALERTS[kind], ...next.alerts[kind] }]),
+  ) as StudioSettings["alerts"];
+  return { ...next, ...clamped, themeColors, alerts };
 }
 
 const listeners = new Set<() => void>();

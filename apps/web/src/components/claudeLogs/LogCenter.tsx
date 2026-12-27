@@ -6,6 +6,8 @@ import { useCopyToClipboard } from "../../hooks/useCopyToClipboard";
 import {
   clearLogs,
   logFileName,
+  type LogLevel,
+  logLevel,
   logName,
   logText,
   markLogsSeen,
@@ -18,14 +20,51 @@ import { Button } from "../ui/button";
 import { Dialog, DialogHeader, DialogPanel, DialogPopup, DialogTitle } from "../ui/dialog";
 import { closeLogCenter, useLogCenterOpen } from "./hub";
 
+type Filter = "all" | LogLevel;
+const FILTERS: ReadonlyArray<Filter> = ["all", "essential", "secondary"];
+
+function LevelBadge({ level }: { readonly level: LogLevel }) {
+  const gt = useGT();
+  return (
+    <span
+      className={
+        level === "essential"
+          ? "shrink-0 rounded-full bg-destructive/25 px-1.5 text-3xs leading-4"
+          : "shrink-0 rounded-full bg-muted px-1.5 text-3xs text-muted-foreground leading-4"
+      }
+    >
+      {level === "essential" ? gt`Essential` : gt`Secondary`}
+    </span>
+  );
+}
+
 function LogList() {
   const gt = useGT();
   const { logs, next } = useLogStore();
   const { copyToClipboard, isCopied } = useCopyToClipboard();
   const [selected, setSelected] = useState<number | null>(null);
-  const [confirming, setConfirming] = useState(false);
-  const log = logs.find((entry) => entry.id === selected) ?? logs[0];
+  const [confirming, setConfirming] = useState<Filter | null>(null);
+  const [filter, setFilter] = useState<Filter>("all");
+  const of = (wanted: Filter) =>
+    wanted === "all" ? logs : logs.filter((entry) => logLevel(entry) === wanted);
+  const shown = of(filter);
+  const log = shown.find((entry) => entry.id === selected) ?? shown[0];
   const remove = gt`Delete`;
+  const tabs: Record<Filter, string> = {
+    all: gt`All`,
+    essential: gt`Essential logs`,
+    secondary: gt`Secondary logs`,
+  };
+  const downloads: Record<Filter, string> = {
+    all: gt`Download all logs`,
+    essential: gt`Download essential`,
+    secondary: gt`Download secondary`,
+  };
+  const deletions: Record<Filter, string> = {
+    all: gt`Delete all logs`,
+    essential: gt`Delete essential`,
+    secondary: gt`Delete secondary`,
+  };
 
   // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- stores in localStorage that the listed logs were read
   useEffect(markLogsSeen, [next]);
@@ -33,32 +72,56 @@ function LogList() {
   return (
     <div className="flex h-[min(36rem,70dvh)] gap-3 text-sm max-sm:flex-col">
       <div className="flex w-72 shrink-0 flex-col gap-2 max-sm:h-48 max-sm:w-full">
-        <Button
-          type="button"
-          size="sm"
-          variant="outline"
-          disabled={logs.length === 0}
-          onClick={() => downloadText("t3-logs.log", logs.map(logText).join("\n\n---\n\n"))}
-        >
-          <DownloadIcon />
-          {gt`Download all logs`}
-        </Button>
-        <Button
-          type="button"
-          size="sm"
-          variant="destructive-outline"
-          disabled={logs.length === 0}
-          onBlur={() => setConfirming(false)}
-          onClick={() => {
-            if (confirming) clearLogs();
-            setConfirming(!confirming);
-          }}
-        >
-          <Trash2Icon />
-          {confirming ? gt`Click again to delete all` : gt`Delete all logs`}
-        </Button>
+        {FILTERS.map((level) => (
+          <div key={level} className="flex gap-1">
+            <Button
+              type="button"
+              size="xs"
+              variant="outline"
+              className="min-w-0 flex-1 justify-start"
+              disabled={of(level).length === 0}
+              onClick={() =>
+                downloadText(`t3-logs-${level}.log`, of(level).map(logText).join("\n\n---\n\n"))
+              }
+            >
+              <DownloadIcon />
+              <span className="truncate">{downloads[level]}</span>
+            </Button>
+            <Button
+              type="button"
+              size="xs"
+              variant="destructive-outline"
+              disabled={of(level).length === 0}
+              data-tip={deletions[level]}
+              aria-label={deletions[level]}
+              onBlur={() => setConfirming(null)}
+              onClick={() => {
+                if (confirming !== level) return setConfirming(level);
+                clearLogs(level === "all" ? undefined : level);
+                setConfirming(null);
+              }}
+            >
+              <Trash2Icon />
+              {confirming === level ? gt`Confirm` : null}
+            </Button>
+          </div>
+        ))}
+        <div role="group" aria-label={gt`Level`} className="flex gap-1">
+          {FILTERS.map((level) => (
+            <Button
+              key={level}
+              type="button"
+              size="xs"
+              variant={filter === level ? "secondary" : "ghost"}
+              aria-pressed={filter === level}
+              onClick={() => setFilter(level)}
+            >
+              {level === "all" ? tabs.all : level === "essential" ? gt`Essential` : gt`Secondary`}
+            </Button>
+          ))}
+        </div>
         <ul className="min-h-0 flex-1 overflow-y-auto">
-          {logs.map((entry) => (
+          {shown.map((entry) => (
             <li key={entry.id} className="flex items-center gap-1">
               <Button
                 type="button"
@@ -69,6 +132,7 @@ function LogList() {
                 onClick={() => setSelected(entry.id)}
               >
                 <span className="truncate tabular-nums">{logName(entry)}</span>
+                <LevelBadge level={logLevel(entry)} />
               </Button>
               <Button
                 type="button"

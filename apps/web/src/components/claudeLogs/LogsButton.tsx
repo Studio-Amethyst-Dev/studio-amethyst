@@ -1,14 +1,14 @@
 import { useGT } from "gt-react";
 import { ScrollTextIcon } from "lucide-react";
 
-import { useLogStore } from "../../studioLogs";
+import { logLevel, useLogStore } from "../../studioLogs";
 import { Button } from "../ui/button";
 import { openLogCenter } from "./hub";
 
 export function LogsButton() {
   const gt = useGT();
   const { logs, seen } = useLogStore();
-  const unread = logs.filter((log) => log.id > seen).length;
+  const unread = logs.filter((log) => log.id > seen && logLevel(log) === "essential").length;
   const label = gt`Logs`;
   return (
     <span className="relative inline-flex shrink-0">

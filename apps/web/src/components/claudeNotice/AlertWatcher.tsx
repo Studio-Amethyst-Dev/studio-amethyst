@@ -1,11 +1,14 @@
 import { useAtomValue } from "@effect/atom-react";
+import { refreshUsageLimits } from "@t3tools/client-runtime/state/usage";
 import { useGT } from "gt-react";
 import { useEffect, useRef } from "react";
 
 import { useAccountName } from "../claudeAccounts/names";
 import { deriveProviderInstanceEntries } from "../../providerInstances";
-import { primaryServerProvidersAtom } from "../../state/server";
-import { useLogStore } from "../../studioLogs";
+import { usePrimaryEnvironmentId } from "../../state/environments";
+import { primaryServerProvidersAtom, serverEnvironment } from "../../state/server";
+import { useAtomCommand } from "../../state/use-atom-command";
+import { logLevel, useLogStore } from "../../studioLogs";
 import { limitAlert, ringAlert } from "./alerts";
 import { studioModule } from "./StudioErrorBoundary";
 
@@ -26,6 +29,33 @@ function AlertWatcherModule() {
   const providers = useAtomValue(primaryServerProvidersAtom);
   const { next, logs } = useLogStore();
   const lastLog = useRef(next);
+  const environmentId = usePrimaryEnvironmentId();
+  const refreshProviders = useAtomCommand(serverEnvironment.refreshProviders, {
+    reportFailure: false,
+  });
+  /** The resets already answered by asking the provider for its new figures. */
+  const refreshed = useRef(new Set<string>());
+
+  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- asks the provider for fresh limits once a window's reset time passes
+  useEffect(() => {
+    if (environmentId === null) return;
+    let due = false;
+    for (const provider of providers) {
+      for (const window of provider.usageLimits?.windows ?? []) {
+        if (!window.resetsAt || Date.parse(window.resetsAt) > Date.now()) continue;
+        const key = `${provider.instanceId}:${window.id}:${window.resetsAt}`;
+        if (refreshed.current.has(key)) continue;
+        refreshed.current.add(key);
+        due = true;
+      }
+    }
+    if (!due) return;
+    void refreshUsageLimits(
+      environmentId,
+      () => refreshProviders({ environmentId, input: { limitsOnly: true, fresh: true } }),
+      false,
+    );
+  }, [providers, environmentId, refreshProviders]);
 
   // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- alerts once per limit change and remembers it in localStorage
   useEffect(() => {
@@ -56,9 +86,16 @@ function AlertWatcherModule() {
   // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- alerts once when incidents are added to the log
   useEffect(() => {
     if (next <= lastLog.current) return;
+    const added = logs.filter((log) => log.id >= lastLog.current);
     lastLog.current = next;
-    const newest = logs[0];
-    if (newest) ringAlert("error", { title: gt`A problem was detected`, body: newest.summary });
+    // One alert per batch: an essential incident speaks for the diagnostics beside it.
+    const essential = added.find((log) => logLevel(log) === "essential");
+    const newest = essential ?? added[0];
+    if (!newest) return;
+    ringAlert(essential ? "error" : "secondaryLog", {
+      title: essential ? gt`A problem was detected` : gt`Diagnostic recorded`,
+      body: newest.summary,
+    });
   }, [next, logs, gt]);
 
   return null;

@@ -15,6 +15,17 @@ import { asText, skillOfCall } from "../claudeSkills/failures";
 const RECONNECT =
   "Open “Connect an AI account” and reconnect this account, then check that the service is reachable.";
 
+const CONNECTED_KEY = "t3code:studio-connected:v1";
+
+/** The connectors that have worked on this device: only their failures are essential. */
+function readConnected(): Set<string> {
+  try {
+    return new Set(JSON.parse(window.localStorage.getItem(CONNECTED_KEY) ?? "[]") as string[]);
+  } catch {
+    return new Set();
+  }
+}
+
 /** Records the incidents the app already knows about, wherever the user is. */
 function LogCollectorModule() {
   const providers = useAtomValue(primaryServerProvidersAtom);
@@ -30,13 +41,18 @@ function LogCollectorModule() {
 
   // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- records connector failures in localStorage
   useEffect(() => {
+    const connected = readConnected();
     for (const provider of providers) {
       if (!provider.enabled) continue;
       const signedOut = provider.auth.status === "unauthenticated";
+      if (provider.status === "ready" && !signedOut) connected.add(provider.instanceId);
       if (provider.status !== "error" && !signedOut) continue;
+      const essential =
+        connected.has(provider.instanceId) || provider.instanceId === selection?.instanceId;
       const reason = provider.message ?? (signedOut ? "Not signed in." : "No reason given.");
       addLog({
-        key: `connector:${provider.instanceId}:${reason}`,
+        key: `connector:${essential ? "essential:" : ""}${provider.instanceId}:${reason}`,
+        level: essential ? "essential" : "secondary",
         summary: `The connector "${provider.instanceId}" is not working: ${reason}`,
         fix: RECONNECT,
         details: [
@@ -48,7 +64,12 @@ function LogCollectorModule() {
         ].join("\n"),
       });
     }
-  }, [providers]);
+    try {
+      window.localStorage.setItem(CONNECTED_KEY, JSON.stringify([...connected]));
+    } catch {
+      // Without storage a failure counts as essential only for the connector on screen.
+    }
+  }, [providers, selection?.instanceId]);
 
   // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- records failed connections in localStorage
   useEffect(() => {
