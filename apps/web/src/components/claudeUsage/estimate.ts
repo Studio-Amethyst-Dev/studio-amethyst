@@ -41,22 +41,3 @@ export function expectedOutputTokens(input: {
   if (!measured || measured.outputTokens <= 0) return null;
   return Math.round(measured.outputTokens * COMPLEXITY[input.complexity]);
 }
-
-/**
- * Seconds left in a running turn, at the speed seen so far once it has written enough to tell.
- * 0 once it ran past what was expected, null when nothing is known.
- */
-export function remainingSeconds(input: {
-  readonly elapsedMs: number;
-  readonly expectedMs: number | undefined;
-  readonly generated: number;
-  readonly expectedOutput: number | null;
-}): number | null {
-  const { elapsedMs, expectedMs, generated, expectedOutput } = input;
-  if (expectedOutput !== null && generated >= 50 && elapsedMs >= 3_000) {
-    const left = expectedOutput - generated;
-    if (left > 0) return Math.ceil((left * elapsedMs) / generated / 1000);
-  }
-  if (expectedMs === undefined) return null;
-  return Math.max(0, Math.ceil((expectedMs - elapsedMs) / 1000));
-}

@@ -96,7 +96,13 @@ const isFastModel = (model: string) => /haiku|mini|flash|lite|nano/i.test(model)
 
 type Generators = ReadonlyArray<readonly [ProviderInstanceId, TextGeneratorConfig]>;
 
-function Status({ ready }: { readonly ready: boolean }) {
+function Status({
+  ready,
+  label,
+}: {
+  readonly ready: boolean;
+  readonly label?: string | undefined;
+}) {
   const gt = useGT();
   return (
     <span
@@ -104,7 +110,7 @@ function Status({ ready }: { readonly ready: boolean }) {
         ready ? "bg-success/16 text-success-foreground" : "bg-warning/16 text-warning-foreground"
       }`}
     >
-      {ready ? gt`Connected ✓` : gt`Not connected`}
+      {label ?? (ready ? gt`Connected ✓` : gt`Not connected`)}
     </span>
   );
 }
@@ -114,6 +120,8 @@ function Choice(props: {
   readonly detail: string;
   readonly checked: boolean;
   readonly ready: boolean;
+  /** Replaces the connection badge. */
+  readonly status?: string;
   readonly onSelect: () => void;
   readonly onConnect?: (() => void) | undefined;
 }) {
@@ -133,7 +141,7 @@ function Choice(props: {
           <Hint>{props.detail}</Hint>
         </span>
       </label>
-      <Status ready={props.ready} />
+      <Status ready={props.ready} label={props.status} />
       {props.onConnect ? (
         <Button type="button" size="xs" variant="outline" onClick={props.onConnect}>
           {gt`Connect now`}
@@ -319,6 +327,18 @@ export function CompactionSection() {
   ];
   return (
     <>
+      <Group title={gt`Built-in compaction`}>
+        <div data-feature="compaction-native">
+          <Choice
+            title={gt`Basic built-in compaction (native T3 Code)`}
+            detail={gt`The original compaction of T3 Code and of the discussion's provider (/compact). Nothing to set up; the summary uses your allowance.`}
+            checked={studio.compactionEngine === "native"}
+            ready
+            status={gt`Built-in · Ready ✓`}
+            onSelect={() => choose("native")}
+          />
+        </div>
+      </Group>
       <Group title={gt`Free or local compaction`}>
         <Choice
           title={gt`Local algorithmic compaction`}
@@ -414,13 +434,6 @@ export function CompactionSection() {
             ))}
           </>
         ) : null}
-        <Choice
-          title={gt`Your subscription (/compact)`}
-          detail={gt`The provider of the discussion summarises with its own model, which uses your allowance.`}
-          checked={studio.compactionEngine === "native"}
-          ready
-          onSelect={() => choose("native")}
-        />
       </Group>
       <Group title={gt`When to compact`}>
         <NumberField

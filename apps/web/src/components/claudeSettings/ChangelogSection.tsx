@@ -394,6 +394,26 @@ function useVersion05(): ReadonlyArray<Feature> {
   ];
 }
 
+function useVersion06(): ReadonlyArray<Feature> {
+  const gt = useGT();
+  return [
+    {
+      id: "compaction-native",
+      target: settings("compaction", '[data-feature="compaction-native"]'),
+      title: gt`Built-in compaction as a choice`,
+      what: gt`The native compaction of T3 Code and of the provider is listed first among the engines, ready without any setup. The choice is kept and travels with the Studio settings export.`,
+      how: gt`Open the violet gear, then “Compaction”, and pick “Basic built-in compaction”.`,
+    },
+    {
+      id: "live-eta",
+      target: thread("estimate"),
+      title: gt`Time left that counts down`,
+      what: gt`Counts the thinking down first, then follows the real writing speed. The estimate never climbs while the reply is written, and each connector and model is remembered after every finished turn.`,
+      how: gt`Send a message and look under “Working for”: the step, the time spent and the time left are shown.`,
+    },
+  ];
+}
+
 export function ChangelogSection(props: {
   readonly close: () => void;
   readonly showSection: (section: SectionId) => void;
@@ -407,6 +427,7 @@ export function ChangelogSection(props: {
       `${feature.title} ${feature.what} ${feature.how}`.toLowerCase().includes(wanted),
     );
   const versions = [
+    { title: gt`Version 0.6`, date: "27/12/2026", features: matching(useVersion06()) },
     { title: gt`Version 0.5`, date: "27/12/2026", features: matching(useVersion05()) },
     { title: gt`Version 0.4`, date: "26/12/2026", features: matching(useVersion04()) },
     { title: gt`Version 0.3`, date: "26/12/2026", features: matching(useVersion03()) },

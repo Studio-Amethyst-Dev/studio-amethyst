@@ -29,7 +29,7 @@ import { Spinner } from "../ui/spinner";
 import { backendForDriver, type Effort, effortOf, predictTurn, SESSION_OVERHEAD } from "./engine";
 import { complexityOf, imageTokens, textTokens } from "./estimate";
 import { LimitImpact } from "./LimitImpact";
-import { formatClock, useModelSpeeds, useReplyDurations } from "./timing";
+import { formatClock, useModelSpeeds } from "./timing";
 
 /** The strip above the prompt where the estimate is drawn. */
 export const EstimateSlotContext = createContext<HTMLElement | null>(null);
@@ -38,24 +38,6 @@ export const EstimateSlotContext = createContext<HTMLElement | null>(null);
 function useMeasuredSpeed(threadRef: ScopedThreadRef | null, model: string, effort: Effort) {
   const projection = useQuietThreadProjection(threadRef)?.projection;
   const [speeds, setSpeeds] = useModelSpeeds();
-  const [durations, setDurations] = useReplyDurations();
-  // The reasoning header counts down from the average reply.
-  const times = (projection?.runs ?? []).flatMap((run) =>
-    run.modelSelection.model === model &&
-    run.status === "completed" &&
-    run.startedAt &&
-    run.completedAt
-      ? [DateTime.toEpochMillis(run.completedAt) - DateTime.toEpochMillis(run.startedAt)]
-      : [],
-  );
-  const average =
-    times.length > 0 ? Math.round(times.reduce((sum, time) => sum + time, 0) / times.length) : null;
-  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- remembers the average in localStorage for new threads
-  useEffect(() => {
-    if (average !== null && durations[model] !== average) {
-      setDurations((current) => ({ ...current, [model]: average }));
-    }
-  }, [average, durations, model, setDurations]);
   let seconds = 0;
   let tokens = 0;
   let replies = 0;

@@ -19,20 +19,22 @@ import { useSaverStore } from "../claudeSaver/saver";
 import { useSkillLibrary } from "../claudeSkills/useSkillLibrary";
 import { beginTurn, endTurn, updateCalibration } from "./calibration";
 import { backendForDriver, effortOf, modelWeight, predictTurn, sessionUnits } from "./engine";
-import { complexityOf, imageTokens, remainingSeconds, textTokens } from "./estimate";
+import { complexityOf, imageTokens, textTokens } from "./estimate";
+import { finishEta, planEta, readLearned, sampleEta } from "./eta";
 import { LimitImpact } from "./LimitImpact";
 import { addLiveUsage } from "./live";
-import { formatClock, useModelSpeeds, useReplyDurations } from "./timing";
+import { formatClock, useModelSpeeds } from "./timing";
 
 /** What the reply has written so far, read without subscribing to every streamed word. */
-function generatedTokens(threadRef: ScopedThreadRef, runId: string): number {
+function generatedTokens(threadRef: ScopedThreadRef, runId: string, visibleOnly = false): number {
   const projection = appAtomRegistry.get(
     environmentThreadDetails.threadAtom(threadRef),
   )?.projection;
   if (!projection) return 0;
   return projection.turnItems.reduce(
     (sum, item) =>
-      item.runId === runId && (item.type === "assistant_message" || item.type === "reasoning")
+      item.runId === runId &&
+      (item.type === "assistant_message" || (!visibleOnly && item.type === "reasoning"))
         ? sum + textTokens(item.text)
         : sum,
     0,
@@ -62,6 +64,12 @@ function recordFinished(threadRef: ScopedThreadRef, runId: string) {
     appAtomRegistry
       .get(primaryServerProvidersAtom)
       .find((provider) => provider.instanceId === instanceId)?.driver ?? "";
+  finishEta(run.id, {
+    driver,
+    model,
+    effort: effortOf(run.modelSelection.options, backendForDriver(driver)),
+    outputTokens: generatedTokens(threadRef, run.id, true),
+  });
   const weight = modelWeight(backendForDriver(driver), model);
   const units = sessionUnits({ input, generated, weight });
   updateCalibration((state) => endTurn(state, instanceId, model, units));
@@ -77,7 +85,6 @@ function TurnProgressModule({ threadRef }: { readonly threadRef: ScopedThreadRef
   );
   const message = projection?.messages.find((entry) => entry.id === run?.userMessageId);
   const [speeds] = useModelSpeeds();
-  const [durations] = useReplyDurations();
   const { skills } = useSkillLibrary(threadRef.environmentId);
   const readFile = useAtomQueryRunner(projectEnvironment.readFile, { reportFailure: false });
   const [counted, setCounted] = useState<{
@@ -194,18 +201,34 @@ function TurnProgressModule({ threadRef }: { readonly threadRef: ScopedThreadRef
     providers.find((entry) => entry.instanceId === run.modelSelection.instanceId)?.driver ?? "";
   const backend = backendForDriver(driver);
   const input = counted?.runId === run.id ? counted.tokens : undefined;
+  const effort = effortOf(run.modelSelection.options, backend);
+  const complexity = complexityOf(message?.text ?? "");
   const prediction = predictTurn({
     backend,
-    effort: effortOf(run.modelSelection.options, backend),
-    complexity: complexityOf(message?.text ?? ""),
+    effort,
+    complexity,
     measured: speeds[model],
     inputTokens: input ?? 0,
   });
-  const expectedMs = prediction.seconds === null ? durations[model] : prediction.seconds * 1000;
   const expectedOutput =
     prediction.output === null ? null : prediction.reasoning + prediction.output;
   const number = new Intl.NumberFormat(locale);
   const host = durationClock(threadRef.environmentId, startMs);
+  const plan = planEta({
+    driver,
+    model,
+    effort,
+    complexity,
+    inputTokens: input ?? 0,
+    learned: readLearned(driver, model),
+  });
+  const sample = (nowMs: number) =>
+    sampleEta(run.id, {
+      nowMs,
+      startMs,
+      visible: generatedTokens(threadRef, run.id, true),
+      plan,
+    });
 
   return (
     <div
@@ -245,18 +268,19 @@ function TurnProgressModule({ threadRef }: { readonly threadRef: ScopedThreadRef
       <span
         ref={tickTextContent(
           (nowMs) => {
-            const left = remainingSeconds({
-              elapsedMs: nowMs - startMs,
-              expectedMs,
-              generated: generatedTokens(threadRef, run.id),
-              expectedOutput,
-            });
-            return left === null
-              ? gt`Estimated remaining: unknown`
-              : left === 0
-                ? gt`Estimated remaining: finishing…`
-                : gt`Estimated remaining: ~${{ time: formatClock(left * 1000) }}`;
+            const eta = sample(nowMs);
+            return eta.visible === 0
+              ? gt`Thinking…`
+              : gt`Writing (~${{ speed: number.format(Math.round(eta.speed ?? plan.speed)) }} tok/s)`;
           },
+          true,
+          host,
+        )}
+      />
+      <span
+        ref={tickTextContent(
+          (nowMs) =>
+            gt`Estimated remaining: ~${{ time: formatClock(sample(nowMs).remainingSeconds * 1000) }}`,
           true,
           host,
         )}
