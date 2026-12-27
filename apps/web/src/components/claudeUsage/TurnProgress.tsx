@@ -2,6 +2,7 @@ import { studioModule } from "../claudeNotice/StudioErrorBoundary";
 import { durationClock } from "@t3tools/client-runtime/clock";
 import type { ScopedThreadRef } from "@t3tools/contracts/environment";
 import * as DateTime from "effect/DateTime";
+import { useAtomValue } from "@effect/atom-react";
 import { useGT, useLocale } from "gt-react";
 import { useEffect, useEffectEvent, useState } from "react";
 
@@ -16,14 +17,9 @@ import { useAtomQueryRunner } from "../../state/use-atom-query-runner";
 import { primaryServerProvidersAtom } from "../../state/server";
 import { useSaverStore } from "../claudeSaver/saver";
 import { useSkillLibrary } from "../claudeSkills/useSkillLibrary";
-import {
-  complexityOf,
-  estimateSeconds,
-  expectedOutputTokens,
-  imageTokens,
-  remainingSeconds,
-  textTokens,
-} from "./estimate";
+import { beginTurn, endTurn, updateCalibration } from "./calibration";
+import { backendForDriver, effortOf, modelWeight, predictTurn, sessionUnits } from "./engine";
+import { complexityOf, imageTokens, remainingSeconds, textTokens } from "./estimate";
 import { LimitImpact } from "./LimitImpact";
 import { addLiveUsage } from "./live";
 import { formatClock, useModelSpeeds, useReplyDurations } from "./timing";
@@ -41,6 +37,34 @@ function generatedTokens(threadRef: ScopedThreadRef, runId: string): number {
         : sum,
     0,
   );
+}
+
+function recordFinished(threadRef: ScopedThreadRef, runId: string) {
+  const projection = appAtomRegistry.get(
+    environmentThreadDetails.threadAtom(threadRef),
+  )?.projection;
+  const run = projection?.runs.find((entry) => entry.id === runId);
+  if (!projection || !run || run.status !== "completed") return;
+  const attempts = new Set(
+    projection.attempts.flatMap((attempt) => (attempt.runId === run.id ? [attempt.id] : [])),
+  );
+  let input = 0;
+  let generated = 0;
+  for (const turn of projection.providerTurns) {
+    if (turn.runAttemptId === null || !attempts.has(turn.runAttemptId)) continue;
+    const usage = turn.turnTokenUsage ?? turn.tokenUsage;
+    const cached = usage?.cachedInputTokens ?? 0;
+    input += Math.max(0, (usage?.inputTokens ?? 0) - cached) + cached / 10;
+    generated += usage?.outputTokens ?? 0;
+  }
+  const { instanceId, model } = run.modelSelection;
+  const driver =
+    appAtomRegistry
+      .get(primaryServerProvidersAtom)
+      .find((provider) => provider.instanceId === instanceId)?.driver ?? "";
+  const weight = modelWeight(backendForDriver(driver), model);
+  const units = sessionUnits({ input, generated, weight });
+  updateCalibration((state) => endTurn(state, instanceId, model, units));
 }
 
 /** The running turn's tokens, time spent and time left. Counted as soon as a message is sent. */
@@ -143,22 +167,43 @@ function TurnProgressModule({ threadRef }: { readonly threadRef: ScopedThreadRef
     return () => window.clearInterval(timer);
   }, [runId]);
 
+  const providers = useAtomValue(primaryServerProvidersAtom);
+  // Measures what a finished turn cost its account, for the next estimate.
+  const startCalibration = useEffectEvent(() => {
+    if (!run) return;
+    const instanceId = run.modelSelection.instanceId;
+    const window = providers
+      .find((provider) => provider.instanceId === instanceId)
+      ?.usageLimits?.windows.find((entry) => entry.kind === "session");
+    if (window) updateCalibration((state) => beginTurn(state, instanceId, window));
+  });
+  const finishCalibration = useEffectEvent((finished: string) =>
+    recordFinished(threadRef, finished),
+  );
+  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- stores the turn's cost in localStorage once the run is over
+  useEffect(() => {
+    if (runId === undefined) return;
+    startCalibration();
+    return () => finishCalibration(runId);
+  }, [runId]);
+
   if (!run?.startedAt) return null;
   const startMs = DateTime.toEpochMillis(run.startedAt);
   const model = run.modelSelection.model;
-  const effort = run.modelSelection.options?.find((option) =>
-    /effort|reasoning|thinking/i.test(option.id),
-  )?.value;
+  const driver =
+    providers.find((entry) => entry.instanceId === run.modelSelection.instanceId)?.driver ?? "";
+  const backend = backendForDriver(driver);
   const input = counted?.runId === run.id ? counted.tokens : undefined;
-  const request = {
-    measured: speeds[model],
+  const prediction = predictTurn({
+    backend,
+    effort: effortOf(run.modelSelection.options, backend),
     complexity: complexityOf(message?.text ?? ""),
-    effort: typeof effort === "string" ? effort : undefined,
+    measured: speeds[model],
     inputTokens: input ?? 0,
-  };
-  const expectedMs =
-    estimateSeconds(request) !== null ? estimateSeconds(request)! * 1000 : durations[model];
-  const expectedOutput = expectedOutputTokens(request);
+  });
+  const expectedMs = prediction.seconds === null ? durations[model] : prediction.seconds * 1000;
+  const expectedOutput =
+    prediction.output === null ? null : prediction.reasoning + prediction.output;
   const number = new Intl.NumberFormat(locale);
   const host = durationClock(threadRef.environmentId, startMs);
 
@@ -172,7 +217,9 @@ function TurnProgressModule({ threadRef }: { readonly threadRef: ScopedThreadRef
           instanceId={run.modelSelection.instanceId}
           request={{
             id: run.id,
-            tokens: Math.round(counted.tokens - counted.history * 0.9 + (expectedOutput ?? 0)),
+            model,
+            input: Math.round(counted.tokens - counted.history * 0.9),
+            generated: expectedOutput ?? prediction.reasoning,
           }}
         />
       ) : null}

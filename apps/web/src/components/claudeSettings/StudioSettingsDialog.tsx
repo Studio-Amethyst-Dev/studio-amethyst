@@ -29,7 +29,7 @@ function StudioSettingsWindow({ close }: { readonly close: () => void }) {
   const gt = useGT();
   const [section, setSection] = useState<SectionId>("changelog");
   const sections: ReadonlyArray<{ readonly id: SectionId; readonly label: string }> = [
-    { id: "changelog", label: gt`What's new & guide · v0.4` },
+    { id: "changelog", label: gt`What's new & guide · v0.5` },
     { id: "startup", label: gt`Startup & behaviour` },
     { id: "appearance", label: gt`Appearance & Studio theme` },
     { id: "data", label: gt`Data & migration` },

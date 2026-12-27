@@ -72,6 +72,7 @@
     "diff": "8.0.3",
     "effect": "catalog:",
     "ffi-rs": "1.3.7",
+    "js-tiktoken": "^1.0.21",
     "jsonc-parser": "catalog:",
     "katex": "^0.18.2",
     "koffi": "3.3.6",

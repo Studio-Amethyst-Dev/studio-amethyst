@@ -195,3 +195,30 @@ export const StudioSkillCheck = Schema.Struct({
   folders: Schema.Array(Schema.Struct({ path: Schema.String, present: Schema.Boolean })),
 });
 export type StudioSkillCheck = typeof StudioSkillCheck.Type;
+
+export const StudioTokenCountInput = Schema.Struct({
+  /** The account the request will be sent with. */
+  instanceId: TrimmedNonEmptyString,
+  model: TrimmedNonEmptyString,
+  text: Schema.String.check(Schema.isMaxLength(2_000_000)),
+});
+export type StudioTokenCountInput = typeof StudioTokenCountInput.Type;
+
+export const StudioTokenBackend = Schema.Literals([
+  "openai",
+  "claude",
+  "gemini",
+  "ollama",
+  "openrouter",
+  "other",
+]);
+export type StudioTokenBackend = typeof StudioTokenBackend.Type;
+
+export const StudioTokenCount = Schema.Struct({
+  tokens: Schema.Number,
+  backend: StudioTokenBackend,
+  /** `service` asked the model's own service; `tokenizer` is OpenAI's; else an estimate. */
+  method: Schema.Literals(["service", "tokenizer", "calibrated"]),
+  contextWindow: Schema.optional(Schema.Number),
+});
+export type StudioTokenCount = typeof StudioTokenCount.Type;

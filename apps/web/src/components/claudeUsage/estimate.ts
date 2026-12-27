@@ -32,25 +32,14 @@ export interface Throughput {
 }
 
 const COMPLEXITY: Record<Complexity, number> = { simple: 0.4, search: 0.8, code: 1.4 };
-const EFFORT: Readonly<Record<string, number>> = {
-  none: 0.5,
-  minimal: 0.6,
-  low: 0.7,
-  medium: 1,
-  high: 1.5,
-  xhigh: 2.2,
-  max: 3,
-};
-
-/** How much the reply should write. Null until a reply of this model was measured. */
+/** How much the reply should write, thinking aside. Null until a reply of this model was measured. */
 export function expectedOutputTokens(input: {
   readonly measured: Throughput | undefined;
   readonly complexity: Complexity;
-  readonly effort: string | undefined;
 }): number | null {
   const { measured } = input;
   if (!measured || measured.outputTokens <= 0) return null;
-  return measured.outputTokens * COMPLEXITY[input.complexity] * (EFFORT[input.effort ?? ""] ?? 1);
+  return Math.round(measured.outputTokens * COMPLEXITY[input.complexity]);
 }
 
 /**
@@ -70,18 +59,4 @@ export function remainingSeconds(input: {
   }
   if (expectedMs === undefined) return null;
   return Math.max(0, Math.ceil((expectedMs - elapsedMs) / 1000));
-}
-
-/** Null until a reply of this model was measured. */
-export function estimateSeconds(input: {
-  readonly measured: Throughput | undefined;
-  readonly complexity: Complexity;
-  readonly effort: string | undefined;
-  readonly inputTokens: number;
-}): number | null {
-  const { measured } = input;
-  if (!measured || measured.tokensPerSecond <= 0) return null;
-  const output = expectedOutputTokens(input)!;
-  // Reading the request costs a little too: about a second every fifty thousand tokens.
-  return Math.max(1, Math.round(output / measured.tokensPerSecond + input.inputTokens / 50_000));
 }

@@ -2,6 +2,8 @@ import { studioModule } from "../claudeNotice/StudioErrorBoundary";
 import { scopedThreadKey, scopeProjectRef } from "@t3tools/client-runtime/environment";
 import type { EnvironmentId } from "@t3tools/contracts/baseSchemas";
 import type { ScopedThreadRef } from "@t3tools/contracts/environment";
+import type { StudioTokenBackend, StudioTokenCount } from "@t3tools/contracts/studio";
+import { useAtomValue } from "@effect/atom-react";
 import { collectComposerInlineTokens } from "@t3tools/shared/composerInlineTokens";
 import * as DateTime from "effect/DateTime";
 import { useGT, useLocale } from "gt-react";
@@ -13,6 +15,8 @@ import { type DraftId, useComposerDraftStore } from "../../composerDraftStore";
 import { readProject, useQuietThreadProjection } from "../../state/entities";
 import { usePrimaryEnvironmentId } from "../../state/environments";
 import { projectEnvironment } from "../../state/projects";
+import { primaryServerProvidersAtom, serverEnvironment } from "../../state/server";
+import { useAtomCommand } from "../../state/use-atom-command";
 import { useAtomQueryRunner } from "../../state/use-atom-query-runner";
 import { MemoryActions, MemoryBadge, useMemoryState } from "../claudeMemory/MemoryStatus";
 import { planTokenSaving } from "../claudeSaver/plan";
@@ -21,13 +25,8 @@ import { TokenSaverControls } from "../claudeSaver/TokenSaverControls";
 import { useSkillLibrary } from "../claudeSkills/useSkillLibrary";
 import { Button } from "../ui/button";
 import { Spinner } from "../ui/spinner";
-import {
-  complexityOf,
-  estimateSeconds,
-  expectedOutputTokens,
-  imageTokens,
-  textTokens,
-} from "./estimate";
+import { backendForDriver, type Effort, effortOf, predictTurn, SESSION_OVERHEAD } from "./engine";
+import { complexityOf, imageTokens, textTokens } from "./estimate";
 import { LimitImpact } from "./LimitImpact";
 import { formatClock, useModelSpeeds, useReplyDurations } from "./timing";
 
@@ -35,7 +34,7 @@ import { formatClock, useModelSpeeds, useReplyDurations } from "./timing";
 export const EstimateSlotContext = createContext<HTMLElement | null>(null);
 
 /** Averages the replies this thread holds for the model, and remembers them for new threads. */
-function useMeasuredSpeed(threadRef: ScopedThreadRef | null, model: string) {
+function useMeasuredSpeed(threadRef: ScopedThreadRef | null, model: string, effort: Effort) {
   const projection = useQuietThreadProjection(threadRef)?.projection;
   const [speeds, setSpeeds] = useModelSpeeds();
   const [durations, setDurations] = useReplyDurations();
@@ -59,6 +58,8 @@ function useMeasuredSpeed(threadRef: ScopedThreadRef | null, model: string) {
   let seconds = 0;
   let tokens = 0;
   let replies = 0;
+  let reasoning = 0;
+  let thinking = 0;
   for (const turn of projection?.providerTurns ?? []) {
     const output = turn.turnTokenUsage?.outputTokens ?? turn.tokenUsage?.outputTokens;
     if (!output || !turn.startedAt || !turn.completedAt || turn.status !== "completed") continue;
@@ -69,9 +70,18 @@ function useMeasuredSpeed(threadRef: ScopedThreadRef | null, model: string) {
       (DateTime.toEpochMillis(turn.completedAt) - DateTime.toEpochMillis(turn.startedAt)) / 1000;
     tokens += output;
     replies += 1;
+    const thought = turn.turnTokenUsage?.reasoningTokens ?? turn.tokenUsage?.reasoningOutputTokens;
+    // Only replies at the level now chosen say how much it thinks.
+    if (thought && effortOfRun(run.modelSelection.options) === effort) {
+      reasoning += thought;
+      thinking += 1;
+    }
   }
   const tokensPerSecond = seconds > 0 ? Math.round((tokens / seconds) * 10) / 10 : 0;
-  const outputTokens = replies > 0 ? Math.round(tokens / replies) : 0;
+  const measuredReasoning = thinking > 0 ? Math.round(reasoning / thinking) : undefined;
+  // What is written, thinking aside.
+  const outputTokens =
+    replies > 0 ? Math.max(1, Math.round(tokens / replies) - (measuredReasoning ?? 0)) : 0;
   // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- remembers the measured speed in localStorage for new threads
   useEffect(() => {
     const saved = speeds[model];
@@ -82,21 +92,33 @@ function useMeasuredSpeed(threadRef: ScopedThreadRef | null, model: string) {
       setSpeeds((current) => ({ ...current, [model]: { tokensPerSecond, outputTokens } }));
     }
   }, [model, tokensPerSecond, outputTokens, speeds, setSpeeds]);
-  return tokensPerSecond > 0 ? { tokensPerSecond, outputTokens } : speeds[model];
+  return {
+    measured: tokensPerSecond > 0 ? { tokensPerSecond, outputTokens } : speeds[model],
+    measuredReasoning,
+  };
 }
+
+const effortOfRun = (options: Parameters<typeof effortOf>[0]) => effortOf(options, "claude");
 
 interface Result {
   /** What the request was when it was counted. */
   readonly key: string;
   readonly prompt: string;
-  readonly written: number;
-  readonly context: number;
+  /** Prompt, files and the context resent with them. */
+  readonly input: number;
+  readonly reasoning: number;
+  readonly output: number | null;
+  readonly effort: Effort;
   readonly seconds: number | null;
+  readonly backend: StudioTokenBackend;
+  readonly method: StudioTokenCount["method"] | "rough";
+  readonly contextWindow: number | undefined;
+  readonly model: string;
   readonly skipped: number;
   /** What the token saver keeps out of this request. */
   readonly saved: number;
-  /** Tokens as a limit counts them: resent history weighs little, the expected reply counts. */
-  readonly weighted: number;
+  /** Tokens as a limit counts them: resent history weighs little. */
+  readonly billedInput: number;
 }
 
 /** Sending, or rewriting more than a small part of the text, makes a count out of date. */
@@ -118,7 +140,6 @@ function Calculate(props: {
   const locale = useLocale();
   const draft = useComposerDraftStore((store) => store.getComposerDraft(props.draftTarget));
   const projection = useQuietThreadProjection(props.threadRef)?.projection;
-  const speed = useMeasuredSpeed(props.threadRef, props.model);
   const { skills } = useSkillLibrary(props.environmentId);
   const [saver] = useSaverStore();
   const readFile = useAtomQueryRunner(projectEnvironment.readFile, { reportFailure: false });
@@ -132,16 +153,22 @@ function Calculate(props: {
   const selection =
     (draft?.activeProvider ? draft.modelSelectionByProvider[draft.activeProvider] : undefined) ??
     projection?.thread.modelSelection;
-  const effort = selection?.options?.find((option) =>
-    /effort|reasoning|thinking/i.test(option.id),
-  )?.value;
+  const providers = useAtomValue(primaryServerProvidersAtom);
+  const driver =
+    providers.find((entry) => entry.instanceId === selection?.instanceId)?.driver ?? "";
+  const effort = effortOf(selection?.options, backendForDriver(driver));
+  const speed = useMeasuredSpeed(props.threadRef, props.model, effort);
+  const countTokens = useAtomCommand(serverEnvironment.studioCountTokens, {
+    reportFailure: false,
+  });
   const mentions = collectComposerInlineTokens(`${prompt} `).flatMap((token) =>
     token.type === "mention" ? [token.value] : [],
   );
   const key = [
     props.threadRef ? scopedThreadKey(props.threadRef) : String(props.draftTarget),
     props.model,
-    String(effort),
+    effort,
+    String(selection?.instanceId),
     ...mentions,
     ...[...images, ...files, ...contexts].map((item) => item.id),
     String(effectiveSaver(saver, props.scope).enabled),
@@ -152,7 +179,9 @@ function Calculate(props: {
   const calculate = async () => {
     setBusy(true);
     let skipped = 0;
-    let attached = contexts.reduce((sum, context) => sum + textTokens(context.text), 0);
+    // Text is counted in one go by the connector's method; the rest is sized here.
+    const texts = [prompt, ...contexts.map((context) => context.text)];
+    let attached = 0;
     for (const path of new Set(mentions)) {
       const read =
         props.cwd === undefined
@@ -166,9 +195,8 @@ function Calculate(props: {
         continue;
       }
       // A file cut short by the server is counted by its size.
-      attached += read.value.truncated
-        ? Math.ceil(read.value.byteLength / 3.8)
-        : textTokens(read.value.contents);
+      if (read.value.truncated) attached += Math.ceil(read.value.byteLength / 3.8);
+      else texts.push(read.value.contents);
     }
     for (const image of images) {
       try {
@@ -181,7 +209,7 @@ function Calculate(props: {
     }
     for (const { file } of files) {
       if (file && /^text\/|json|xml|yaml|javascript|csv/.test(file.type) && file.size < 2_000_000) {
-        attached += textTokens(await file.text());
+        texts.push(await file.text());
       } else {
         skipped += 1;
       }
@@ -193,7 +221,7 @@ function Calculate(props: {
       if (skill.projectId !== undefined && skill.projectId !== props.projectId) continue;
       const asked = new RegExp(`(^|\\s)/${skill.name}(?=$|\\s|[.,;:!?)])`).test(prompt);
       if (asked || (sendsAll && skill.enabled)) {
-        attached += textTokens(`${skill.description}\n${skill.instructions}`);
+        texts.push(`${skill.description}\n${skill.instructions}`);
       }
     }
 
@@ -209,40 +237,69 @@ function Calculate(props: {
       });
       // With the saver about to restart the session, only its short memory is resent.
       history = plan.freshSession ? 0 : history;
-      attached += textTokens(plan.prefix);
+      texts.push(plan.prefix);
       savedTokens = Math.max(0, Math.round(plan.savedTokens));
     }
 
-    const written = textTokens(prompt);
-    const context = history + attached;
-    const request = {
-      measured: speed,
+    const text = texts.filter(Boolean).join("\n\n");
+    const instanceId = selection?.instanceId;
+    const counted =
+      instanceId === undefined || text.length > 2_000_000
+        ? null
+        : await countTokens({
+            environmentId: props.environmentId,
+            input: { instanceId, model: props.model, text },
+          });
+    const count = counted?._tag === "Success" ? counted.value : null;
+    const backend = count?.backend ?? backendForDriver(driver);
+    attached += count?.tokens ?? textTokens(text);
+    // A new session is also sent the agent's own instructions and tools.
+    const overhead = history === 0 ? SESSION_OVERHEAD[backend] : 0;
+    const input = history + attached + overhead;
+    const turn = predictTurn({
+      backend,
+      effort,
       complexity: complexityOf(prompt),
-      effort: typeof effort === "string" ? effort : undefined,
-    };
+      ...speed,
+      inputTokens: input,
+    });
     setResult({
       key,
       prompt,
-      written,
-      context,
+      input,
+      ...turn,
+      effort,
+      backend,
+      method: count?.method ?? "rough",
+      contextWindow: count?.contextWindow,
+      model: props.model,
       skipped,
       saved: savedTokens,
-      seconds: estimateSeconds({ ...request, inputTokens: written + context }),
-      weighted: Math.round(
-        written + attached + history / 10 + (expectedOutputTokens(request) ?? 0),
-      ),
+      billedInput: Math.round(attached + overhead + history / 10),
     });
     setBusy(false);
   };
 
   const number = new Intl.NumberFormat(locale);
+  const method = (name: Result["method"]) =>
+    name === "service"
+      ? gt`Counted by the model's own service`
+      : name === "tokenizer"
+        ? gt`Counted with OpenAI's o200k_base tokenizer`
+        : gt`Estimated with a calibrated tokenizer`;
   const shown = result && stillCounts(result, key, prompt) ? result : null;
   return (
     <span className="flex flex-wrap items-center justify-end gap-2">
       {shown ? (
         <span role="status" data-estimate="">
-          {gt`~${{ total: number.format(shown.written + shown.context) }} tokens (Prompt: ${{ written: number.format(shown.written) }} · Files/Context: ${{ context: number.format(shown.context) }})`}{" "}
+          <span data-tip={method(shown.method)}>
+            {gt`~${{ total: number.format(shown.input + shown.reasoning + (shown.output ?? 0)) }} tokens engaged`}
+          </span>{" "}
+          {gt`(Input + context: ${{ input: number.format(shown.input) }} · Thinking (${{ level: shown.effort }}): ${{ reasoning: number.format(shown.reasoning) }} · Expected output: ${{ output: shown.output === null ? "?" : number.format(shown.output) }})`}{" "}
           {gt`(Saved: ~${{ saved: number.format(shown.saved) }} tokens)`}
+          {shown.contextWindow === undefined
+            ? ""
+            : ` · ${gt`Context window: ${{ size: number.format(shown.contextWindow) }}`}`}
           {" · "}
           {shown.seconds === null
             ? gt`Estimated time: unknown until this model has answered`
@@ -250,7 +307,13 @@ function Calculate(props: {
           {" · "}
           <LimitImpact
             instanceId={selection?.instanceId}
-            request={{ id: `${shown.key}\n${shown.prompt}`, tokens: shown.weighted }}
+            request={{
+              id: `${shown.key}\n${shown.prompt}`,
+              model: shown.model,
+              input: shown.billedInput,
+              generated: shown.reasoning + (shown.output ?? 0),
+              local: shown.backend === "ollama",
+            }}
           />
           {shown.skipped > 0 ? ` · ${gt`${{ count: shown.skipped }} not counted`}` : ""}
         </span>

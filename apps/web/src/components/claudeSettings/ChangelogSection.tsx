@@ -299,6 +299,13 @@ function useVersion03(): ReadonlyArray<Feature> {
       how: gt`Hover a row and click the bin. Unfold “Recently deleted” to restore, delete permanently or empty the trash.`,
     },
     {
+      id: "precalc",
+      target: thread("estimate"),
+      title: gt`High-precision pre-calculation`,
+      what: gt`Counts tokens with the method of the chosen connector and model, adds the thinking of the chosen level, and sizes the time and the session limit, learning from each finished turn.`,
+      how: gt`Write your request and click “Calculate tokens & time”. Hover the total to see how it was counted. An Anthropic or Gemini API key on the account gives the service's own count.`,
+    },
+    {
       id: "trash-settings",
       target: settings("trash", '[data-feature="trash-settings"]'),
       title: gt`Trash settings`,

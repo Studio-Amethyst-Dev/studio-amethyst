@@ -32,6 +32,8 @@ import {
   StudioPromptHistoryInput,
   StudioSummarizeInput,
   StudioSummary,
+  StudioTokenCount,
+  StudioTokenCountInput,
 } from "./studio.ts";
 import { MessageSearchError, MessageSearchInput, MessageSearchResult } from "./messageSearch.ts";
 import {
@@ -592,6 +594,7 @@ export const WS_METHODS = {
   studioSummarize: "studio.summarize",
   studioPromptHistory: "studio.promptHistory",
   studioTranscript: "studio.transcript",
+  studioCountTokens: "studio.countTokens",
   studioProjectContext: "studio.projectContext",
   studioSaveProjectContext: "studio.saveProjectContext",
   studioCheckSkill: "studio.checkSkill",
@@ -1955,6 +1958,12 @@ const WsStudioPromptHistoryRpc = Rpc.make(WS_METHODS.studioPromptHistory, {
   error: Schema.Union([StudioError, EnvironmentAuthorizationError]),
 });
 
+const WsStudioCountTokensRpc = Rpc.make(WS_METHODS.studioCountTokens, {
+  payload: StudioTokenCountInput,
+  success: StudioTokenCount,
+  error: Schema.Union([StudioError, EnvironmentAuthorizationError]),
+});
+
 const WsStudioTranscriptRpc = Rpc.make(WS_METHODS.studioTranscript, {
   payload: StudioTranscriptInput,
   success: StudioTranscript,
@@ -3158,6 +3167,7 @@ export const WsRpcGroup = RpcGroup.make(
   WsStudioSummarizeRpc,
   WsStudioPromptHistoryRpc,
   WsStudioTranscriptRpc,
+  WsStudioCountTokensRpc,
   WsStudioProjectContextRpc,
   WsStudioSaveProjectContextRpc,
   WsStudioCheckSkillRpc,

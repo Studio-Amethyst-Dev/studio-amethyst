@@ -7,13 +7,21 @@ import { deriveProviderInstanceEntries, type ProviderInstanceEntry } from "../..
 import { primaryServerProvidersAtom } from "../../state/server";
 import { playAlertSound } from "../claudeNotice/store";
 import { useBudgets } from "./budget";
+import { calibratedRatio, readCalibration, settle, updateCalibration } from "./calibration";
+import { backendForDriver, modelWeight, sessionUnits } from "./engine";
 import { limitImpact, requestWindow, windowBudget } from "./impact";
 import { useAccountUsage } from "./useAccountUsage";
 
 interface Request {
   /** One alert per request. */
   readonly id: string;
-  readonly tokens: number;
+  readonly model: string;
+  /** Tokens sent, resent history already counted for little. */
+  readonly input: number;
+  /** Thinking and reply expected. */
+  readonly generated: number;
+  /** A model on this machine spends no allowance. */
+  readonly local?: boolean;
 }
 
 /** What a request takes out of the account's limit, or of its budget for an API key. */
@@ -55,14 +63,33 @@ function Measured({
   const usedPercent =
     window?.usedPercent ??
     (budget.budgetEur ? (usage.spentEur / budget.budgetEur) * 100 : undefined);
-  const impact =
-    usedPercent === undefined
+  const units = sessionUnits({
+    input: request.input,
+    generated: request.generated,
+    weight: modelWeight(backendForDriver(entry.driverKind), request.model),
+  });
+  const session = window?.kind === "session";
+  // What past turns taught about this account wins over the window's recorded usage.
+  const learned = session
+    ? calibratedRatio(readCalibration(), entry.instanceId, request.model)
+    : undefined;
+  const impact = request.local
+    ? null
+    : usedPercent === undefined
       ? null
-      : limitImpact({
-          requestTokens: request.tokens,
-          usedPercent,
-          recordedTokens: usage.weightedTokens,
-        });
+      : learned === undefined
+        ? limitImpact({ requestTokens: units, usedPercent, recordedTokens: usage.units })
+        : {
+            percent: units * learned,
+            left: Math.max(0, 100 - usedPercent),
+            exceeds: usedPercent >= 100 || units * learned > 100 - usedPercent,
+          };
+  const resetsAt = window?.resetsAt;
+  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- stores what the provider's new percentage teaches, in localStorage
+  useEffect(() => {
+    if (!session || usedPercent === undefined) return;
+    updateCalibration((state) => settle(state, entry.instanceId, { usedPercent, resetsAt }));
+  }, [session, usedPercent, resetsAt, entry.instanceId]);
   const exceeds = impact?.exceeds === true;
 
   // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- plays a sound, once for each request over the limit
@@ -77,7 +104,7 @@ function Measured({
       : impact.percent < 0.1
         ? `< ${number.format(0.1)}`
         : `~${number.format(impact.percent)}`;
-  const session = window?.kind === "session";
+  if (request.local) return <span>{gt`Session impact: 0 % (local, unlimited)`}</span>;
   if (!impact?.exceeds) {
     return (
       <span>

@@ -218,6 +218,8 @@ export const RPC_REQUIRED_SCOPES = {
   [WS_METHODS.studioSummarize]: AuthOrchestrationOperateScope,
   [WS_METHODS.studioPromptHistory]: AuthOrchestrationReadScope,
   [WS_METHODS.studioTranscript]: AuthOrchestrationReadScope,
+  // Calls outside services with the account's own key.
+  [WS_METHODS.studioCountTokens]: AuthOrchestrationOperateScope,
   [WS_METHODS.studioProjectContext]: AuthOrchestrationReadScope,
   [WS_METHODS.studioSaveProjectContext]: AuthOrchestrationOperateScope,
   [WS_METHODS.studioCheckSkill]: AuthOrchestrationOperateScope,

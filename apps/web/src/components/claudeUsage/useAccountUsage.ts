@@ -5,6 +5,7 @@ import { useSyncExternalStore } from "react";
 import type { ProviderInstanceEntry } from "../../providerInstances";
 import { primaryServerSettingsAtom } from "../../state/server";
 import { useUsage } from "../../state/usage";
+import { backendForDriver, recordedUnits } from "./engine";
 import { type AccountBudget, accountSpend, budgetPeriod, usageKind, usageWindow } from "./budget";
 
 const subscribeClock = (listener: () => void) => {
@@ -78,6 +79,7 @@ export function useAccountUsage(
     shared,
     period,
     ...accountSpend(buckets, eurPerUsd),
+    units: recordedUnits(buckets, backendForDriver(entry.driverKind)),
     refresh: () => void view.refresh(),
   };
 }
