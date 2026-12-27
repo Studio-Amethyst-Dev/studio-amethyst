@@ -8,6 +8,7 @@ import { DraftId, useComposerDraftStore } from "../../composerDraftStore";
 import { useThreadActions } from "../../hooks/useThreadActions";
 import { readLocalApi } from "../../localApi";
 import { readProject, readThreadShell } from "../../state/entities";
+import { resolveThreadRouteRef } from "../../threadRoutes";
 import { projectEnvironment } from "../../state/projects";
 import { threadEnvironment } from "../../state/threads";
 import { useOrchestrationCommand } from "../../state/use-orchestration-command";
@@ -102,6 +103,29 @@ export function TrashCoordinator() {
     if (confirmed) await eraseAll(targets, false);
   };
 
+  /** Whether the screen shows one of these entries, or a discussion of one of these projects. */
+  const isOnScreen = (targets: ReadonlyArray<TrashTarget>) => {
+    const keys = new Set(targets.map((target) => target.key));
+    const params = router.state.matches.at(-1)?.params ?? {};
+    const ref = resolveThreadRouteRef(params);
+    const { draftId, environmentId, projectId } = params as Record<string, string | undefined>;
+    if (ref) {
+      const thread = readThreadShell(ref);
+      return (
+        keys.has(`thread:${ref.environmentId}:${ref.threadId}`) ||
+        keys.has(`project:${ref.environmentId}:${thread?.projectId}`)
+      );
+    }
+    if (draftId) {
+      const session = useComposerDraftStore.getState().getDraftSession(DraftId.make(draftId));
+      return (
+        keys.has(`draft:${draftId}`) ||
+        keys.has(`project:${session?.environmentId}:${session?.projectId}`)
+      );
+    }
+    return keys.has(`project:${environmentId}:${projectId}`);
+  };
+
   const onDelete = useEffectEvent((targets: ReadonlyArray<TrashTarget>) => {
     // Entries already in the trash are only ever asked to go for good.
     const binned = new Set(readTrash().map((item) => item.key));
@@ -110,14 +134,9 @@ export function TrashCoordinator() {
       void confirmErase(targets);
       return;
     }
-    const path = decodeURIComponent(router.state.location.pathname);
+    // Read before the entries leave the lists.
+    const open = isOnScreen(targets);
     addToTrash(targets);
-    const open = targets.some((target) =>
-      target.key
-        .split(":")
-        .slice(1)
-        .every((part) => path.includes(part)),
-    );
     if (open) void router.navigate({ to: "/", replace: true });
   });
 
