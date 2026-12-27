@@ -1,3 +1,5 @@
+import { readStudioSettings } from "../components/claudeSettings/studioSettings";
+import { requestDelete } from "../trashStore";
 import {
   joinableGroups,
   openThreadGroupDialog,
@@ -418,6 +420,12 @@ export function useThreadActionMenu(input: {
           return;
         }
         case "delete": {
+          if (readStudioSettings().trashEnabled) {
+            requestDelete([
+              { key: `thread:${thread.environmentId}:${thread.id}`, title: thread.title },
+            ]);
+            return;
+          }
           if (confirmThreadDelete) {
             const confirmed = await settlePromise(() =>
               api.dialogs.confirm(

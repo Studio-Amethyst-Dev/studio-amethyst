@@ -12,6 +12,7 @@ import { DataSection } from "./DataSection";
 import { NotificationSection } from "./NotificationSection";
 import { LayoutSection, WatchdogSection } from "./PreferenceSections";
 import { StartupSection } from "./StartupSection";
+import { TrashSection } from "./TrashSection";
 
 export type SectionId =
   | "changelog"
@@ -21,13 +22,14 @@ export type SectionId =
   | "compaction"
   | "notifications"
   | "layout"
-  | "watchdog";
+  | "watchdog"
+  | "trash";
 
 function StudioSettingsWindow({ close }: { readonly close: () => void }) {
   const gt = useGT();
   const [section, setSection] = useState<SectionId>("changelog");
   const sections: ReadonlyArray<{ readonly id: SectionId; readonly label: string }> = [
-    { id: "changelog", label: gt`What's new & guide · v0.3` },
+    { id: "changelog", label: gt`What's new & guide · v0.4` },
     { id: "startup", label: gt`Startup & behaviour` },
     { id: "appearance", label: gt`Appearance & Studio theme` },
     { id: "data", label: gt`Data & migration` },
@@ -35,6 +37,7 @@ function StudioSettingsWindow({ close }: { readonly close: () => void }) {
     { id: "notifications", label: gt`Notifications` },
     { id: "layout", label: gt`Sidebar & input` },
     { id: "watchdog", label: gt`Watchdog & backup` },
+    { id: "trash", label: gt`Trash & deletion` },
   ];
   return (
     <div className="flex h-[min(34rem,70dvh)] gap-3 max-sm:flex-col">
@@ -69,6 +72,7 @@ function StudioSettingsWindow({ close }: { readonly close: () => void }) {
         {section === "notifications" ? <NotificationSection /> : null}
         {section === "layout" ? <LayoutSection /> : null}
         {section === "watchdog" ? <WatchdogSection /> : null}
+        {section === "trash" ? <TrashSection /> : null}
       </div>
     </div>
   );

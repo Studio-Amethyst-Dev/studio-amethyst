@@ -18,6 +18,7 @@ import {
 } from "@dnd-kit/sortable";
 import { CSS } from "@dnd-kit/utilities";
 import { scopeProjectRef, scopeThreadRef } from "@t3tools/client-runtime/environment";
+import { isScratchProject } from "@t3tools/client-runtime/state/projects";
 import { EnvironmentId, ProjectId, ThreadId } from "@t3tools/contracts/baseSchemas";
 import type { ScopedProjectRef, ScopedThreadRef } from "@t3tools/contracts/environment";
 import { useLocation, useParams, useRouter } from "@tanstack/react-router";
@@ -30,14 +31,18 @@ import {
   PinOffIcon,
   PlusIcon,
 } from "lucide-react";
-import { type MouseEvent, useEffect, useState, useSyncExternalStore } from "react";
+import { Fragment, type MouseEvent, useEffect, useState, useSyncExternalStore } from "react";
 import { useGT } from "gt-react";
 import { useShallow } from "zustand/react/shallow";
 
 import { DraftId, useComposerDraftStore } from "../../composerDraftStore";
 import { useHandleNewThread } from "../../hooks/useHandleNewThread";
+import { useScratchProject } from "../../hooks/useScratchProject";
 import { setUiLanguage, useUiLanguage } from "../../i18n/localeSwitch";
+import { usePrimaryEnvironmentId } from "../../state/environments";
 import { useProjects, useQuietThreadShells } from "../../state/entities";
+import { useTrashedKeys } from "../../trashStore";
+import { TrashButton } from "../claudeTrash/TrashButton";
 import { projectEnvironment } from "../../state/projects";
 import { threadEnvironment } from "../../state/threads";
 import { useOrchestrationCommand } from "../../state/use-orchestration-command";
@@ -76,7 +81,12 @@ interface SidebarEntry {
   readonly projectRef?: ScopedProjectRef;
   readonly threadRef?: ScopedThreadRef;
   readonly draftId?: DraftId;
+  /** Set on a discussion: the project it belongs to. */
+  readonly parentKey?: string;
 }
+
+/** Discussions shown under a project before "+N" reveals the rest. */
+const PROJECT_PREVIEW = 5;
 
 interface ContextMenuState {
   readonly key: string;
@@ -212,11 +222,16 @@ function ClaudeSidebarModule() {
   const drafts = draftKeys
     .map((key) => ({ id: DraftId.make(key), createdAt: draftSessions[key]?.createdAt ?? "" }))
     .toSorted((left, right) => right.createdAt.localeCompare(left.createdAt));
+  const trashed = useTrashedKeys();
+  const { scratchEnvironmentId, scratchWorkspaceRootFor, startScratchThread } = useScratchProject();
+  const outsideEnvironmentId = scratchEnvironmentId(usePrimaryEnvironmentId());
 
   const entries: readonly SidebarEntry[] = (() => {
     const result: SidebarEntry[] = [];
     for (const project of projects) {
       if (project.archivedAt != null) continue;
+      // The hidden project behind discussions outside any project has no row of its own.
+      if (isScratchProject(project, scratchWorkspaceRootFor(project.environmentId))) continue;
       const key = projectEntryKey(project.environmentId, project.id);
       result.push({
         key,
@@ -230,6 +245,8 @@ function ClaudeSidebarModule() {
     }
     for (const thread of threads) {
       if (thread.archivedAt != null) continue;
+      if (thread.lineage.sideChat === true) continue;
+      if (thread.lineage.relationshipToParent === "subagent") continue;
       const key = threadEntryKey(thread.environmentId, thread.id);
       result.push({
         key,
@@ -239,10 +256,16 @@ function ClaudeSidebarModule() {
         timestamp: thread.updatedAt,
         serverPinned: thread.pinnedAt != null,
         threadRef: scopeThreadRef(thread.environmentId, thread.id),
+        parentKey: projectEntryKey(thread.environmentId, thread.projectId),
       });
     }
     for (const draft of drafts) {
       const key = draftEntryKey(draft.id);
+      const session = draftSessions[draft.id];
+      const parentKey = session
+        ? projectEntryKey(session.environmentId, session.projectId)
+        : undefined;
+      if (trashed.has(key) || (parentKey !== undefined && trashed.has(parentKey))) continue;
       result.push({
         key,
         kind: "draft",
@@ -251,6 +274,7 @@ function ClaudeSidebarModule() {
         timestamp: draft.createdAt,
         serverPinned: false,
         draftId: draft.id,
+        ...(parentKey === undefined ? {} : { parentKey }),
       });
     }
     return result;
@@ -324,9 +348,21 @@ function ClaudeSidebarModule() {
     };
   })();
 
+  const isOutsideProjects = (entry: SidebarEntry) =>
+    entry.parentKey === undefined || !entryByKey.has(entry.parentKey);
+  const childrenByProject = new Map<string, SidebarEntry[]>();
+  for (const entry of orderedEntries(
+    entries.filter((entry) => entry.section === "threads" && !isOutsideProjects(entry)),
+    layout.threadOrder,
+  )) {
+    const siblings = childrenByProject.get(entry.parentKey!);
+    if (siblings) siblings.push(entry);
+    else childrenByProject.set(entry.parentKey!, [entry]);
+  }
+
   const discussionEntries = (() => {
     const ordered = orderedEntries(
-      entries.filter((entry) => entry.section === "threads"),
+      entries.filter((entry) => entry.section === "threads" && isOutsideProjects(entry)),
       layout.threadOrder,
     );
     const pinnedSet = new Set([
@@ -421,7 +457,7 @@ function ClaudeSidebarModule() {
   const isEntryPinned = (entry: SidebarEntry): boolean =>
     entry.section === "projects"
       ? projectEntries.pinnedSet.has(entry.key)
-      : discussionEntries.pinnedSet.has(entry.key);
+      : entry.serverPinned || layout.pinnedThreads.includes(entry.key);
 
   const togglePin = (entry: SidebarEntry) => {
     setContextMenu(null);
@@ -617,6 +653,19 @@ function ClaudeSidebarModule() {
                     }
                     draggingId={draggingId}
                     entries={sectionEntries[section]}
+                    childrenByProject={section === "projects" ? childrenByProject : undefined}
+                    onNewInProject={(entry) => {
+                      setOpenMobile(false);
+                      if (entry.projectRef) void handleNewThread(entry.projectRef);
+                    }}
+                    onNewOutside={
+                      section === "threads" && outsideEnvironmentId
+                        ? () => {
+                            setOpenMobile(false);
+                            void startScratchThread(outsideEnvironmentId);
+                          }
+                        : undefined
+                    }
                     activeKey={activeKey}
                     editingKey={editingKey}
                     editingValue={editingValue}
@@ -708,6 +757,9 @@ function SortableSection(props: {
   readonly emptyLabel: string;
   readonly draggingId: string | null;
   readonly entries: readonly SidebarEntry[];
+  readonly childrenByProject: ReadonlyMap<string, readonly SidebarEntry[]> | undefined;
+  readonly onNewInProject: (entry: SidebarEntry) => void;
+  readonly onNewOutside: (() => void) | undefined;
   readonly pinnedVisible: number;
   readonly activeKey: string | null;
   readonly editingKey: string | null;
@@ -723,6 +775,8 @@ function SortableSection(props: {
   readonly onContextMenu: (entry: SidebarEntry, event: MouseEvent) => void;
 }) {
   const sectionId = `section:${props.section}`;
+  const gt = useGT();
+  const [expanded, setExpanded] = useState<ReadonlySet<string>>(() => new Set());
   const {
     attributes,
     listeners,
@@ -742,10 +796,12 @@ function SortableSection(props: {
       : props.entries.filter(props.isEntryPinned);
   const scrolled = pinned.length > props.pinnedVisible ? pinned : [];
   const rest = props.entries.filter((entry) => !scrolled.includes(entry));
-  const row = (entry: SidebarEntry) => (
+  const row = (entry: SidebarEntry, nested = false) => (
     <SortableEntryRow
       key={entry.key}
       entry={entry}
+      nested={nested}
+      onNewInProject={props.onNewInProject}
       active={props.activeKey === entry.key}
       editing={props.editingKey === entry.key}
       editingValue={props.editingValue}
@@ -761,6 +817,32 @@ function SortableSection(props: {
       onContextMenu={props.onContextMenu}
     />
   );
+  const tree = (entry: SidebarEntry) => {
+    const children = props.childrenByProject?.get(entry.key) ?? [];
+    const all = expanded.has(entry.key);
+    const shown = all
+      ? children
+      : children.filter((child, index) => index < PROJECT_PREVIEW || child.key === props.activeKey);
+    return (
+      <Fragment key={entry.key}>
+        {row(entry)}
+        {shown.map((child) => row(child, true))}
+        {children.length > shown.length || (all && children.length > PROJECT_PREVIEW) ? (
+          <button
+            type="button"
+            className="cursor-pointer ps-9 text-muted-foreground text-xs hover:text-foreground"
+            onClick={() => {
+              const next = new Set(expanded);
+              if (!next.delete(entry.key)) next.add(entry.key);
+              setExpanded(next);
+            }}
+          >
+            {all ? gt`Show less` : `+${children.length - shown.length}`}
+          </button>
+        ) : null}
+      </Fragment>
+    );
+  };
 
   return (
     <section
@@ -784,6 +866,12 @@ function SortableSection(props: {
           <span className="ml-auto text-3xs font-normal opacity-70">{props.entries.length}</span>
         ) : null}
       </button>
+      {props.onNewOutside ? (
+        <button type="button" data-claude-new="" onClick={props.onNewOutside}>
+          <PlusIcon className="size-3.5" />
+          <span>{gt`New chat without a project`}</span>
+        </button>
+      ) : null}
       <SortableContext
         items={props.entries.map((entry) => `item:${entry.key}`)}
         strategy={verticalListSortingStrategy}
@@ -799,10 +887,10 @@ function SortableSection(props: {
                   className="overflow-y-auto"
                   style={{ maxHeight: `${props.pinnedVisible * 2}rem` }}
                 >
-                  {scrolled.map(row)}
+                  {scrolled.map(tree)}
                 </div>
               ) : null}
-              {rest.map(row)}
+              {rest.map(tree)}
             </>
           )}
         </div>
@@ -818,6 +906,9 @@ function SortableEntryRow(props: {
   readonly editingValue: string;
   readonly pinned: boolean;
   readonly draggingId: string | null;
+  /** A discussion listed under its project; it follows the project rather than being dragged. */
+  readonly nested: boolean;
+  readonly onNewInProject: (entry: SidebarEntry) => void;
   readonly labels: ReturnType<typeof claudeSidebarLabels>;
   readonly onEditingValueChange: (value: string) => void;
   readonly onCommitRename: (key: string, value: string) => void;
@@ -827,7 +918,9 @@ function SortableEntryRow(props: {
   readonly onOpen: (entry: SidebarEntry) => void;
   readonly onContextMenu: (entry: SidebarEntry, event: MouseEvent) => void;
 }) {
-  const rowId = `item:${props.entry.key}`;
+  // A nested row may also show in Recents, so its drag id has to differ.
+  const rowId = props.nested ? `nested:${props.entry.key}` : `item:${props.entry.key}`;
+  const gt = useGT();
   const {
     attributes,
     listeners,
@@ -839,6 +932,7 @@ function SortableEntryRow(props: {
   } = useSortable({
     id: rowId,
     data: { type: "item", section: props.entry.section, key: props.entry.key },
+    disabled: props.nested,
   });
   const dragging = props.draggingId === rowId || isDragging;
   const Icon = props.entry.kind === "project" ? FolderIcon : MessageSquareIcon;
@@ -846,7 +940,11 @@ function SortableEntryRow(props: {
   return (
     <div
       ref={setNodeRef}
-      style={{ transform: CSS.Translate.toString(transform), transition }}
+      style={{
+        transform: CSS.Translate.toString(transform),
+        transition,
+        ...(props.nested ? { marginInlineStart: "1.25rem" } : {}),
+      }}
       data-claude-row=""
       data-active={props.active ? "true" : undefined}
       data-pinned={props.pinned ? "true" : undefined}
@@ -856,18 +954,20 @@ function SortableEntryRow(props: {
       }}
       onContextMenu={(event) => props.onContextMenu(props.entry, event)}
     >
-      <button
-        type="button"
-        ref={setActivatorNodeRef}
-        data-claude-icon-button=""
-        data-tip={props.labels.dragHint}
-        aria-label={props.labels.dragHint}
-        {...attributes}
-        {...listeners}
-        onClick={(event) => event.stopPropagation()}
-      >
-        <GripVerticalIcon className="size-3" />
-      </button>
+      {props.nested ? null : (
+        <button
+          type="button"
+          ref={setActivatorNodeRef}
+          data-claude-icon-button=""
+          data-tip={props.labels.dragHint}
+          aria-label={props.labels.dragHint}
+          {...attributes}
+          {...listeners}
+          onClick={(event) => event.stopPropagation()}
+        >
+          <GripVerticalIcon className="size-3" />
+        </button>
+      )}
       <Icon className="size-3.5 shrink-0 opacity-80" />
       {props.editing ? (
         <input
@@ -893,6 +993,21 @@ function SortableEntryRow(props: {
         <span data-claude-row-title="">{props.entry.title}</span>
       )}
       <div data-claude-row-actions="">
+        {props.entry.kind === "project" ? (
+          <button
+            type="button"
+            data-claude-icon-button=""
+            data-tip={gt`New chat`}
+            aria-label={gt`New chat`}
+            onClick={(event) => {
+              event.stopPropagation();
+              props.onNewInProject(props.entry);
+            }}
+          >
+            <PlusIcon className="size-3" />
+          </button>
+        ) : null}
+        <TrashButton targets={[{ key: props.entry.key, title: props.entry.title }]} />
         <button
           type="button"
           data-claude-icon-button=""

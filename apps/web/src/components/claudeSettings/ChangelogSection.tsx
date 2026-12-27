@@ -284,6 +284,27 @@ function useVersion03(): ReadonlyArray<Feature> {
       what: gt`Changes every main color of the Studio, with a preview, or brings back the violet theme.`,
       how: gt`Open the violet gear, then “Appearance & Studio theme”. Choose “Custom”, pick the colors and click “Save and apply”.`,
     },
+    {
+      id: "sync",
+      target: sidebar("sidebar-switch"),
+      title: gt`One list for Studio and T3 Code`,
+      what: gt`Both sidebars show the same discussions: those of a project under that project, the others apart. Creating, deleting and restoring show in both at once.`,
+      how: gt`Switch with the buttons at the bottom of the sidebar. In Studio, hover a project for “New chat”, or use “New chat without a project”.`,
+    },
+    {
+      id: "trash",
+      target: sidebar("trash"),
+      title: gt`Delete and “Recently deleted”`,
+      what: gt`A deleted discussion or project waits in “Recently deleted”, with its date and the days left, before being erased.`,
+      how: gt`Hover a row and click the bin. Unfold “Recently deleted” to restore, delete permanently or empty the trash.`,
+    },
+    {
+      id: "trash-settings",
+      target: settings("trash", '[data-feature="trash-settings"]'),
+      title: gt`Trash settings`,
+      what: gt`Chooses whether “Delete” uses the trash, and after how many days it is emptied.`,
+      how: gt`Open the violet gear, then “Trash & deletion”.`,
+    },
   ];
 }
 

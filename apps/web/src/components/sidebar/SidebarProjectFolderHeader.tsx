@@ -15,6 +15,7 @@ import { useUiStateStore } from "../../uiStateStore";
 import { resolveSidebarFolderDot, resolveThreadLastVisitedAt } from "../Sidebar.logic";
 import { ProjectFavicon } from "../ProjectFavicon";
 import { Button } from "../ui/button";
+import { TrashButton } from "../claudeTrash/TrashButton";
 import { SharedTooltipTrigger } from "../ui/shared-tooltip";
 
 const PROJECT_DRAG_TYPE = "application/x-t3-project-folder";
@@ -227,6 +228,12 @@ export const SidebarProjectFolderHeader = memo(function SidebarProjectFolderHead
         >
           <PlusIcon aria-hidden />
         </SharedTooltipTrigger>
+        <TrashButton
+          targets={group.memberProjects.map((member) => ({
+            key: `project:${member.environmentId}:${member.id}`,
+            title: group.displayName,
+          }))}
+        />
       </span>
     </li>
   );

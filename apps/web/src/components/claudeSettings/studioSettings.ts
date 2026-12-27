@@ -50,6 +50,9 @@ const Fields = {
   mentionMenu: Schema.Boolean,
   hashMenu: Schema.Boolean,
   maxRetries: Schema.Number,
+  /** Off: deleting erases at once. */
+  trashEnabled: Schema.Boolean,
+  trashDays: Schema.Number,
   /** `last` keeps whichever sidebar was in use. */
   startupInterface: Schema.Literals(["last", "studio", "t3"]),
   /** `auto` opens what T3 Code opens by itself. */
@@ -91,6 +94,8 @@ export const DEFAULT_STUDIO_SETTINGS: StudioSettings = {
   mentionMenu: true,
   hashMenu: true,
   maxRetries: 3,
+  trashEnabled: true,
+  trashDays: 30,
   startupInterface: "last",
   startupScreen: "auto",
   startupModel: "last",
@@ -113,6 +118,7 @@ export const STUDIO_RANGES = {
   recentModels: [1, 10],
   quoteChars: [200, 20_000],
   maxRetries: [1, 10],
+  trashDays: [1, 3650],
   highlightSeconds: [1, 15],
 } as const;
 

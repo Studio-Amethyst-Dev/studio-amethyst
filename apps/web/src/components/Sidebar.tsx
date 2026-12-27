@@ -143,6 +143,8 @@ import {
   useMarkThreadVisited,
   useThreadActions,
 } from "../hooks/useThreadActions";
+import { requestDelete } from "../trashStore";
+import { readStudioSettings } from "./claudeSettings/studioSettings";
 import { useHandleNewThread } from "../hooks/useHandleNewThread";
 import { useProjectPin } from "../hooks/useProjectGroupUpdate";
 import { useSidebarProjectGroups } from "../hooks/useSidebarProjectGroups";
@@ -3279,6 +3281,18 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
         return;
       }
       if (clicked.value !== "delete") return;
+      if (readStudioSettings().trashEnabled) {
+        requestDelete(
+          threadKeys.flatMap((threadKey) => {
+            const thread = threadByKeyRef.current.get(threadKey);
+            return thread
+              ? [{ key: `thread:${thread.environmentId}:${thread.id}`, title: thread.title }]
+              : [];
+          }),
+        );
+        clearSelection();
+        return;
+      }
       if (confirmThreadDelete) {
         const confirmed = await settlePromise(() =>
           api.dialogs.confirm(
@@ -3636,6 +3650,12 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
             return;
           }
           case "delete": {
+            if (readStudioSettings().trashEnabled) {
+              requestDelete([
+                { key: `thread:${thread.environmentId}:${thread.id}`, title: thread.title },
+              ]);
+              return;
+            }
             if (confirmThreadDelete) {
               const confirmed = await settlePromise(() =>
                 api.dialogs.confirm(

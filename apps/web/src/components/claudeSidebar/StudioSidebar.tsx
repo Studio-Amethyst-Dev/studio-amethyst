@@ -7,6 +7,7 @@ import ThreadSidebar from "../Sidebar";
 import { SidebarChromeFooter, SidebarChromeHeader } from "../sidebar/SidebarChrome";
 import type { SidebarRouteReveal } from "../sidebar/routeReveal";
 import { applyStartupInterface } from "../claudeStartup/launch";
+import { TrashFolder } from "../claudeTrash/TrashFolder";
 import { Button } from "../ui/button";
 import { ClaudeSidebar } from "./ClaudeSidebar";
 
@@ -36,6 +37,7 @@ export function StudioSidebar({ routeReveal }: { readonly routeReveal: SidebarRo
           <SidebarChromeFooter isElectron={isElectron} />
         </>
       ) : null}
+      <TrashFolder />
       <div
         role="group"
         aria-label={gt`Sidebar`}

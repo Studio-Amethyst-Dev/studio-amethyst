@@ -35,6 +35,7 @@ import type {
 } from "@t3tools/contracts/orchestrationV2";
 import type { ThreadCheckpointSummary } from "@t3tools/client-runtime/state/thread-checkpoints";
 import * as Atom from "effect/reactivity/Atom";
+import { useTrashedKeys } from "../trashStore";
 import { appAtomRegistry } from "../rpc/atomRegistry";
 import { environmentProjects } from "./projects";
 import { useEnvironmentQuery } from "./query";
@@ -114,7 +115,11 @@ export function useEnvironmentThreadRefs(
 }
 
 export function useProjects(): ReadonlyArray<EnvironmentProject> {
-  return useAtomValue(environmentProjects.projectsAtom);
+  const projects = useAtomValue(environmentProjects.projectsAtom);
+  const trashed = useTrashedKeys();
+  return trashed.size === 0
+    ? projects
+    : projects.filter((p) => !trashed.has(`project:${p.environmentId}:${p.id}`));
 }
 
 /**
@@ -291,11 +296,19 @@ export function useThreadIssueLinks(ref: ScopedThreadRef): ReadonlyArray<ThreadI
 
 /** Every thread shell, held through streaming ticks and recorded opens unless `live` is set. */
 export function useQuietThreadShells(live = false): ReadonlyArray<EnvironmentThreadShell> {
-  return useAtomValue(
+  const threads = useAtomValue(
     live
       ? environmentThreadShells.visibleThreadShellsAtom
       : environmentThreadShells.quietThreadShellsAtom,
   );
+  const trashed = useTrashedKeys();
+  return trashed.size === 0
+    ? threads
+    : threads.filter(
+        (t) =>
+          !trashed.has(`thread:${t.environmentId}:${t.id}`) &&
+          !trashed.has(`project:${t.environmentId}:${t.projectId}`),
+      );
 }
 
 export function useChildThreadInputs(ref: ScopedThreadRef | null) {

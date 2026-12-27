@@ -1,4 +1,3 @@
-import { discardComposerDraft } from "../../lib/discardComposerDraft";
 import type { EnvironmentId, ThreadId } from "@t3tools/contracts/baseSchemas";
 import type { ContextMenuSource } from "@t3tools/contracts/ipc";
 import { contextMenuSourceOf } from "../../contextMenuSource";
@@ -6,7 +5,7 @@ import { assistantCitationsToPlainText } from "@t3tools/shared/assistantCitation
 import { replaceComposerContextReferences } from "@t3tools/shared/composerContextReferences";
 import { composerFileLinksToPlainText } from "@t3tools/shared/composerInlineTokens";
 import { T, useGT, useMessages, plural, part } from "gt-react";
-import { SquarePenIcon, XIcon } from "lucide-react";
+import { Trash2Icon, SquarePenIcon } from "lucide-react";
 import {
   memo,
   useState,
@@ -39,6 +38,7 @@ import {
   sidebarCardHeightRem,
 } from "./SidebarThreadRow";
 import { SharedTooltipTrigger } from "../ui/shared-tooltip";
+import { requestDelete, useTrashedKeys } from "../../trashStore";
 import { resolveSidebarRowLines, type SidebarRowLayout } from "./sidebarRowLayout";
 
 /**
@@ -135,7 +135,6 @@ const SidebarDraftRow = memo(function SidebarDraftRow(props: {
   jumpLabel: string | null;
   cardHeight: string;
   onNavigate: (draftId: DraftId) => void;
-  onDiscard: (draftId: DraftId) => void;
   onContextMenu: (
     draftId: DraftId,
     position: { x: number; y: number },
@@ -143,7 +142,7 @@ const SidebarDraftRow = memo(function SidebarDraftRow(props: {
   ) => void;
   onFileDrop: (draftId: DraftId, files: File[]) => void;
 }) {
-  const { draftId, onContextMenu, onDiscard, onFileDrop, onNavigate } = props;
+  const { draftId, onContextMenu, onFileDrop, onNavigate } = props;
   const composer = props.composer ?? EMPTY_COMPOSER_PARTS;
   const gt = useGT();
   const resolve = useMessages();
@@ -216,7 +215,7 @@ const SidebarDraftRow = memo(function SidebarDraftRow(props: {
   const handleDiscard = (event: ReactMouseEvent) => {
     event.preventDefault();
     event.stopPropagation();
-    onDiscard(draftId);
+    requestDelete([{ key: `draft:${draftId}`, title: gt`Unsent draft` }]);
   };
   return (
     <li className="list-none py-0.5">
@@ -268,16 +267,16 @@ const SidebarDraftRow = memo(function SidebarDraftRow(props: {
                 render={
                   <button
                     type="button"
-                    aria-label={gt`Discard draft`}
+                    aria-label={gt`Delete`}
                     onClick={handleDiscard}
                     className="pointer-events-none inline-flex cursor-pointer items-center rounded-md bg-transparent px-1 text-muted-foreground opacity-0 transition-opacity hover:text-foreground focus-visible:pointer-events-auto focus-visible:opacity-100 group-hover/sidebar-row:pointer-events-auto group-hover/sidebar-row:opacity-100"
                   >
-                    <XIcon className="size-3" />
+                    <Trash2Icon className="size-3" />
                   </button>
                 }
                 label={
                   <>
-                    <T>Discard draft</T>
+                    <T>Delete</T>
                   </>
                 }
               />
@@ -326,11 +325,17 @@ export function useSidebarDrafts(
   const routeDraftComposer =
     frozenRoute.routeDraftId === routeDraftId ? frozenRoute.composer : null;
   const pendingOwners = usePendingKeyOwners();
+  const trashed = useTrashedKeys();
   const draftIds = useComposerDraftStore(
     useShallow((store) => {
       const listed: [string, DraftSessionState][] = [];
       for (const [draftKey, session] of Object.entries(store.draftThreadsByThreadKey)) {
         if (session.promotedTo != null || excludedEnvironmentIds?.has(session.environmentId))
+          continue;
+        if (
+          trashed.has(`draft:${draftKey}`) ||
+          trashed.has(`project:${session.environmentId}:${session.projectId}`)
+        )
           continue;
         if (
           scopedProjectKeys !== null &&
@@ -421,7 +426,6 @@ export const SidebarDraftBlock = memo(function SidebarDraftBlock(props: {
             jumpLabel={props.jumpLabelByDraftId?.get(draftId) ?? null}
             cardHeight={cardHeight}
             onNavigate={props.onNavigateToDraft}
-            onDiscard={discardComposerDraft}
             onContextMenu={props.onDraftContextMenu}
             onFileDrop={props.onFileDropDraft}
           />
