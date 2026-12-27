@@ -47,6 +47,7 @@ import { projectEnvironment } from "../../state/projects";
 import { threadEnvironment } from "../../state/threads";
 import { useOrchestrationCommand } from "../../state/use-orchestration-command";
 import { buildThreadRouteParams, isThreadRoutePathname } from "../../threadRoutes";
+import { LogsButton } from "../claudeLogs/LogsButton";
 import { SoundToggle } from "../claudeNotice/CompletionNotices";
 import { SkillsPanel } from "../claudeSkills/SkillsPanel";
 import { SoftwareEntry } from "../claudeSoftware/SoftwareDialog";
@@ -579,6 +580,7 @@ function ClaudeSidebarModule() {
           </button>
         </div>
         <div className="flex items-center gap-1">
+          <LogsButton />
           <SoundToggle />
           <StudioSettingsButton />
         </div>

@@ -5,6 +5,7 @@ import { useEffect, useState } from "react";
 
 import { deriveProviderInstanceEntries, type ProviderInstanceEntry } from "../../providerInstances";
 import { primaryServerProvidersAtom } from "../../state/server";
+import { addLog } from "../../studioLogs";
 import { playAlertSound } from "../claudeNotice/store";
 import { useBudgets } from "./budget";
 import { calibratedRatio, readCalibration, settle, updateCalibration } from "./calibration";
@@ -94,8 +95,32 @@ function Measured({
 
   // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- plays a sound, once for each request over the limit
   useEffect(() => {
-    if (exceeds) playAlertSound(request.id);
-  }, [exceeds, request.id]);
+    if (!exceeds) return;
+    playAlertSound(request.id);
+    addLog({
+      key: `limit:${entry.instanceId}:${request.id}`,
+      // English on purpose, as every log.
+      // oxlint-disable-next-line t3code/no-untranslated-copy -- log text
+      summary: `A request is larger than what is left of the limit of "${entry.instanceId}".`,
+      fix: "Shorten the request, pick a lighter model or reasoning level, or wait for the limit to reset.",
+      details: [
+        "Source: session alert",
+        `Connector: ${entry.instanceId}`,
+        `Model: ${request.model}`,
+        `Tokens sent: ${request.input}`,
+        `Tokens expected back: ${request.generated}`,
+        `Window used: ${usedPercent ?? "?"} %`,
+      ].join("\n"),
+    });
+  }, [
+    exceeds,
+    request.id,
+    request.model,
+    request.input,
+    request.generated,
+    usedPercent,
+    entry.instanceId,
+  ]);
 
   const number = new Intl.NumberFormat(locale, { maximumFractionDigits: 1 });
   const percent =

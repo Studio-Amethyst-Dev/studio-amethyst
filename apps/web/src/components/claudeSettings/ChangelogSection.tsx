@@ -306,6 +306,13 @@ function useVersion03(): ReadonlyArray<Feature> {
       how: gt`Write your request and click “Calculate tokens & time”. Hover the total to see how it was counted. An Anthropic or Gemini API key on the account gives the service's own count.`,
     },
     {
+      id: "log-center",
+      target: sidebar("logs"),
+      title: gt`Log center`,
+      what: gt`Gathers Studio module errors, skill failures, connector and connection errors and session alerts, each explained in English with its technical details.`,
+      how: gt`Click the “Logs” button beside the search button or in the Studio sidebar. Choose a log to read, copy, download or delete it.`,
+    },
+    {
       id: "trash-settings",
       target: settings("trash", '[data-feature="trash-settings"]'),
       title: gt`Trash settings`,

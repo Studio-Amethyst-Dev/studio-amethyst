@@ -1,0 +1,157 @@
+import { useGT } from "gt-react";
+import { DownloadIcon, Trash2Icon } from "lucide-react";
+import { useEffect, useState } from "react";
+
+import { useCopyToClipboard } from "../../hooks/useCopyToClipboard";
+import {
+  clearLogs,
+  logFileName,
+  logName,
+  logText,
+  markLogsSeen,
+  removeLog,
+  useLogStore,
+} from "../../studioLogs";
+import { studioModule } from "../claudeNotice/StudioErrorBoundary";
+import { downloadText } from "../claudeProject/documents";
+import { Button } from "../ui/button";
+import { Dialog, DialogHeader, DialogPanel, DialogPopup, DialogTitle } from "../ui/dialog";
+import { closeLogCenter, useLogCenterOpen } from "./hub";
+
+function LogList() {
+  const gt = useGT();
+  const { logs, next } = useLogStore();
+  const { copyToClipboard, isCopied } = useCopyToClipboard();
+  const [selected, setSelected] = useState<number | null>(null);
+  const [confirming, setConfirming] = useState(false);
+  const log = logs.find((entry) => entry.id === selected) ?? logs[0];
+  const remove = gt`Delete`;
+
+  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- stores in localStorage that the listed logs were read
+  useEffect(markLogsSeen, [next]);
+
+  return (
+    <div className="flex h-[min(36rem,70dvh)] gap-3 text-sm max-sm:flex-col">
+      <div className="flex w-72 shrink-0 flex-col gap-2 max-sm:h-48 max-sm:w-full">
+        <Button
+          type="button"
+          size="sm"
+          variant="outline"
+          disabled={logs.length === 0}
+          onClick={() => downloadText("t3-logs.log", logs.map(logText).join("\n\n---\n\n"))}
+        >
+          <DownloadIcon />
+          {gt`Download all logs`}
+        </Button>
+        <Button
+          type="button"
+          size="sm"
+          variant="destructive-outline"
+          disabled={logs.length === 0}
+          onBlur={() => setConfirming(false)}
+          onClick={() => {
+            if (confirming) clearLogs();
+            setConfirming(!confirming);
+          }}
+        >
+          <Trash2Icon />
+          {confirming ? gt`Click again to delete all` : gt`Delete all logs`}
+        </Button>
+        <ul className="min-h-0 flex-1 overflow-y-auto">
+          {logs.map((entry) => (
+            <li key={entry.id} className="flex items-center gap-1">
+              <Button
+                type="button"
+                size="sm"
+                variant={entry.id === log?.id ? "secondary" : "ghost"}
+                className="min-w-0 flex-1 justify-start"
+                aria-current={entry.id === log?.id}
+                onClick={() => setSelected(entry.id)}
+              >
+                <span className="truncate tabular-nums">{logName(entry)}</span>
+              </Button>
+              <Button
+                type="button"
+                size="icon-xs"
+                variant="ghost"
+                data-tip={remove}
+                aria-label={remove}
+                onClick={() => removeLog(entry.id)}
+              >
+                <Trash2Icon />
+              </Button>
+            </li>
+          ))}
+        </ul>
+      </div>
+      <div className="flex min-h-0 min-w-0 flex-1 flex-col gap-2">
+        {log ? (
+          <>
+            <div className="flex flex-wrap justify-end gap-2">
+              <Button
+                type="button"
+                size="sm"
+                onClick={() => copyToClipboard(logText(log), undefined)}
+              >
+                {isCopied ? gt`Copied ✓` : gt`Copy log`}
+              </Button>
+              <Button
+                type="button"
+                size="sm"
+                variant="outline"
+                onClick={() => downloadText(logFileName(log), logText(log))}
+              >
+                <DownloadIcon />
+                {gt`Download log`}
+              </Button>
+              <Button
+                type="button"
+                size="icon-sm"
+                variant="destructive-outline"
+                data-tip={remove}
+                aria-label={gt`Delete this log`}
+                onClick={() => removeLog(log.id)}
+              >
+                <Trash2Icon />
+              </Button>
+            </div>
+            <div dir="ltr" className="flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto">
+              <section className="rounded-lg border bg-card p-3">
+                <h3 className="font-medium">{gt`Explanation`}</h3>
+                <p className="whitespace-pre-wrap break-words">{log.summary}</p>
+                <p className="mt-2 whitespace-pre-wrap break-words text-muted-foreground">
+                  {log.fix}
+                </p>
+              </section>
+              <section>
+                <h3 className="font-medium">{gt`Technical details`}</h3>
+                <pre className="overflow-x-auto whitespace-pre-wrap break-words rounded-lg border bg-muted p-3 font-mono text-xs">
+                  {log.details}
+                </pre>
+              </section>
+            </div>
+          </>
+        ) : (
+          <p className="text-muted-foreground">{gt`Nothing has been logged.`}</p>
+        )}
+      </div>
+    </div>
+  );
+}
+
+function LogCenterModule() {
+  const gt = useGT();
+  const open = useLogCenterOpen((state) => state.open);
+  return (
+    <Dialog open={open} onOpenChange={(next) => !next && closeLogCenter()}>
+      <DialogPopup className="max-w-5xl">
+        <DialogHeader>
+          <DialogTitle>{gt`Log center`}</DialogTitle>
+        </DialogHeader>
+        <DialogPanel>{open ? <LogList /> : null}</DialogPanel>
+      </DialogPopup>
+    </Dialog>
+  );
+}
+
+export const LogCenter = studioModule("LogCenter", LogCenterModule, { floating: true });

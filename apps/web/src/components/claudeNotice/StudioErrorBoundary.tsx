@@ -2,6 +2,7 @@ import { useGT } from "gt-react";
 import { type ComponentType, type ErrorInfo, useState } from "react";
 
 import { useCopyToClipboard } from "../../hooks/useCopyToClipboard";
+import { addLog } from "../../studioLogs";
 import { RenderErrorBoundary } from "../RenderErrorBoundary";
 import { Button } from "../ui/button";
 import {
@@ -122,7 +123,15 @@ export function studioModule<Props extends object>(
     return (
       <RenderErrorBoundary
         resetKeys={[attempt]}
-        onError={(error, info) => setFailure(describeFailure(name, error, info))}
+        onError={(error, info) => {
+          const report = describeFailure(name, error, info);
+          setFailure(report);
+          addLog({
+            summary: report.summary,
+            fix: "Click “Reset this module”. If it happens again, download this log and report it.",
+            details: `Source: Studio module\n${report.details}`,
+          });
+        }}
         fallback={
           <ModuleFailed
             floating={options?.floating ?? false}

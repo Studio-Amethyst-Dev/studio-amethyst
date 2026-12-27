@@ -1,4 +1,6 @@
 import { IconTips } from "../components/claudeNotice/IconTips";
+import { LogCenter } from "../components/claudeLogs/LogCenter";
+import { LogCollector } from "../components/claudeLogs/LogCollector";
 import { TrashCoordinator } from "../components/claudeTrash/TrashCoordinator";
 import { AccountHub } from "../components/claudeAccounts/AccountHub";
 import { ConnectorTooltipHost } from "../components/claudeAccounts/ConnectorTooltip";
@@ -246,6 +248,8 @@ function RootRouteBranch() {
       {isWelcome ? null : <AccountHub />}
       <IconTips />
       <TrashCoordinator />
+      <LogCollector />
+      <LogCenter />
       <StudioStartup />
       <ConnectorTooltipHost />
       <CloudSyncDialog />

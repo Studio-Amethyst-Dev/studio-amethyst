@@ -1,5 +1,6 @@
 import { QueueDrawer } from "./claudeAuto/QueueDrawer";
 import { useAutoCompaction } from "./claudeSaver/useAutoCompaction";
+import { LogsButton } from "./claudeLogs/LogsButton";
 import { GlobalSearch } from "./claudeSearch/GlobalSearch";
 import { ReplyBanner } from "./claudeReply/ReplyParts";
 import {
@@ -4296,9 +4297,12 @@ export default function ChatView(props: ChatViewProps) {
               isServerThread={isServerThread}
               activeThreadTitle={headerTitle}
               endAccessory={
-                <GlobalSearch
-                  thread={isServerThread ? { id: activeThread.id, title: headerTitle } : null}
-                />
+                <>
+                  <GlobalSearch
+                    thread={isServerThread ? { id: activeThread.id, title: headerTitle } : null}
+                  />
+                  <LogsButton />
+                </>
               }
               titleAccessory={<span ref={setAccountSlot} className="ms-1 flex shrink-0" />}
               activeThreadLinkOrigin={
