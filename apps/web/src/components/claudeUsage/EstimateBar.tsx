@@ -18,7 +18,6 @@ import { projectEnvironment } from "../../state/projects";
 import { primaryServerProvidersAtom, serverEnvironment } from "../../state/server";
 import { useAtomCommand } from "../../state/use-atom-command";
 import { useAtomQueryRunner } from "../../state/use-atom-query-runner";
-import { MemoryActions, MemoryBadge, useMemoryState } from "../claudeMemory/MemoryStatus";
 import { planTokenSaving } from "../claudeSaver/plan";
 import { effectiveSaver, type SaverScope, useSaverStore } from "../claudeSaver/saver";
 import { TokenSaverControls } from "../claudeSaver/TokenSaverControls";
@@ -340,9 +339,6 @@ function EstimateBarModule(props: {
   const project = projectId ? readProject(scopeProjectRef(environmentId, projectId)) : null;
   return createPortal(
     <div className="pointer-events-auto flex flex-col gap-1 px-3 pb-1 text-muted-foreground text-xs tabular-nums">
-      {effectiveSaver(saver, scope).enabled ? (
-        <MemoryWarning environmentId={environmentId} scope={scope} />
-      ) : null}
       <div className="flex flex-wrap items-center justify-end gap-3">
         <SkillsButton />
         <TokenSaverControls scope={scope} environmentId={environmentId} />
@@ -365,27 +361,6 @@ function EstimateBarModule(props: {
       </div>
     </div>,
     slot,
-  );
-}
-
-/** Shown while the saver is on with no engine to keep the conversation's memory for free. */
-function MemoryWarning({
-  environmentId,
-  scope,
-}: {
-  readonly environmentId: EnvironmentId;
-  readonly scope: SaverScope;
-}) {
-  const state = useMemoryState(environmentId);
-  if (state.local || state.cloud) return null;
-  return (
-    <div
-      role="alert"
-      className="flex flex-wrap items-center gap-2 rounded-lg border border-warning/40 bg-warning/8 px-2 py-1"
-    >
-      <MemoryBadge environmentId={environmentId} />
-      <MemoryActions environmentId={environmentId} scope={scope} />
-    </div>
   );
 }
 

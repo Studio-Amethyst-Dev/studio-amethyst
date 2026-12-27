@@ -47,11 +47,6 @@ function MemoryBadgeModule({ environmentId }: { readonly environmentId: Environm
           {gt`Connected: paid Cloud Sync (claude-mem)`}
         </span>
       ) : null}
-      {!state.local && !state.cloud ? (
-        <span className={`${badge} bg-warning/16 text-warning-foreground`}>
-          {gt`Not connected (neither local nor paid)`}
-        </span>
-      ) : null}
     </span>
   );
 }

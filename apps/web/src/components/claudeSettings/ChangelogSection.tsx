@@ -146,7 +146,7 @@ function useVersion01(): ReadonlyArray<Feature> {
       id: "memory",
       target: thread("saver"),
       title: gt`Memory and compaction status`,
-      what: gt`Shows whether your memory is kept locally for free, synced by the paid claude-mem Cloud Sync, or not connected.`,
+      what: gt`Shows whether your memory is kept locally for free, or synced by the paid claude-mem Cloud Sync.`,
       how: gt`In the Token saver menu, or above a “Cloud Sync” notice, use “Connect locally” or “Connect Cloud Sync”. Cloud Sync opens cmem.ai and needs a paid account.`,
     },
     {
