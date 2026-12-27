@@ -444,6 +444,40 @@ function useVersion08(): ReadonlyArray<Feature> {
   ];
 }
 
+function useVersion09(): ReadonlyArray<Feature> {
+  const gt = useGT();
+  return [
+    {
+      id: "queue-chain",
+      target: thread("queue"),
+      title: gt`The queue chains on by itself`,
+      what: gt`Each prompt of the queue leaves as soon as the reply before it is finished. A queue with waiting prompts that is not paused always sends, even on an idle discussion.`,
+      how: gt`Write prompts with “Add a prompt”. Use “Pause the queue” to keep them for later.`,
+    },
+    {
+      id: "plans",
+      target: settings("billing", '[data-feature="currency"]'),
+      title: gt`Your real plan, currency and price`,
+      what: gt`Reads the plan the provider reports, lets you correct it and type the price you really pay, in your currency, and shows how much this month's use would have cost at API prices.`,
+      how: gt`Click the amethyst button, then “Plans, costs & calibration”, or open the quota card in the Studio sidebar.`,
+    },
+    {
+      id: "api-balance",
+      target: sidebar("cost-counters"),
+      title: gt`API balance and cost of each reply`,
+      what: gt`Shows the cost of the last message, of the discussion and since the app was opened, at official model prices, with the tokens spared. API accounts also show their balance with a reload button.`,
+      how: gt`Look under the quota card. Open the card to reload a balance, or to type it when the service does not publish it.`,
+    },
+    {
+      id: "calibration",
+      target: settings("billing", '[data-feature="calibration"]'),
+      title: gt`Estimates that learn from every reply`,
+      what: gt`Counts French, English and code differently, adds each connector's own instructions and the agent's tool work, then corrects itself for each connector, model, thinking level, language and saving engine.`,
+      how: gt`Press “Calculate tokens & time”. The calibrated precision and the reset button are in “Plans, costs & calibration”.`,
+    },
+  ];
+}
+
 export function ChangelogSection(props: {
   readonly close: () => void;
   readonly showSection: (section: SectionId) => void;
@@ -457,6 +491,7 @@ export function ChangelogSection(props: {
       `${feature.title} ${feature.what} ${feature.how}`.toLowerCase().includes(wanted),
     );
   const versions = [
+    { title: gt`Version 0.9`, date: "27/12/2026", features: matching(useVersion09()) },
     { title: gt`Version 0.8`, date: "27/12/2026", features: matching(useVersion08()) },
     { title: gt`Version 0.7`, date: "27/12/2026", features: matching(useVersion07()) },
     { title: gt`Version 0.6`, date: "27/12/2026", features: matching(useVersion06()) },

@@ -296,6 +296,7 @@ import {
   startOllama,
 } from "./studio/skillInstall.ts";
 import { studioPower } from "./studio/power.ts";
+import { apiBalance, modelRates } from "./studio/billing.ts";
 import { countTokens } from "./studio/tokenCount.ts";
 import { connectCloudSync, memoryStatus } from "./studio/memory.ts";
 import { promptHistory, transcript } from "./studio/promptHistory.ts";
@@ -4857,6 +4858,18 @@ const layerWsRpc = (
               Effect.tapError((cause) => Effect.logWarning("studio.countTokens failed", { cause })),
               Effect.mapError(
                 (cause) => new StudioError({ detail: `Could not count the tokens: ${cause}` }),
+              ),
+            ),
+          [WS_METHODS.studioModelRates]: ({ models }) =>
+            modelRates(models).pipe(Effect.provideService(UsageService.UsageService, usage)),
+          [WS_METHODS.studioApiBalance]: ({ instanceId }) =>
+            serverSettings.getSettings.pipe(
+              Effect.flatMap((settings) =>
+                apiBalance(settings.providerInstances[ProviderInstanceId.make(instanceId)]),
+              ),
+              Effect.provide(FetchHttpClient.layer),
+              Effect.mapError(
+                (cause) => new StudioError({ detail: `Could not read the balance: ${cause}` }),
               ),
             ),
           [WS_METHODS.studioResolveSkillLink]: ({ link }) =>

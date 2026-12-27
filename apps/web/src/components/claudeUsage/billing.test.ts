@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vite-plus/test";
 
-import { billingOf, defaultMonthlyEur } from "./billing";
+import { billingOf } from "./billing";
 
 describe("billing", () => {
   it("tells a plan from a key and from a local model", () => {
@@ -11,11 +11,5 @@ describe("billing", () => {
       "local",
     );
     expect(billingOf({ status: "unknown" }, undefined, false)).toBe("unknown");
-  });
-
-  it("fills in only the prices it knows", () => {
-    expect(defaultMonthlyEur("claudeAgent", "pro")).toBe(21);
-    expect(defaultMonthlyEur("claudeAgent", "free")).toBe(0);
-    expect(defaultMonthlyEur("claudeAgent", "max")).toBeUndefined();
   });
 });

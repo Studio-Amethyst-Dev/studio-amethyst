@@ -20,7 +20,6 @@ const Queue = Schema.Struct({
   items: Schema.Array(Item),
   history: Schema.optional(Schema.Array(Item)),
   paused: Schema.Boolean,
-  armed: Schema.Boolean,
   attempts: Schema.Number,
   sent: Schema.optional(Schema.Struct({ messageId: Schema.String, at: Schema.Number })),
   interrupting: Schema.optional(Schema.Struct({ runId: Schema.String, cause: CauseSchema })),

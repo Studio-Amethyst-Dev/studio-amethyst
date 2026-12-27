@@ -1,8 +1,20 @@
-/** About four characters a token for code and Latin text; other scripts run near one. */
+export type ContentKind = "fr" | "en" | "code";
+
+const CHARS_PER_TOKEN: Record<ContentKind, number> = { fr: 2.7, en: 3.8, code: 2.4 };
+
+export function contentKind(text: string): ContentKind {
+  const symbols = text.match(/[{}[\]();=<>"]/g)?.length ?? 0;
+  if (/```/.test(text) || symbols > text.length * 0.06) return "code";
+  const french =
+    text.match(/[éèêàùçîïôœ]|\b(le|la|les|une|des|est|pour|avec|dans|et|je|tu|vous)\b/gi)?.length ??
+    0;
+  return french >= 2 ? "fr" : "en";
+}
+
+/** Characters a token by language and content; other scripts run near one. */
 export function textTokens(text: string): number {
-  const ascii = text.replace(/[^ -~\s]/g, "").length;
-  const accented = (text.match(/[ -ɏ]/g) ?? []).length;
-  return Math.ceil((ascii + accented) / 3.8 + (text.length - ascii - accented));
+  const latin = text.replace(/[^ -ɏ\s]/g, "").length;
+  return Math.ceil(latin / CHARS_PER_TOKEN[contentKind(text)] + (text.length - latin));
 }
 
 /** What a picture costs at its size, capped at the size providers scale it down to. */

@@ -316,6 +316,8 @@ const RPC_AGGREGATES = {
   [WS_METHODS.studioDiskSkills]: "studio",
   [WS_METHODS.studioSkillGuide]: "studio",
   [WS_METHODS.studioPower]: "studio",
+  [WS_METHODS.studioModelRates]: "studio",
+  [WS_METHODS.studioApiBalance]: "studio",
   [WS_METHODS.studioChangeDiskSkill]: "studio",
   [WS_METHODS.studioStartOllama]: "studio",
   [WS_METHODS.studioProjectContext]: "studio",

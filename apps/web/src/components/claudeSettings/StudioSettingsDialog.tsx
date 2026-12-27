@@ -1,3 +1,4 @@
+import { BillingSection } from "./BillingSection";
 import { studioModule } from "../claudeNotice/StudioErrorBoundary";
 import { useGT } from "gt-react";
 import { useState } from "react";
@@ -21,6 +22,7 @@ export type SectionId =
   | "startup"
   | "appearance"
   | "data"
+  | "billing"
   | "compaction"
   | "notifications"
   | "layout"
@@ -32,10 +34,11 @@ function StudioSettingsWindow({ close }: { readonly close: () => void }) {
   const gt = useGT();
   const [section, setSection] = useState<SectionId>("changelog");
   const sections: ReadonlyArray<{ readonly id: SectionId; readonly label: string }> = [
-    { id: "changelog", label: gt`What's new & guide · v0.8` },
+    { id: "changelog", label: gt`What's new & guide · v0.9` },
     { id: "startup", label: gt`Startup & behaviour` },
     { id: "appearance", label: gt`Appearance & Studio theme` },
     { id: "data", label: gt`Data & migration` },
+    { id: "billing", label: gt`Plans, costs & calibration` },
     { id: "compaction", label: gt`Compaction` },
     { id: "notifications", label: gt`Notifications` },
     { id: "layout", label: gt`Sidebar & input` },
@@ -72,6 +75,7 @@ function StudioSettingsWindow({ close }: { readonly close: () => void }) {
         {section === "startup" ? <StartupSection /> : null}
         {section === "appearance" ? <AppearanceSection /> : null}
         {section === "data" ? <DataSection /> : null}
+        {section === "billing" ? <BillingSection /> : null}
         {section === "compaction" ? <CompactionSection /> : null}
         {section === "notifications" ? <NotificationSection /> : null}
         {section === "layout" ? <LayoutSection /> : null}

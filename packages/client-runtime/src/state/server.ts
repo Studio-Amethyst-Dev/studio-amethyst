@@ -1680,6 +1680,14 @@ export function createServerEnvironmentAtoms<R, E>(
       label: "environment-data:server:studio-skill-guide",
       tag: WS_METHODS.studioSkillGuide,
     }),
+    studioModelRates: createEnvironmentRpcCommand(runtime, {
+      label: "environment-data:server:studio-model-rates",
+      tag: WS_METHODS.studioModelRates,
+    }),
+    studioApiBalance: createEnvironmentRpcCommand(runtime, {
+      label: "environment-data:server:studio-api-balance",
+      tag: WS_METHODS.studioApiBalance,
+    }),
     studioPower: createEnvironmentRpcCommand(runtime, {
       label: "environment-data:server:studio-power",
       tag: WS_METHODS.studioPower,

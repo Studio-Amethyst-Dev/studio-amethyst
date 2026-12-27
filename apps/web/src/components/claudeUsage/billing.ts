@@ -39,15 +39,3 @@ export function billingOf(
   }
   return "unknown";
 }
-
-/** The monthly price filled in before the user sets one; other plans are left to them. */
-export function defaultMonthlyEur(
-  driver: string,
-  planType: string | undefined,
-): number | undefined {
-  const plan = planType?.toLowerCase().replace(/[\s_-]+/g, "") ?? "";
-  if (plan.includes("free") || driver === "antigravity") return 0;
-  return driver === "claudeAgent" && ["pro", "claudepro", "claudeprosubscription"].includes(plan)
-    ? 21
-    : undefined;
-}

@@ -34,7 +34,7 @@ export function isWorkPending(
       (queue !== undefined &&
         (queue.interrupting !== undefined ||
           (queue.batch === true && queue.sent !== undefined) ||
-          ((queue.armed || queue.batch === true) &&
+          ((!queue.paused || queue.batch === true) &&
             queue.items.some((item) => item.text.trim() !== "")))),
   );
 }

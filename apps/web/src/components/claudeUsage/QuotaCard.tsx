@@ -1,11 +1,13 @@
 import { studioModule } from "../claudeNotice/StudioErrorBoundary";
 import { useAtomValue } from "@effect/atom-react";
+import { scopeThreadRef } from "@t3tools/client-runtime/environment";
 import { refreshUsageLimits } from "@t3tools/client-runtime/state/usage";
 import type { EnvironmentId } from "@t3tools/contracts/baseSchemas";
 import type { ServerProviderUsageWindow } from "@t3tools/contracts/providerUsageLimits";
 import { Link, useLocation } from "@tanstack/react-router";
 import { useGT, useLocale } from "gt-react";
-import { useState } from "react";
+import { useEffect, useEffectEvent, useState } from "react";
+import { RefreshCwIcon } from "lucide-react";
 
 import { useComposerDraftStore } from "../../composerDraftStore";
 import { tickTextContent } from "../../lib/tickTextContent";
@@ -25,7 +27,17 @@ import { Dialog, DialogHeader, DialogPanel, DialogPopup, DialogTitle } from "../
 import { Input } from "../ui/input";
 import { useAccountName } from "../claudeAccounts/names";
 import { AccountName } from "../claudeAccounts/RenameAccount";
-import { type Billing, billingOf, defaultMonthlyEur } from "./billing";
+import { type Billing, billingOf } from "./billing";
+import { CostCounters } from "./Costs";
+import {
+  CURRENCIES,
+  type Currency,
+  detectPlan,
+  indicativeCapacity,
+  type Plan,
+  PLANS,
+  planPrice,
+} from "./plans";
 import { type AccountBudget, BUDGET_CYCLES, type BudgetCycle, useBudgets } from "./budget";
 import { liveUsedPercent, windowBudget } from "./impact";
 import { type LiveUsage, useLiveUsage } from "./live";
@@ -35,8 +47,9 @@ type Budgets = ReturnType<typeof useBudgets>;
 
 function useFormats() {
   const locale = useLocale();
+  const { currency } = useBudgets();
   return {
-    euros: new Intl.NumberFormat(locale, { style: "currency", currency: "EUR" }),
+    money: new Intl.NumberFormat(locale, { style: "currency", currency }),
     number: new Intl.NumberFormat(locale),
     date: new Intl.DateTimeFormat(locale, { dateStyle: "short", timeStyle: "short" }),
   };
@@ -105,19 +118,173 @@ function NumberField(props: {
 const toLocalInput = (ms: number) =>
   new Date(ms - new Date(ms).getTimezoneOffset() * 60_000).toISOString().slice(0, 16);
 
-/** How the account is paid, and the monthly price to show for a plan. */
+/** How the account is paid, on which plan, and what it really costs a month. */
 function useBilling(entry: ProviderInstanceEntry, budget: AccountBudget) {
   const instances = useAtomValue(primaryServerSettingsAtom).providerInstances;
+  const { currency, eurPerUsd } = useBudgets();
   const limits = entry.snapshot.usageLimits;
   const billing = billingOf(
     entry.snapshot.auth,
     instances[entry.instanceId],
     (limits?.windows.length ?? 0) > 0,
   );
-  const monthlyEur =
-    budget.monthlyEur ??
-    (billing === "local" ? 0 : defaultMonthlyEur(entry.driverKind, entry.snapshot.auth.type));
-  return { billing, monthlyEur, limits };
+  const plans = PLANS[entry.driverKind] ?? [];
+  const detected = detectPlan(entry.driverKind, entry.snapshot.auth);
+  const plan: Plan | null = plans.find((item) => item.id === budget.planId) ?? detected;
+  const listPrice = plan ? planPrice(plan, currency, eurPerUsd) : undefined;
+  const monthly = budget.monthlyEur ?? (billing === "local" ? 0 : listPrice);
+  return { billing, monthly, listPrice, plan, plans, detected, limits };
+}
+
+/** What the plan's windows roughly hold, measured from real use when there is some. */
+function Capacity({
+  entry,
+  entries,
+  window,
+  plan,
+}: WindowOfAccount & { readonly plan: Plan | null }) {
+  const gt = useGT();
+  const formats = useFormats();
+  const { eurPerUsd } = useBudgets();
+  const [openedAt] = useState(() => Date.now());
+  const usage = useAccountUsage(entry, entries, windowBudget(window, openedAt), eurPerUsd);
+  const measured =
+    window.usedPercent >= 3 && usage.weightedTokens > 0
+      ? Math.round((usage.weightedTokens * 100) / window.usedPercent)
+      : null;
+  if (window.kind !== "session" && window.kind !== "weekly") return null;
+  const indicative = plan && measured === null ? indicativeCapacity(plan, window.kind) : null;
+  const tokens = formats.number.format(measured ?? indicative ?? 0);
+  if (measured === null && indicative === null) return null;
+  return (
+    <p className="text-muted-foreground text-xs tabular-nums">
+      {measured === null
+        ? gt`Indicative capacity for this plan: ~${{ tokens }} tokens`
+        : gt`Measured capacity: ~${{ tokens }} tokens`}
+    </p>
+  );
+}
+
+/** How much the month's use would have cost at API prices, against the plan's price. */
+function PlanValue({
+  entry,
+  entries,
+  monthly,
+}: {
+  readonly entry: ProviderInstanceEntry;
+  readonly entries: ReadonlyArray<ProviderInstanceEntry>;
+  readonly monthly: number;
+}) {
+  const gt = useGT();
+  const formats = useFormats();
+  const { eurPerUsd } = useBudgets();
+  const usage = useAccountUsage(entry, entries, { cycle: "monthly" }, eurPerUsd);
+  if (!usage.measured || monthly <= 0) return null;
+  const ratio = formats.number.format(Math.round((usage.spentEur / monthly) * 10) / 10);
+  return (
+    <p className="text-xs tabular-nums">
+      {gt`Value this month: ${{ value: formats.money.format(usage.spentEur) }} at API prices, ×${{ ratio }} the price paid`}
+    </p>
+  );
+}
+
+/** The balance of an API account: asked to the service, or typed and counted down. */
+function ApiBalance({
+  environmentId,
+  entry,
+  entries,
+}: {
+  readonly environmentId: EnvironmentId;
+  readonly entry: ProviderInstanceEntry;
+  readonly entries: ReadonlyArray<ProviderInstanceEntry>;
+}) {
+  const gt = useGT();
+  const formats = useFormats();
+  const budgets = useBudgets();
+  const budget = budgets.budgetFor(entry.instanceId);
+  const typed = budget.balance;
+  const today = useAccountUsage(entry, entries, { cycle: "daily" }, budgets.eurPerUsd);
+  const since = useAccountUsage(
+    entry,
+    entries,
+    typed
+      ? { cycle: "custom", anchorMs: typed.atMs, customResetMs: 8_640_000_000_000 }
+      : { cycle: "daily" },
+    budgets.eurPerUsd,
+  );
+  const fetchBalance = useAtomCommand(serverEnvironment.studioApiBalance, { reportFailure: false });
+  const [request, setRequest] = useState(0);
+  const [answer, setAnswer] = useState<{
+    readonly request: number;
+    readonly supported: boolean;
+    readonly remainingUsd: number | null;
+  }>();
+  const load = useEffectEvent((asked: number) => {
+    void fetchBalance({ environmentId, input: { instanceId: entry.instanceId } }).then((result) => {
+      const value =
+        result._tag === "Success" ? result.value : { supported: false, remainingUsd: null };
+      setAnswer({ request: asked, ...value });
+    });
+  });
+  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- asks the service for the balance when the card appears or on reload
+  useEffect(() => load(request), [request]);
+  const loading = answer?.request !== request;
+  const remote = answer?.remainingUsd ?? null;
+  const left =
+    remote !== null
+      ? remote * budgets.eurPerUsd
+      : typed
+        ? typed.amount - Math.max(0, since.spentEur - typed.spentBefore)
+        : null;
+  return (
+    <div data-feature="api-balance" className="flex flex-col gap-1 text-xs">
+      <div className="flex items-center gap-2">
+        <span role="status" className="font-medium tabular-nums">
+          {loading
+            ? gt`Checking the balance…`
+            : left === null
+              ? gt`Balance unknown`
+              : gt`Balance left: ${{ amount: formats.money.format(left) }}`}
+        </span>
+        <Button
+          type="button"
+          size="icon-xs"
+          variant="ghost"
+          aria-label={gt`Reload the balance`}
+          data-tip={gt`Reload the balance`}
+          disabled={loading}
+          onClick={() => {
+            today.refresh();
+            since.refresh();
+            setRequest(request + 1);
+          }}
+        >
+          <RefreshCwIcon />
+        </Button>
+      </div>
+      {remote === null && !loading ? (
+        <>
+          <p className="text-muted-foreground">
+            {gt`This service does not give its balance to this key. Type the one shown on its website; replies are then subtracted from it.`}
+          </p>
+          <div className="max-w-56">
+            <NumberField
+              label={gt`Current balance (${{ currency: budgets.currency }})`}
+              value={typed?.amount}
+              onCommit={(amount) =>
+                budgets.setBudget(entry.instanceId, {
+                  balance:
+                    amount === undefined
+                      ? undefined
+                      : { amount, atMs: Date.now(), spentBefore: today.spentEur },
+                })
+              }
+            />
+          </div>
+        </>
+      ) : null}
+    </div>
+  );
 }
 
 function BillingBadge({ billing }: { readonly billing: Billing }) {
@@ -227,7 +394,7 @@ function AccountRow(props: {
   const { entry, budgets } = props;
   const budget = budgets.budgetFor(entry.instanceId);
   const usage = useAccountUsage(entry, props.entries, budget, budgets.eurPerUsd);
-  const { billing, monthlyEur, limits } = useBilling(entry, budget);
+  const { billing, monthly, listPrice, plan, plans, detected, limits } = useBilling(entry, budget);
   const set = (patch: Partial<AccountBudget>) => budgets.setBudget(entry.instanceId, patch);
   const cycleLabels: Record<BudgetCycle, string> = {
     "5h": gt`5 hours`,
@@ -250,19 +417,51 @@ function AccountRow(props: {
         <AccountName environmentId={props.environmentId} entry={entry} entries={props.entries} />
         <BillingBadge billing={billing} />
       </div>
-      {perUse ? null : (
-        <div className="max-w-56">
-          <NumberField
-            label={gt`Monthly price (€)`}
-            value={monthlyEur}
-            placeholder={gt`Not set`}
-            onCommit={(value) => set({ monthlyEur: value })}
-          />
+      {perUse || billing === "local" ? null : (
+        <div data-feature="plan" className="flex flex-wrap items-end gap-2">
+          {plans.length > 0 ? (
+            <label className="flex flex-col gap-1 text-muted-foreground text-xs">
+              {gt`Plan`}
+              <select
+                className="h-7 rounded-md border bg-background px-2 text-foreground"
+                value={budget.planId ?? ""}
+                onChange={(event) =>
+                  set({ planId: event.target.value || undefined, monthlyEur: undefined })
+                }
+              >
+                <option value="">
+                  {detected ? gt`Detected: ${{ plan: detected.name }}` : gt`Not detected`}
+                </option>
+                {plans.map((item) => (
+                  <option key={item.id} value={item.id}>
+                    {item.name}
+                  </option>
+                ))}
+              </select>
+            </label>
+          ) : null}
+          <div className="max-w-56">
+            <NumberField
+              label={gt`Price paid per month (${{ currency: budgets.currency }})`}
+              value={budget.monthlyEur}
+              placeholder={listPrice === undefined ? gt`Not set` : String(listPrice)}
+              onCommit={(value) => set({ monthlyEur: value })}
+            />
+          </div>
         </div>
       )}
+      {perUse || monthly === undefined ? null : (
+        <PlanValue entry={entry} entries={props.entries} monthly={monthly} />
+      )}
       {windows.map((window) => (
-        <AccountWindow key={window.id} entry={entry} entries={props.entries} window={window} />
+        <div key={window.id} className="flex flex-col gap-1">
+          <AccountWindow entry={entry} entries={props.entries} window={window} />
+          <Capacity entry={entry} entries={props.entries} window={window} plan={plan} />
+        </div>
       ))}
+      {perUse ? (
+        <ApiBalance environmentId={props.environmentId} entry={entry} entries={props.entries} />
+      ) : null}
       {limits?.needsUsageAccess ? (
         <Link to="/usage" className="text-primary text-xs underline">
           {gt`Allow usage access to read this account's limits`}
@@ -277,11 +476,11 @@ function AccountRow(props: {
           {usage.measured ? (
             <>
               <p className="text-sm tabular-nums">
-                {gt`Used: ${{ used: formats.euros.format(usage.spentEur) }}`}
+                {gt`Used: ${{ used: formats.money.format(usage.spentEur) }}`}
                 {" · "}
                 {budget.budgetEur === undefined
                   ? gt`No budget set`
-                  : gt`Remaining: ${{ remaining: formats.euros.format(budget.budgetEur - usage.spentEur) }}`}
+                  : gt`Remaining: ${{ remaining: formats.money.format(budget.budgetEur - usage.spentEur) }}`}
               </p>
               {budget.budgetEur ? (
                 <Gauge used={usage.spentEur / budget.budgetEur} label={gt`Budget used`} />
@@ -320,7 +519,7 @@ function AccountRow(props: {
           ) : null}
           <div className="max-w-56">
             <NumberField
-              label={gt`Budget (€)`}
+              label={gt`Budget (${{ currency: budgets.currency }})`}
               value={budget.budgetEur}
               onCommit={(budgetEur) => set({ budgetEur })}
             />
@@ -380,7 +579,10 @@ function useActiveEntry(entries: ReadonlyArray<ProviderInstanceEntry>) {
       store.stickyActiveProvider,
   );
   const id = thread?.modelSelection.instanceId ?? picked;
-  return entries.find((entry) => entry.instanceId === id) ?? entries[0];
+  return {
+    entry: entries.find((entry) => entry.instanceId === id) ?? entries[0],
+    threadRef: thread ? scopeThreadRef(thread.environmentId, thread.id) : null,
+  };
 }
 
 function Summary(props: {
@@ -394,7 +596,7 @@ function Summary(props: {
   const accountName = useAccountName();
   const budget = props.budgets.budgetFor(props.entry.instanceId);
   const usage = useAccountUsage(props.entry, props.entries, budget, props.budgets.eurPerUsd);
-  const { billing, monthlyEur, limits } = useBilling(props.entry, budget);
+  const { billing, monthly, plan, limits } = useBilling(props.entry, budget);
   const perUse = billing === "api" || billing === "unknown";
   return (
     <button
@@ -418,9 +620,10 @@ function Summary(props: {
       </span>
       <span className="flex flex-wrap items-center gap-1">
         <BillingBadge billing={billing} />
-        {!perUse && monthlyEur !== undefined ? (
+        {!perUse && plan ? <span className="font-medium">{plan.name}</span> : null}
+        {!perUse && monthly !== undefined ? (
           <span className="tabular-nums">
-            {gt`${{ price: formats.euros.format(monthlyEur) }} / month`}
+            {gt`${{ price: formats.money.format(monthly) }} / month`}
           </span>
         ) : null}
       </span>
@@ -441,14 +644,63 @@ function Summary(props: {
             <Gauge used={usage.spentEur / budget.budgetEur} label={gt`Budget used`} />
           ) : null}
           <span className="tabular-nums">
-            {gt`Used: ${{ used: formats.euros.format(usage.spentEur) }}`}
+            {gt`Used: ${{ used: formats.money.format(usage.spentEur) }}`}
             {budget.budgetEur === undefined
               ? ""
-              : ` · ${gt`Remaining: ${{ remaining: formats.euros.format(budget.budgetEur - usage.spentEur) }}`}`}
+              : ` · ${gt`Remaining: ${{ remaining: formats.money.format(budget.budgetEur - usage.spentEur) }}`}`}
           </span>
         </>
       ) : null}
     </button>
+  );
+}
+
+/** Every account with its plan or balance, and the currency they are all shown in. */
+export function AccountsOverview() {
+  const gt = useGT();
+  const providers = useAtomValue(primaryServerProvidersAtom);
+  const entries = deriveProviderInstanceEntries(providers).filter((entry) => entry.enabled);
+  const budgets = useBudgets();
+  const environmentId = usePrimaryEnvironmentId();
+  if (environmentId === null) return null;
+  return (
+    <div className="flex flex-col gap-3">
+      <div className="flex flex-wrap items-end gap-3">
+        <label className="flex flex-col gap-1 text-muted-foreground text-xs">
+          {gt`Currency`}
+          <select
+            data-feature="currency"
+            className="h-7 rounded-md border bg-background px-2 text-foreground"
+            value={budgets.currency}
+            onChange={(event) => budgets.setCurrency(event.target.value as Currency)}
+          >
+            {CURRENCIES.map((currency) => (
+              <option key={currency} value={currency}>
+                {currency}
+              </option>
+            ))}
+          </select>
+        </label>
+        {budgets.currency === "USD" ? null : (
+          <div className="max-w-48">
+            <NumberField
+              label={gt`${{ currency: budgets.currency }} per US dollar`}
+              value={budgets.eurPerUsd}
+              onCommit={(value) => value !== undefined && budgets.setEurPerUsd(value)}
+            />
+          </div>
+        )}
+      </div>
+      {entries.map((entry) => (
+        <AccountRow
+          key={entry.instanceId}
+          environmentId={environmentId}
+          entry={entry}
+          entries={entries}
+          budgets={budgets}
+        />
+      ))}
+    </div>
   );
 }
 
@@ -457,7 +709,7 @@ function QuotaCardModule() {
   const providers = useAtomValue(primaryServerProvidersAtom);
   const entries = deriveProviderInstanceEntries(providers).filter((entry) => entry.enabled);
   const budgets = useBudgets();
-  const active = useActiveEntry(entries);
+  const { entry: active, threadRef: activeThread } = useActiveEntry(entries);
   const [open, setOpen] = useState(false);
   const environmentId = usePrimaryEnvironmentId();
   const refreshProviders = useAtomCommand(serverEnvironment.refreshProviders, {
@@ -481,33 +733,15 @@ function QuotaCardModule() {
           );
         }}
       />
+      <div className="mx-2 mb-2 rounded-lg border bg-card px-2.5 py-1.5 text-xs">
+        <CostCounters environmentId={environmentId} threadRef={activeThread} />
+      </div>
       <Dialog open={open} onOpenChange={setOpen}>
         <DialogPopup className="max-w-2xl">
           <DialogHeader>
             <DialogTitle>{gt`Quotas and budget`}</DialogTitle>
           </DialogHeader>
-          <DialogPanel>
-            <div className="flex flex-col gap-3">
-              {open
-                ? entries.map((entry) => (
-                    <AccountRow
-                      key={entry.instanceId}
-                      environmentId={environmentId}
-                      entry={entry}
-                      entries={entries}
-                      budgets={budgets}
-                    />
-                  ))
-                : null}
-              <div className="max-w-48">
-                <NumberField
-                  label={gt`Euros per US dollar`}
-                  value={budgets.eurPerUsd}
-                  onCommit={(value) => value !== undefined && budgets.setEurPerUsd(value)}
-                />
-              </div>
-            </div>
-          </DialogPanel>
+          <DialogPanel>{open ? <AccountsOverview /> : null}</DialogPanel>
         </DialogPopup>
       </Dialog>
     </div>

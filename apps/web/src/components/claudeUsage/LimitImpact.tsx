@@ -11,6 +11,7 @@ import { useBudgets } from "./budget";
 import { calibratedRatio, readCalibration, settle, updateCalibration } from "./calibration";
 import { backendForDriver, modelWeight, sessionUnits } from "./engine";
 import { limitImpact, requestWindow, windowBudget } from "./impact";
+import { detectPlan, indicativeCapacity, PLANS } from "./plans";
 import { useAccountUsage } from "./useAccountUsage";
 
 interface Request {
@@ -74,12 +75,26 @@ function Measured({
   const learned = session
     ? calibratedRatio(readCalibration(), entry.instanceId, request.model)
     : undefined;
+  // Nothing recorded yet: the plan's indicative size stands in.
+  const plan =
+    PLANS[entry.driverKind]?.find((item) => item.id === budget.planId) ??
+    detectPlan(entry.driverKind, entry.snapshot.auth);
+  const fallbackTokens =
+    session && plan && plan.capacity > 0 && usage.units === 0
+      ? indicativeCapacity(plan, "session")
+      : 0;
   const impact = request.local
     ? null
     : usedPercent === undefined
       ? null
       : learned === undefined
-        ? limitImpact({ requestTokens: units, usedPercent, recordedTokens: usage.units })
+        ? fallbackTokens > 0
+          ? limitImpact({
+              requestTokens: units,
+              usedPercent: 100,
+              recordedTokens: fallbackTokens,
+            })
+          : limitImpact({ requestTokens: units, usedPercent, recordedTokens: usage.units })
         : {
             percent: units * learned,
             left: Math.max(0, 100 - usedPercent),

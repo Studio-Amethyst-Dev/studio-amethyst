@@ -35,16 +35,6 @@ export function effortOf(
 export const reasoningTokens = (effort: Effort, complexity: Complexity) =>
   Math.round(REASONING[effort] * DIFFICULTY[complexity]);
 
-/** What the system prompt and tools of a new session weigh before the first word. */
-export const SESSION_OVERHEAD: Record<StudioTokenBackend, number> = {
-  claude: 18_000,
-  openai: 10_000,
-  gemini: 9_000,
-  openrouter: 14_000,
-  ollama: 14_000,
-  other: 8_000,
-};
-
 /** Where the backend cannot be asked, such as an older environment. */
 export function backendForDriver(driver: string): StudioTokenBackend {
   if (driver === "claudeAgent") return "claude";

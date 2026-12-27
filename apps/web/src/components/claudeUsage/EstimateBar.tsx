@@ -20,13 +20,16 @@ import { useAtomCommand } from "../../state/use-atom-command";
 import { useAtomQueryRunner } from "../../state/use-atom-query-runner";
 import { planTokenSaving } from "../claudeSaver/plan";
 import { effectiveSaver, type SaverScope, useSaverStore } from "../claudeSaver/saver";
+import { useStudioSettings } from "../claudeSettings/studioSettings";
 import { TokenSaverControls } from "../claudeSaver/TokenSaverControls";
 import { SkillsButton } from "../claudeSkills/SkillsButton";
 import { useSkillLibrary } from "../claudeSkills/useSkillLibrary";
 import { Button } from "../ui/button";
 import { Spinner } from "../ui/spinner";
-import { backendForDriver, type Effort, effortOf, predictTurn, SESSION_OVERHEAD } from "./engine";
-import { complexityOf, imageTokens, textTokens } from "./estimate";
+import { precision, profileKey, rawEstimate, readProfiles } from "./calc";
+import { backendForDriver, type Effort, effortOf } from "./engine";
+import { complexityOf, contentKind, imageTokens, textTokens } from "./estimate";
+import { readLearned, turnSeconds } from "./eta";
 import { LimitImpact } from "./LimitImpact";
 import { formatClock, useModelSpeeds } from "./timing";
 
@@ -89,9 +92,17 @@ interface Result {
   /** Prompt, files and the context resent with them. */
   readonly input: number;
   readonly reasoning: number;
-  readonly output: number | null;
+  readonly output: number;
+  /** Files and command output the agent should pull in while working. */
+  readonly tools: number;
+  /** All of the above, corrected by what past replies of this profile really used. */
+  readonly total: number;
   readonly effort: Effort;
-  readonly seconds: number | null;
+  readonly seconds: number;
+  /** Null until a reply of this profile was measured. */
+  readonly precision: number | null;
+  /** Context the provider should serve from its cache, as full-price tokens. */
+  readonly cacheSaved: number;
   readonly backend: StudioTokenBackend;
   readonly method: StudioTokenCount["method"] | "rough";
   readonly contextWindow: number | undefined;
@@ -140,6 +151,7 @@ function Calculate(props: {
     providers.find((entry) => entry.instanceId === selection?.instanceId)?.driver ?? "";
   const effort = effortOf(selection?.options, backendForDriver(driver));
   const speed = useMeasuredSpeed(props.threadRef, props.model, effort);
+  const { compactionEngine } = useStudioSettings();
   const countTokens = useAtomCommand(serverEnvironment.studioCountTokens, {
     reportFailure: false,
   });
@@ -235,29 +247,54 @@ function Calculate(props: {
     const count = counted?._tag === "Success" ? counted.value : null;
     const backend = count?.backend ?? backendForDriver(driver);
     attached += count?.tokens ?? textTokens(text);
-    // A new session is also sent the agent's own instructions and tools.
-    const overhead = history === 0 ? SESSION_OVERHEAD[backend] : 0;
-    const input = history + attached + overhead;
-    const turn = predictTurn({
-      backend,
+    const complexity = complexityOf(prompt);
+    const raw = rawEstimate({
+      driver,
       effort,
-      complexity: complexityOf(prompt),
-      ...speed,
-      inputTokens: input,
+      complexity,
+      history,
+      promptTokens: attached,
+      expectedOutput: speed.measured?.outputTokens || null,
     });
+    const profile =
+      readProfiles()[
+        profileKey({
+          driver,
+          model: props.model,
+          effort,
+          language: contentKind(prompt),
+          engine: effectiveSaver(saver, props.scope).enabled ? compactionEngine : "off",
+        })
+      ];
+    const scale = profile?.tokens ?? 1;
+    const seconds = turnSeconds({
+      driver,
+      model: props.model,
+      effort,
+      complexity,
+      inputTokens: raw.input,
+      learned: readLearned(driver, props.model),
+    });
+    const discount = backend === "claude" ? 0.9 : backend === "openai" ? 0.6 : 0.75;
     setResult({
       key,
       prompt,
-      input,
-      ...turn,
+      input: raw.input,
+      reasoning: raw.reasoning,
+      output: raw.output,
+      tools: raw.tools,
+      total: Math.round(raw.engaged * scale),
       effort,
+      seconds: Math.max(1, Math.round(seconds * (profile?.time ?? 1))),
+      precision: precision(profile),
+      cacheSaved: Math.round(history * (profile?.cacheShare ?? 0) * discount),
       backend,
       method: count?.method ?? "rough",
       contextWindow: count?.contextWindow,
       model: props.model,
       skipped,
       saved: savedTokens,
-      billedInput: Math.round(attached + overhead + history / 10),
+      billedInput: Math.round(Math.max(0, raw.input - history * 0.9 + raw.tools) * scale),
     });
     setBusy(false);
   };
@@ -275,17 +312,19 @@ function Calculate(props: {
       {shown ? (
         <span role="status" data-estimate="">
           <span data-tip={method(shown.method)}>
-            {gt`~${{ total: number.format(shown.input + shown.reasoning + (shown.output ?? 0)) }} tokens engaged`}
+            {gt`~${{ total: number.format(shown.total) }} tokens engaged`}
           </span>{" "}
-          {gt`(Input + context: ${{ input: number.format(shown.input) }} · Thinking (${{ level: shown.effort }}): ${{ reasoning: number.format(shown.reasoning) }} · Expected output: ${{ output: shown.output === null ? "?" : number.format(shown.output) }})`}{" "}
-          {gt`(Saved: ~${{ saved: number.format(shown.saved) }} tokens)`}
+          {gt`(Input + context: ${{ input: number.format(shown.input) }} · Thinking (${{ level: shown.effort }}): ${{ reasoning: number.format(shown.reasoning) }} · Expected output: ${{ output: number.format(shown.output) }} · Agent tools: ${{ tools: number.format(shown.tools) }})`}{" "}
+          {gt`(Saved: Studio ~${{ saved: number.format(shown.saved) }} · provider cache ~${{ cache: number.format(shown.cacheSaved) }} tokens)`}
           {shown.contextWindow === undefined
             ? ""
             : ` · ${gt`Context window: ${{ size: number.format(shown.contextWindow) }}`}`}
           {" · "}
-          {shown.seconds === null
-            ? gt`Estimated time: unknown until this model has answered`
-            : gt`Estimated time: ~${{ time: formatClock(shown.seconds * 1000) }}`}
+          {gt`Estimated time: ~${{ time: formatClock(shown.seconds * 1000) }}`}
+          {" · "}
+          {shown.precision === null
+            ? gt`Precision: not calibrated yet`
+            : gt`Calibrated precision: ${{ percent: shown.precision }} %`}
           {" · "}
           <LimitImpact
             instanceId={selection?.instanceId}
@@ -293,7 +332,7 @@ function Calculate(props: {
               id: `${shown.key}\n${shown.prompt}`,
               model: shown.model,
               input: shown.billedInput,
-              generated: shown.reasoning + (shown.output ?? 0),
+              generated: shown.reasoning + shown.output,
               local: shown.backend === "ollama",
             }}
           />

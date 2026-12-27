@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vite-plus/test";
 
 import {
+  ACTIVE_RUN_STATUSES,
   applyAction,
   decide,
   detectLoop,
@@ -21,7 +22,6 @@ const run = (id: string, status: string, userMessageId = `message-${id}`): RunSt
 
 const queue: ThreadQueue = {
   ...EMPTY_QUEUE,
-  armed: true,
   items: [
     { id: "1", text: "first" },
     { id: "2", text: "second" },
@@ -69,10 +69,9 @@ describe("prompt queue", () => {
     );
   });
 
-  it("never sends from an idle thread until a reply ran or Start was pressed", () => {
-    const drafted = { ...queue, armed: false };
-    expect(look({ queue: drafted }).type).toBe("none");
-    expect(look({ queue: drafted, active: true, run: run("a", "running") }).type).toBe("arm");
+  it("sends from an idle thread, and counts a reply awaiting its checkpoint as running", () => {
+    expect(look({ run: null }).type).toBe("next");
+    expect(ACTIVE_RUN_STATUSES).toContain("waiting");
   });
 
   it("does not send an empty prompt", () => {

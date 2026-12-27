@@ -1,6 +1,15 @@
 /** The decisions of the prompt queue and its watchdog, without React or the network. */
 
 export const MAX_RETRIES = 3;
+/** Left to the store to finish writing a reply before the next prompt goes. */
+export const NEXT_DELAY_MS = 300;
+/** A run still `waiting` has ended its turn but holds the thread until its checkpoint is taken. */
+export const ACTIVE_RUN_STATUSES: ReadonlyArray<string> = [
+  "preparing",
+  "starting",
+  "running",
+  "waiting",
+];
 /** A sent prompt that never shows up as a run stops being waited for. */
 export const SEND_TIMEOUT_MS = 60_000;
 
@@ -29,8 +38,6 @@ export interface ThreadQueue {
   /** The prompts this batch has sent, oldest first; the last one may still be running. */
   readonly history?: ReadonlyArray<QueueItem> | undefined;
   readonly paused: boolean;
-  /** Set once a reply ran with prompts waiting, or by Start: typing alone never sends. */
-  readonly armed: boolean;
   /** Retries already spent on the current task. */
   readonly attempts: number;
   readonly sent?: { readonly messageId: string; readonly at: number } | undefined;
@@ -45,7 +52,6 @@ export interface ThreadQueue {
 export const EMPTY_QUEUE: ThreadQueue = {
   items: [],
   paused: false,
-  armed: false,
   attempts: 0,
   failures: [],
 };
@@ -58,7 +64,6 @@ export interface RunState {
 
 export type Action =
   | { readonly type: "none" }
-  | { readonly type: "arm" }
   | { readonly type: "interrupt"; readonly cause: Cause }
   | { readonly type: "retry"; readonly attempt: number; readonly cause: Cause }
   | { readonly type: "fail"; readonly cause: Cause }
@@ -84,7 +89,6 @@ export function decide(input: {
   if (queue.sent && !ours && input.now - queue.sent.at < SEND_TIMEOUT_MS) return NONE;
 
   if (input.active) {
-    if (!queue.armed && queue.items.length > 0) return { type: "arm" };
     if (!run || !problem || queue.interrupting?.runId === run.id) return NONE;
     // A loop is evident; a silence in a run being watched by its author may just be long work.
     if (problem.kind === "stall" && !ours && !input.restartManual) return NONE;
@@ -107,7 +111,7 @@ export function decide(input: {
 
 function next(queue: ThreadQueue, waiting: boolean): Action {
   const item = queue.items.find((entry) => entry.text.trim() !== "");
-  return !waiting && queue.armed && !queue.paused && item ? { type: "next", item } : NONE;
+  return !waiting && !queue.paused && item ? { type: "next", item } : NONE;
 }
 
 /** The queue after an action; `messageId` is the message the action is about to send. */
@@ -125,8 +129,6 @@ export function applyAction(
   switch (action.type) {
     case "none":
       return queue;
-    case "arm":
-      return { ...queue, armed: true };
     case "interrupt":
       return context.run
         ? { ...queue, interrupting: { runId: context.run.id, cause: action.cause } }
@@ -149,8 +151,6 @@ export function applyAction(
       return {
         ...queue,
         items: queue.items.filter((entry) => entry.id !== action.item.id),
-        // The next batch prepared on an idle thread waits for Start again.
-        armed: queue.items.length > 1,
         attempts: 0,
         interrupting: undefined,
         sent,

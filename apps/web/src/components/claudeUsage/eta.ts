@@ -219,3 +219,9 @@ export function finishEta(
     // Storage is unavailable: nothing is learned.
   }
 }
+
+/** The whole time of a turn, before it starts. */
+export function turnSeconds(input: Parameters<typeof planEta>[0]): number {
+  const plan = planEta(input);
+  return Math.round(plan.thinkingMs / 1_000 + plan.outputTokens / plan.speed);
+}

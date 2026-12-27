@@ -19,7 +19,15 @@ import { useBudgets } from "../claudeUsage/budget";
 import { useAccountUsage } from "../claudeUsage/useAccountUsage";
 import { ringAlert } from "../claudeNotice/alerts";
 import { useStudioSettings } from "../claudeSettings/studioSettings";
-import { applyAction, decide, detectLoop, detectStall, retryMessage } from "./runner";
+import {
+  ACTIVE_RUN_STATUSES,
+  applyAction,
+  decide,
+  detectLoop,
+  detectStall,
+  NEXT_DELAY_MS,
+  retryMessage,
+} from "./runner";
 import { useAutoStore, useAutoView } from "./store";
 
 const TICK_MS = 5_000;
@@ -56,6 +64,7 @@ function ThreadRunner({ shell }: { readonly shell: EnvironmentThreadShell }) {
   const { maxRetries } = useStudioSettings();
   const activity = useRef({ projection: undefined as typeof projection, at: 0 });
   const resumeArmed = useRef<string | null>(null);
+  const nextAt = useRef<number | null>(null);
 
   // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- dispatches server commands when the thread's state calls for them
   useEffect(() => {
@@ -70,7 +79,7 @@ function ThreadRunner({ shell }: { readonly shell: EnvironmentThreadShell }) {
         entry.status !== "queued" && (!latest || entry.ordinal > latest.ordinal) ? entry : latest,
       null,
     );
-    const active = run !== null && ["preparing", "starting", "running"].includes(run.status);
+    const active = run !== null && ACTIVE_RUN_STATUSES.includes(run.status);
     const asking = projection.runtimeRequests.some((request) => request.status === "pending");
     const limited =
       shell.runtime?.status === "failed" && shell.runtime.lastErrorClass === "usage_limit";
@@ -112,7 +121,7 @@ function ThreadRunner({ shell }: { readonly shell: EnvironmentThreadShell }) {
 
     const items = run ? projection.turnItems.filter((item) => item.runId === run.id) : [];
     const problem =
-      active && store.watchdog.enabled
+      active && run.status !== "waiting" && store.watchdog.enabled
         ? (detectLoop(items) ??
           detectStall({
             items,
@@ -151,60 +160,78 @@ function ThreadRunner({ shell }: { readonly shell: EnvironmentThreadShell }) {
       else delete next[threadKey];
       return { stalled: next };
     });
+    if (action.type !== "next") nextAt.current = null;
     if (action.type === "none") return;
-    if (action.type === "next" && !queue.batch) {
-      ringAlert("queueStart", { title: gt`The prompt queue started`, body: shell.title });
-    }
+    const send = () => {
+      if (action.type === "next" && !queue.batch) {
+        ringAlert("queueStart", { title: gt`The prompt queue started`, body: shell.title });
+      }
 
-    const messageId = newMessageId();
-    const prompt =
-      projection.messages.find((message) => message.id === run?.userMessageId)?.text ?? "";
-    update(threadKey, (current) =>
-      applyAction(current, action, { run: runState, messageId, prompt, now: Date.now() }),
-    );
-    if (action.type === "interrupt") {
-      void interrupt({
-        environmentId: shell.environmentId,
-        input: { threadId: shell.id, ...(run ? { runId: RunId.make(run.id) } : {}) },
-      });
-    } else if (action.type === "next" || action.type === "retry") {
-      void startTurn({
-        environmentId: shell.environmentId,
-        input: {
-          threadId: shell.id,
-          message: {
-            messageId,
-            role: "user",
-            text:
-              action.type === "next"
-                ? action.item.text
-                : retryMessage(action.attempt, action.cause, maxRetries),
-            attachments: [],
+      const messageId = newMessageId();
+      const prompt =
+        projection.messages.find((message) => message.id === run?.userMessageId)?.text ?? "";
+      update(threadKey, (current) =>
+        applyAction(current, action, { run: runState, messageId, prompt, now: Date.now() }),
+      );
+      if (action.type === "interrupt") {
+        void interrupt({
+          environmentId: shell.environmentId,
+          input: { threadId: shell.id, ...(run ? { runId: RunId.make(run.id) } : {}) },
+        });
+      } else if (action.type === "next" || action.type === "retry") {
+        void startTurn({
+          environmentId: shell.environmentId,
+          input: {
+            threadId: shell.id,
+            message: {
+              messageId,
+              role: "user",
+              text:
+                action.type === "next"
+                  ? action.item.text
+                  : retryMessage(action.attempt, action.cause, maxRetries),
+              attachments: [],
+            },
+            ...(action.type === "next" && action.item.selection
+              ? {
+                  modelSelection: {
+                    instanceId: ProviderInstanceId.make(action.item.selection.instanceId),
+                    model: action.item.selection.model,
+                  },
+                }
+              : {}),
+            runtimeMode: shell.runtimeMode,
+            interactionMode: DEFAULT_INTERACTION_MODE,
+            dispatchMode: "start",
           },
-          ...(action.type === "next" && action.item.selection
-            ? {
-                modelSelection: {
-                  instanceId: ProviderInstanceId.make(action.item.selection.instanceId),
-                  model: action.item.selection.model,
-                },
-              }
-            : {}),
-          runtimeMode: shell.runtimeMode,
-          interactionMode: DEFAULT_INTERACTION_MODE,
-          dispatchMode: "start",
-        },
-      }).then((result) => {
-        // A prompt that could not leave goes back to the head of its queue.
-        if (result._tag !== "Failure") return;
-        update(threadKey, (current) => ({
-          ...current,
-          sent: undefined,
-          paused: true,
-          items: action.type === "next" ? [action.item, ...current.items] : current.items,
-          history: action.type === "next" ? current.history?.slice(0, -1) : (current.history ?? []),
-        }));
-      });
+        }).then((result) => {
+          // A prompt that could not leave goes back to the head of its queue.
+          if (result._tag !== "Failure") return;
+          update(threadKey, (current) => ({
+            ...current,
+            sent: undefined,
+            paused: true,
+            items: action.type === "next" ? [action.item, ...current.items] : current.items,
+            history:
+              action.type === "next" ? current.history?.slice(0, -1) : (current.history ?? []),
+          }));
+        });
+      }
+    };
+    if (action.type !== "next") {
+      send();
+      return;
     }
+    // Every render decides again, so the delay keeps its first deadline.
+    nextAt.current ??= Date.now() + NEXT_DELAY_MS;
+    const timer = window.setTimeout(
+      () => {
+        nextAt.current = null;
+        send();
+      },
+      Math.max(0, nextAt.current - Date.now()),
+    );
+    return () => window.clearTimeout(timer);
   });
   // `now` is read so that a silence is noticed without any event.
   return <span hidden data-auto-runner={now > 0 ? shell.id : undefined} />;

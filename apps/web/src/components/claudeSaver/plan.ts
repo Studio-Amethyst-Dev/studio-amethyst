@@ -1,4 +1,5 @@
 import type { ScopedThreadRef } from "@t3tools/contracts/environment";
+import { STUDIO_SUMMARY_MAX_CHARS } from "@t3tools/contracts/studio";
 import { scopedThreadKey } from "@t3tools/client-runtime/environment";
 
 import { appAtomRegistry } from "../../rpc/atomRegistry";
@@ -47,15 +48,17 @@ export function planTokenSaving(input: {
   const freshSession = input.canStartFresh && (digest || shouldStartFreshWindow(settings, used));
   let savedTokens = 0;
   if (freshSession) {
+    // Falls back to the local digest when no model summary is ready.
+    const summary =
+      digest && usesModelSummary(studio.compactionEngine)
+        ? cachedSummary(scopedThreadKey(input.threadRef), projection.runs)
+        : undefined;
     const memory = digest
       ? compactDigest({
           messages: projection.messages,
           items: projection.turnItems,
           keptTurns: studio.keptTurns,
-          // Falls back to the local digest when no model summary is ready.
-          summary: usesModelSummary(studio.compactionEngine)
-            ? cachedSummary(scopedThreadKey(input.threadRef), projection.runs)
-            : undefined,
+          summary,
         })
       : memoryBlock(
           projection.messages,
@@ -67,6 +70,13 @@ export function planTokenSaving(input: {
     parts.push(memory);
     // Four characters a token: the old context goes, the carried block comes in.
     savedTokens = used - Math.ceil(memory.length / 4);
+    // A summary model that is not on this machine read the history and wrote the summary.
+    const local = studio.compactionEngine === "model" && studio.summarySource === "ollama";
+    if (summary !== undefined && !local) {
+      savedTokens -=
+        Math.min(used, STUDIO_SUMMARY_MAX_CHARS / 4) + Math.ceil(String(summary).length / 4);
+    }
+    savedTokens = Math.max(0, savedTokens);
   }
   if (settings.routing && settings.routingModel) {
     const instruction = routingInstruction(settings.routingModel);

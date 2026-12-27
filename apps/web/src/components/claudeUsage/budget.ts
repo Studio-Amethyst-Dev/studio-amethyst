@@ -2,6 +2,7 @@ import type { UsageBucket, UsageProviderKind, UsageSummaryInput } from "@t3tools
 import * as Schema from "effect/Schema";
 
 import { useLocalStorage } from "../../hooks/useLocalStorage";
+import { CURRENCIES, type Currency, DEFAULT_RATES, detectCurrency } from "./plans";
 
 export const BUDGET_CYCLES = ["5h", "daily", "weekly", "monthly", "custom"] as const;
 export type BudgetCycle = (typeof BUDGET_CYCLES)[number];
@@ -15,11 +16,20 @@ const AccountBudget = Schema.Struct({
   /** For 5h, when a window starts; for custom, when the period being counted started. */
   anchorMs: Schema.optional(Schema.Number),
   customResetMs: Schema.optional(Schema.Number),
+  /** The plan the user picked, over the one the provider reports. */
+  planId: Schema.optional(Schema.String),
+  /** An API balance the user typed, and what that day had already spent then. */
+  balance: Schema.optional(
+    Schema.Struct({ amount: Schema.Number, atMs: Schema.Number, spentBefore: Schema.Number }),
+  ),
 });
 export type AccountBudget = typeof AccountBudget.Type;
 
 const Budgets = Schema.Struct({
-  /** Costs are measured in US dollars; this turns them into euros. */
+  /** Absent until picked: the app's region decides. */
+  currency: Schema.optional(Schema.Literals(CURRENCIES)),
+  /** Costs are measured in US dollars; this turns them into the chosen currency, which every
+   * amount of this store is in. */
   eurPerUsd: Schema.Number,
   accounts: Schema.Record(Schema.String, AccountBudget),
 });
@@ -29,10 +39,21 @@ const NO_BUDGET: AccountBudget = { cycle: "monthly" };
 
 export function useBudgets() {
   const [budgets, setBudgets] = useLocalStorage("t3code:budgets:v1", NO_BUDGETS, Budgets);
+  const detected = detectCurrency(navigator.language);
+  const currency = budgets.currency ?? detected;
+  // The stored rate was typed for euros until a currency is picked.
+  const eurPerUsd =
+    budgets.currency !== undefined || currency === "EUR"
+      ? budgets.eurPerUsd
+      : DEFAULT_RATES[currency];
   return {
-    eurPerUsd: budgets.eurPerUsd,
+    currency,
+    eurPerUsd,
+    setCurrency: (next: Currency) =>
+      setBudgets((current) => ({ ...current, currency: next, eurPerUsd: DEFAULT_RATES[next] })),
     budgetFor: (instanceId: string) => budgets.accounts[instanceId] ?? NO_BUDGET,
-    setEurPerUsd: (eurPerUsd: number) => setBudgets((current) => ({ ...current, eurPerUsd })),
+    setEurPerUsd: (eurPerUsd: number) =>
+      setBudgets((current) => ({ ...current, currency, eurPerUsd })),
     setBudget: (instanceId: string, patch: Partial<AccountBudget>) =>
       setBudgets((current) => ({
         ...current,

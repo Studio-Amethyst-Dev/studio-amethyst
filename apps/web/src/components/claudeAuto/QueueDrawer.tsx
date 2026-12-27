@@ -384,18 +384,9 @@ function QueueDrawerModule({ threadRef }: { readonly threadRef: ScopedThreadRef 
             type="button"
             size="xs"
             variant="outline"
-            onClick={() => change((current) => ({ ...current, paused: false, armed: true }))}
+            onClick={() => change((current) => ({ ...current, paused: false }))}
           >
             {gt`Resume the queue`}
-          </Button>
-        ) : queue.items.length > 0 && !queue.armed ? (
-          <Button
-            type="button"
-            size="xs"
-            variant="outline"
-            onClick={() => change((current) => ({ ...current, armed: true }))}
-          >
-            {gt`Start the queue`}
           </Button>
         ) : queue.items.length > 0 ? (
           <Button

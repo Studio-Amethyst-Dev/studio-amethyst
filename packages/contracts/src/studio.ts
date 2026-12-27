@@ -278,6 +278,35 @@ export type StudioSkillGuide = typeof StudioSkillGuide.Type;
 export const StudioPowerInput = Schema.Struct({ action: Schema.Literals(["shutdown", "sleep"]) });
 export type StudioPowerInput = typeof StudioPowerInput.Type;
 
+export const StudioModelRatesInput = Schema.Struct({
+  models: Schema.Array(TrimmedNonEmptyString).check(Schema.isMaxLength(100)),
+});
+export type StudioModelRatesInput = typeof StudioModelRatesInput.Type;
+
+/** US dollars per token. A model without a published price is left out. */
+export const StudioModelRates = Schema.Struct({
+  rates: Schema.Array(
+    Schema.Struct({
+      model: Schema.String,
+      input: Schema.Number,
+      output: Schema.Number,
+      cacheRead: Schema.NullOr(Schema.Number),
+      cacheWrite: Schema.Number,
+    }),
+  ),
+});
+export type StudioModelRates = typeof StudioModelRates.Type;
+
+export const StudioApiBalanceInput = Schema.Struct({ instanceId: TrimmedNonEmptyString });
+export type StudioApiBalanceInput = typeof StudioApiBalanceInput.Type;
+
+export const StudioApiBalance = Schema.Struct({
+  /** Whether the service can be asked at all. */
+  supported: Schema.Boolean,
+  remainingUsd: Schema.NullOr(Schema.Number),
+});
+export type StudioApiBalance = typeof StudioApiBalance.Type;
+
 export const StudioDiskSkillChangeInput = Schema.Struct({
   folder: TrimmedNonEmptyString,
   action: Schema.Literals(["enable", "disable", "remove"]),

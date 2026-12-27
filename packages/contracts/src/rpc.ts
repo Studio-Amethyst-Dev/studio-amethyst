@@ -37,6 +37,10 @@ import {
   StudioDiskSkillChangeInput,
   StudioDiskSkills,
   StudioPowerInput,
+  StudioModelRates,
+  StudioModelRatesInput,
+  StudioApiBalance,
+  StudioApiBalanceInput,
   StudioSkillGuide,
   StudioSkillLinkInput,
   StudioSkillSource,
@@ -605,6 +609,8 @@ export const WS_METHODS = {
   studioDiskSkills: "studio.diskSkills",
   studioSkillGuide: "studio.skillGuide",
   studioPower: "studio.power",
+  studioModelRates: "studio.modelRates",
+  studioApiBalance: "studio.apiBalance",
   studioChangeDiskSkill: "studio.changeDiskSkill",
   studioStartOllama: "studio.startOllama",
   studioProjectContext: "studio.projectContext",
@@ -1994,6 +2000,18 @@ const WsStudioSkillGuideRpc = Rpc.make(WS_METHODS.studioSkillGuide, {
   error: Schema.Union([StudioError, EnvironmentAuthorizationError]),
 });
 
+const WsStudioModelRatesRpc = Rpc.make(WS_METHODS.studioModelRates, {
+  payload: StudioModelRatesInput,
+  success: StudioModelRates,
+  error: Schema.Union([StudioError, EnvironmentAuthorizationError]),
+});
+
+const WsStudioApiBalanceRpc = Rpc.make(WS_METHODS.studioApiBalance, {
+  payload: StudioApiBalanceInput,
+  success: StudioApiBalance,
+  error: Schema.Union([StudioError, EnvironmentAuthorizationError]),
+});
+
 const WsStudioPowerRpc = Rpc.make(WS_METHODS.studioPower, {
   payload: StudioPowerInput,
   success: Schema.Struct({}),
@@ -3220,6 +3238,8 @@ export const WsRpcGroup = RpcGroup.make(
   WsStudioDiskSkillsRpc,
   WsStudioSkillGuideRpc,
   WsStudioPowerRpc,
+  WsStudioModelRatesRpc,
+  WsStudioApiBalanceRpc,
   WsStudioChangeDiskSkillRpc,
   WsStudioStartOllamaRpc,
   WsStudioProjectContextRpc,
