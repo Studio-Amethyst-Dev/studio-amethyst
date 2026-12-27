@@ -25,6 +25,7 @@ import { primaryServerKeybindingsAtom } from "../../state/server";
 import { useWrappedUnopened } from "../../state/wrappedNotice";
 import { cn } from "../../lib/utils";
 import { useIssuesSupported, usePullRequestsSupported } from "../../state/environments";
+import { AmethystIcon } from "../claudeSettings/AmethystSettingsIcon";
 import { T3Wordmark } from "../T3Wordmark";
 import {
   resolveEnvironmentIdentificationPillLabel,
@@ -89,6 +90,7 @@ export const SidebarChromeHeader = memo(function SidebarChromeHeader({
       <div className="relative z-10 flex h-8 min-w-0 flex-1 flex-wrap content-start items-center gap-x-2 overflow-hidden py-0.5">
         <div className="flex shrink-0 items-center gap-1">
           <SidebarBrand onBackdrop={backdropVariant !== null} />
+          <StudioSignature onBackdrop={backdropVariant !== null} />
           {isElectron ? (
             <div className="hidden items-center md:flex">
               <HistoryNavigationButton direction="back" onBackdrop={backdropVariant !== null} />
@@ -129,6 +131,7 @@ export function SidebarBrandWidthProbe({
     >
       <div className="ml-[var(--workspace-titlebar-content-left)] flex gap-1">
         <SidebarBrandMark onBackdrop={false} />
+        <StudioSignature onBackdrop={false} />
         {isElectron ? <div className="w-[calc(2*var(--workspace-titlebar-control-size))]" /> : null}
       </div>
     </div>
@@ -215,6 +218,30 @@ function SidebarBrandMark({ onBackdrop }: { onBackdrop: boolean }) {
         {/* oxlint-disable-next-line t3code/no-untranslated-copy -- product wordmark */}
         {"Code"}
       </span>
+    </span>
+  );
+}
+
+function StudioSignature({ onBackdrop }: { readonly onBackdrop: boolean }) {
+  return (
+    <span
+      data-tip="Studio Amethyst"
+      className="relative z-10 hidden shrink-0 items-center gap-1 whitespace-nowrap [-webkit-app-region:no-drag] md:inline-flex"
+    >
+      <span
+        className={cn(
+          "studio-signature-studio text-base",
+          onBackdrop ? "text-white" : "text-foreground",
+        )}
+      >
+        {/* oxlint-disable-next-line t3code/no-untranslated-copy -- product name */}
+        {"Studio"}
+      </span>
+      <span className={cn("studio-signature-amethyst text-sm", onBackdrop && "text-white/80")}>
+        {/* oxlint-disable-next-line t3code/no-untranslated-copy -- product name */}
+        {"Amethyst"}
+      </span>
+      <AmethystIcon className="size-4" />
     </span>
   );
 }

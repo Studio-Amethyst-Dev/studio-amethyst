@@ -23,9 +23,11 @@ function IconTipsModule() {
       if (!target || !text) return setTip(null);
       const box = target.getBoundingClientRect();
       const below = box.top < 40;
+      // Half of the widest a tip can be, so a long one stays inside the window.
+      const half = Math.min(text.length * 3.5 + 16, 168);
       setTip({
         text,
-        x: Math.min(Math.max(box.left + box.width / 2, 80), window.innerWidth - 80),
+        x: Math.min(Math.max(box.left + box.width / 2, half), window.innerWidth - half),
         y: below ? box.bottom + 6 : box.top - 6,
         below,
       });
@@ -52,7 +54,7 @@ function IconTipsModule() {
         <div
           role="tooltip"
           data-icon-tip=""
-          className="pointer-events-none fixed z-[2000] whitespace-nowrap rounded-md border border-primary/50 bg-popover px-2 py-1 text-popover-foreground text-xs shadow-lg"
+          className="pointer-events-none fixed z-[2000] w-max max-w-80 whitespace-normal break-words rounded-md border border-primary/50 bg-popover px-2 py-1 text-popover-foreground text-xs shadow-lg"
           style={{
             left: tip.x,
             top: tip.y,

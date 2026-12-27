@@ -167,6 +167,7 @@ export function DataSection() {
         <Button
           type="button"
           size="sm"
+          data-tip={gt`Save everything`}
           data-feature="backup"
           disabled={busy}
           onClick={() => void backUp()}
@@ -189,6 +190,7 @@ export function DataSection() {
             {gt`Choose a .amethystbackup file`}
             <input
               type="file"
+              data-tip={gt`Import a backup`}
               accept=".amethystbackup"
               onChange={(event) => {
                 const file = event.target.files?.[0];
@@ -214,12 +216,24 @@ export function DataSection() {
             }}
           />
           {window.desktopBridge?.pickFolder ? (
-            <Button type="button" size="sm" variant="outline" onClick={() => void browse()}>
+            <Button
+              type="button"
+              size="sm"
+              variant="outline"
+              data-tip={gt`Choose a folder`}
+              onClick={() => void browse()}
+            >
               {gt({ context: "verb, opens a folder picker" })`Browse`}
             </Button>
           ) : null}
         </div>
-        <Button type="button" size="sm" disabled={busy} onClick={() => void open(sourceDir)}>
+        <Button
+          type="button"
+          size="sm"
+          data-tip={gt`Preview the import`}
+          disabled={busy}
+          onClick={() => void open(sourceDir)}
+        >
           {gt`Look for what can be imported`}
         </Button>
         {busy ? <Hint>{gt`Working…`}</Hint> : null}
@@ -293,6 +307,7 @@ export function DataSection() {
             type="button"
             size="sm"
             disabled={busy || nothing}
+            data-tip={gt`Merge the selection`}
             onClick={() => void importPicked()}
           >
             {gt`Import the selection`}

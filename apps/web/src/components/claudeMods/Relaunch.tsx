@@ -45,6 +45,7 @@ export function RelaunchButton() {
     <Button
       type="button"
       size="sm"
+      data-tip={gt`Restart and apply`}
       data-feature="relaunch"
       disabled={busy}
       onClick={() => void relaunch()}

@@ -79,6 +79,7 @@ function LogList() {
               size="xs"
               variant="outline"
               className="min-w-0 flex-1 justify-start"
+              data-tip={gt`Save as .log file`}
               disabled={of(level).length === 0}
               onClick={() =>
                 downloadText(`t3-logs-${level}.log`, of(level).map(logText).join("\n\n---\n\n"))
@@ -129,6 +130,7 @@ function LogList() {
                 variant={entry.id === log?.id ? "secondary" : "ghost"}
                 className="min-w-0 flex-1 justify-start"
                 aria-current={entry.id === log?.id}
+                data-tip={`${logName(entry)}: ${entry.summary}`}
                 onClick={() => setSelected(entry.id)}
               >
                 <span className="truncate tabular-nums">{logName(entry)}</span>
@@ -155,6 +157,7 @@ function LogList() {
               <Button
                 type="button"
                 size="sm"
+                data-tip={gt`Copy this log`}
                 onClick={() => copyToClipboard(logText(log), undefined)}
               >
                 {isCopied ? gt`Copied ✓` : gt`Copy log`}
@@ -163,6 +166,7 @@ function LogList() {
                 type="button"
                 size="sm"
                 variant="outline"
+                data-tip={gt`Save this log`}
                 onClick={() => downloadText(logFileName(log), logText(log))}
               >
                 <DownloadIcon />

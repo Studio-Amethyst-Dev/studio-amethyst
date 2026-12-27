@@ -342,6 +342,7 @@ function Calculate(props: {
       <Button
         type="button"
         size="xs"
+        data-tip={gt`Estimate before sending`}
         data-feature="estimate"
         disabled={empty || busy}
         onClick={() => void calculate()}

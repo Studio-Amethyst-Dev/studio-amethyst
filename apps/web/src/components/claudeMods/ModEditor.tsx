@@ -63,6 +63,7 @@ function Rows(props: {
               type="button"
               size="icon-sm"
               variant="ghost"
+              data-tip={gt`Remove`}
               aria-label={gt`Remove`}
               onClick={() => props.onChange(props.rows.filter((other) => other.key !== item.key))}
             >
@@ -93,6 +94,7 @@ function Rows(props: {
         size="xs"
         variant="outline"
         className="self-start"
+        data-tip={gt`Add a row`}
         onClick={() => props.onChange([...props.rows, row()])}
       >
         <PlusIcon />
@@ -237,10 +239,22 @@ export function ModEditor(props: {
       </Field>
       {error ? <p className="text-destructive-foreground text-xs">{error}</p> : null}
       <div className="flex gap-2">
-        <Button type="button" size="sm" disabled={!name.trim()} onClick={save}>
+        <Button
+          type="button"
+          size="sm"
+          data-tip={gt`Keep this mod`}
+          disabled={!name.trim()}
+          onClick={save}
+        >
           {gt`Save the mod`}
         </Button>
-        <Button type="button" size="sm" variant="ghost" onClick={props.onClose}>
+        <Button
+          type="button"
+          size="sm"
+          variant="ghost"
+          data-tip={gt`Close without saving`}
+          onClick={props.onClose}
+        >
           {gt`Cancel`}
         </Button>
       </div>

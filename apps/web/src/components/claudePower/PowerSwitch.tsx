@@ -19,7 +19,7 @@ export function PowerSwitch({ environmentId }: { readonly environmentId: Environ
   const permitted = useAtomValue(serverEnvironment.studioPower.permissionAtom(environmentId));
   const { powerAction } = useStudioSettings();
   const [expanded, setExpanded] = useState(false);
-  const tip = gt`Shut down / sleep when done`;
+  const tip = gt`Auto shutdown or sleep`;
   return (
     <>
       <div
@@ -44,6 +44,7 @@ export function PowerSwitch({ environmentId }: { readonly environmentId: Environ
           type="button"
           size="icon-xs"
           variant="ghost"
+          data-tip={gt`Power options`}
           aria-expanded={expanded}
           aria-label={gt`Shutdown and sleep options`}
           onClick={() => setExpanded((open) => !open)}

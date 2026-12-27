@@ -615,6 +615,7 @@ function Summary(props: {
   return (
     <button
       type="button"
+      data-tip={gt`Quotas and budget`}
       data-quota-card=""
       onClick={() => {
         usage.refresh();
@@ -665,6 +666,7 @@ function Wallet(props: {
   readonly threadRef: ScopedThreadRef | null;
   readonly onOpen: () => void;
 }) {
+  const gt = useGT();
   const accountName = useAccountName();
   const name = accountName(props.entry, props.entries);
   return (
@@ -674,6 +676,7 @@ function Wallet(props: {
     >
       <button
         type="button"
+        data-tip={gt`Quotas and budget`}
         onClick={props.onOpen}
         className="flex items-center gap-1.5 rounded text-left hover:bg-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"
       >

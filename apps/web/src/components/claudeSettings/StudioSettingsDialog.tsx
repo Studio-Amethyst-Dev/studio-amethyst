@@ -104,7 +104,7 @@ function StudioSettingsButtonModule() {
         type="button"
         size="icon-xs"
         variant="secondary"
-        data-tip={gt`Settings`}
+        data-tip={gt`Studio Amethyst settings`}
         aria-label={gt`Studio Amethyst settings`}
         data-feature="studio-settings"
         onClick={() => setOpen(true)}

@@ -3021,3 +3021,20 @@ code {
 .messages-timeline-scroll:focus-visible {
   outline: none;
 }
+
+/* The Studio Amethyst signature: a heavy geometric word beside a thin, airy one. */
+.studio-signature-studio {
+  font-family: "Century Gothic", Futura, ui-sans-serif, sans-serif;
+  font-weight: 900;
+  letter-spacing: -0.02em;
+}
+
+.studio-signature-amethyst {
+  font-family: "Segoe UI Variable Display", "Segoe UI", ui-sans-serif, sans-serif;
+  font-weight: 200;
+  letter-spacing: 0.14em;
+}
+
+.studio-signature-amethyst:not(.text-white\/80) {
+  color: var(--studio-accent-soft, #a78bfa);
+}

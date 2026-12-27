@@ -87,7 +87,13 @@ function ArmedPower({ environmentId }: { readonly environmentId: EnvironmentId }
           ? gt`The PC goes to sleep in ${{ left }}`
           : gt`The PC shuts down in ${{ left }}`}
       </p>
-      <Button type="button" size="sm" variant="destructive" onClick={() => arm(null)}>
+      <Button
+        type="button"
+        size="sm"
+        variant="destructive"
+        data-tip={gt`Stop the countdown`}
+        onClick={() => arm(null)}
+      >
         {gt`Cancel the shutdown`}
       </Button>
     </div>

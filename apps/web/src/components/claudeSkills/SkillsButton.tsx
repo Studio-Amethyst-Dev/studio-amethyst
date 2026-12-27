@@ -16,6 +16,7 @@ export function SkillsButton() {
         type="button"
         size="xs"
         variant="outline"
+        data-tip={gt`Your skills`}
         data-feature="composer-skills"
         onClick={() => setOpen(true)}
       >

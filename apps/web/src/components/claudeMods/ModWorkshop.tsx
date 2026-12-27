@@ -63,6 +63,7 @@ function ModCard(props: { readonly entry: InstalledMod; readonly onEdit: () => v
         </span>
         <Switch
           size="sm"
+          data-tip={gt`Enable or disable`}
           aria-label={gt`Enable ${{ name: mod.name }}`}
           checked={enabled}
           onCheckedChange={(checked) => saveMod(mod, checked)}
@@ -71,7 +72,13 @@ function ModCard(props: { readonly entry: InstalledMod; readonly onEdit: () => v
       {mod.description ? <p className="text-xs">{mod.description}</p> : null}
       <p className="break-words text-muted-foreground text-xs">{contents(mod)}</p>
       <div className="flex gap-1">
-        <Button type="button" size="xs" variant="ghost" onClick={props.onEdit}>
+        <Button
+          type="button"
+          size="xs"
+          variant="ghost"
+          data-tip={gt`Edit this mod`}
+          onClick={props.onEdit}
+        >
           <PencilIcon />
           {gt`Edit`}
         </Button>
@@ -79,11 +86,13 @@ function ModCard(props: { readonly entry: InstalledMod; readonly onEdit: () => v
           type="button"
           size="xs"
           variant="ghost"
+          data-tip={gt`Export this mod`}
           onClick={() => downloadText(`${mod.id}${MOD_EXTENSION}`, modFile(mod))}
         >
           <DownloadIcon />
           {gt`Export`}
         </Button>
+        data-tip={gt`Delete this mod`}
         <Button type="button" size="xs" variant="ghost" onClick={() => void remove()}>
           <Trash2Icon />
           {gt`Delete`}
@@ -143,6 +152,7 @@ function ModImport({ mods }: { readonly mods: ReadonlyArray<InstalledMod> }) {
         {gt`From a file`}
         <input
           type="file"
+          data-tip={gt`Install from file`}
           accept={`${MOD_EXTENSION},.json`}
           onChange={(event) => {
             const file = event.target.files?.[0];
@@ -167,6 +177,7 @@ function ModImport({ mods }: { readonly mods: ReadonlyArray<InstalledMod> }) {
           type="button"
           size="sm"
           variant="outline"
+          data-tip={gt`Install from link`}
           disabled={busy || !link.trim()}
           onClick={() => void fromLink()}
         >
@@ -192,7 +203,12 @@ export function ModWorkshop() {
     <div data-feature="mod-workshop" className="flex flex-col gap-3 text-sm">
       <RelaunchBanner />
       <div className="flex flex-wrap items-center gap-2">
-        <Button type="button" size="sm" onClick={() => setEditing({ mod: null })}>
+        <Button
+          type="button"
+          size="sm"
+          data-tip={gt`Write a new mod`}
+          onClick={() => setEditing({ mod: null })}
+        >
           <PlusIcon />
           {gt`Create a mod`}
         </Button>

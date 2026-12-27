@@ -52,6 +52,7 @@ export function StudioSidebar({ routeReveal }: { readonly routeReveal: SidebarRo
             type="button"
             size="xs"
             variant={view === entry ? "secondary" : "ghost"}
+            data-tip={gt`Switch sidebar`}
             aria-pressed={view === entry}
             className="flex-1"
             onClick={() => setView(entry)}
