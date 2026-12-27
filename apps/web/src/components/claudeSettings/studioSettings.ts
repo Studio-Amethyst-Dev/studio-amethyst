@@ -111,6 +111,9 @@ const Fields = {
   highlightSeconds: Schema.Number,
   themeMode: Schema.Literals(["default", "custom"]),
   themeColors: Schema.Record(Schema.Literals(THEME_COLOR_KEYS), Schema.String),
+  /** What the “when done” switch does, and how long after the last reply. */
+  powerAction: Schema.Literals(["shutdown", "sleep"]),
+  powerDelaySeconds: Schema.Number,
 };
 
 export const usesModelSummary = (engine: (typeof Fields)["compactionEngine"]["Type"]) =>
@@ -158,6 +161,8 @@ export const DEFAULT_STUDIO_SETTINGS: StudioSettings = {
   highlightSeconds: 3,
   themeMode: "default",
   themeColors: DEFAULT_THEME_COLORS,
+  powerAction: "sleep",
+  powerDelaySeconds: 0,
 };
 
 /** Numbers an imported file or an edited field may not push out of range. */
@@ -173,6 +178,7 @@ export const STUDIO_RANGES = {
   maxRetries: [1, 10],
   trashDays: [1, 3650],
   highlightSeconds: [1, 15],
+  powerDelaySeconds: [0, 86_400],
 } as const;
 
 const decode = Schema.decodeUnknownOption(Schema.fromJsonString(Saved));

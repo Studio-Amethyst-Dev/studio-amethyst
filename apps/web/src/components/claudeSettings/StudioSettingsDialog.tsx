@@ -4,11 +4,13 @@ import { useState } from "react";
 
 import { Button } from "../ui/button";
 import { Dialog, DialogHeader, DialogPanel, DialogPopup, DialogTitle } from "../ui/dialog";
+import { PowerSettings } from "../claudePower/PowerSettings";
 import { AmethystSettingsIcon } from "./AmethystSettingsIcon";
 import { AppearanceSection } from "./AppearanceSection";
 import { ChangelogSection } from "./ChangelogSection";
 import { CompactionSection } from "./CompactionSection";
 import { DataSection } from "./DataSection";
+import { Group } from "./fields";
 import { NotificationSection } from "./NotificationSection";
 import { LayoutSection, WatchdogSection } from "./PreferenceSections";
 import { StartupSection } from "./StartupSection";
@@ -23,13 +25,14 @@ export type SectionId =
   | "notifications"
   | "layout"
   | "watchdog"
+  | "power"
   | "trash";
 
 function StudioSettingsWindow({ close }: { readonly close: () => void }) {
   const gt = useGT();
   const [section, setSection] = useState<SectionId>("changelog");
   const sections: ReadonlyArray<{ readonly id: SectionId; readonly label: string }> = [
-    { id: "changelog", label: gt`What's new & guide · v0.7` },
+    { id: "changelog", label: gt`What's new & guide · v0.8` },
     { id: "startup", label: gt`Startup & behaviour` },
     { id: "appearance", label: gt`Appearance & Studio theme` },
     { id: "data", label: gt`Data & migration` },
@@ -37,6 +40,7 @@ function StudioSettingsWindow({ close }: { readonly close: () => void }) {
     { id: "notifications", label: gt`Notifications` },
     { id: "layout", label: gt`Sidebar & input` },
     { id: "watchdog", label: gt`Watchdog & backup` },
+    { id: "power", label: gt`Shutdown & sleep` },
     { id: "trash", label: gt`Trash & deletion` },
   ];
   return (
@@ -72,6 +76,11 @@ function StudioSettingsWindow({ close }: { readonly close: () => void }) {
         {section === "notifications" ? <NotificationSection /> : null}
         {section === "layout" ? <LayoutSection /> : null}
         {section === "watchdog" ? <WatchdogSection /> : null}
+        {section === "power" ? (
+          <Group title={gt`Shutdown & sleep`}>
+            <PowerSettings />
+          </Group>
+        ) : null}
         {section === "trash" ? <TrashSection /> : null}
       </div>
     </div>

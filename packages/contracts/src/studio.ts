@@ -274,6 +274,10 @@ export const StudioSkillGuide = Schema.Struct({
 });
 export type StudioSkillGuide = typeof StudioSkillGuide.Type;
 
+/** Turns off or suspends the computer the environment runs on. */
+export const StudioPowerInput = Schema.Struct({ action: Schema.Literals(["shutdown", "sleep"]) });
+export type StudioPowerInput = typeof StudioPowerInput.Type;
+
 export const StudioDiskSkillChangeInput = Schema.Struct({
   folder: TrimmedNonEmptyString,
   action: Schema.Literals(["enable", "disable", "remove"]),

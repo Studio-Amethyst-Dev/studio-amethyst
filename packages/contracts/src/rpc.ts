@@ -36,6 +36,7 @@ import {
   StudioTokenCountInput,
   StudioDiskSkillChangeInput,
   StudioDiskSkills,
+  StudioPowerInput,
   StudioSkillGuide,
   StudioSkillLinkInput,
   StudioSkillSource,
@@ -603,6 +604,7 @@ export const WS_METHODS = {
   studioResolveSkillLink: "studio.resolveSkillLink",
   studioDiskSkills: "studio.diskSkills",
   studioSkillGuide: "studio.skillGuide",
+  studioPower: "studio.power",
   studioChangeDiskSkill: "studio.changeDiskSkill",
   studioStartOllama: "studio.startOllama",
   studioProjectContext: "studio.projectContext",
@@ -1992,6 +1994,12 @@ const WsStudioSkillGuideRpc = Rpc.make(WS_METHODS.studioSkillGuide, {
   error: Schema.Union([StudioError, EnvironmentAuthorizationError]),
 });
 
+const WsStudioPowerRpc = Rpc.make(WS_METHODS.studioPower, {
+  payload: StudioPowerInput,
+  success: Schema.Struct({}),
+  error: Schema.Union([StudioError, EnvironmentAuthorizationError]),
+});
+
 const WsStudioChangeDiskSkillRpc = Rpc.make(WS_METHODS.studioChangeDiskSkill, {
   payload: StudioDiskSkillChangeInput,
   success: StudioDiskSkills,
@@ -3211,6 +3219,7 @@ export const WsRpcGroup = RpcGroup.make(
   WsStudioResolveSkillLinkRpc,
   WsStudioDiskSkillsRpc,
   WsStudioSkillGuideRpc,
+  WsStudioPowerRpc,
   WsStudioChangeDiskSkillRpc,
   WsStudioStartOllamaRpc,
   WsStudioProjectContextRpc,

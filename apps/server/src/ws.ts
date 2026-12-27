@@ -295,6 +295,7 @@ import {
   resolveSkillLink,
   startOllama,
 } from "./studio/skillInstall.ts";
+import { studioPower } from "./studio/power.ts";
 import { countTokens } from "./studio/tokenCount.ts";
 import { connectCloudSync, memoryStatus } from "./studio/memory.ts";
 import { promptHistory, transcript } from "./studio/promptHistory.ts";
@@ -4864,6 +4865,8 @@ const layerWsRpc = (
             projectWorkspaceRoots.pipe(Effect.flatMap(diskSkills), Effect.provide(studioContext)),
           [WS_METHODS.studioSkillGuide]: () =>
             projectWorkspaceRoots.pipe(Effect.flatMap(skillGuide), Effect.provide(studioContext)),
+          [WS_METHODS.studioPower]: (input) =>
+            studioPower(input).pipe(Effect.provide(studioContext)),
           [WS_METHODS.studioChangeDiskSkill]: ({ folder, action }) =>
             projectWorkspaceRoots.pipe(
               Effect.flatMap((roots) => changeDiskSkill(roots, folder, action)),

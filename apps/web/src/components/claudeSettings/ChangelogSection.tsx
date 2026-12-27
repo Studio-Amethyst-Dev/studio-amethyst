@@ -427,6 +427,23 @@ function useVersion07(): ReadonlyArray<Feature> {
   ];
 }
 
+function useVersion08(): ReadonlyArray<Feature> {
+  const gt = useGT();
+  return [
+    {
+      id: "power",
+      target: {
+        where: "thread",
+        selector: '[data-feature="power-switch"]',
+        open: ['[data-feature="details"]'],
+      },
+      title: gt`Shut down or sleep when the work is done`,
+      what: gt`Turns off or suspends the PC after the last reply, or after the last prompt of the queue. A banner counts down with a button to cancel, and the switch goes back to OFF by itself.`,
+      how: gt`In the details panel, turn on the switch beside “Duo”. The arrow next to it sets the action and the delay, also found in Studio Amethyst settings, “Shutdown & sleep”.`,
+    },
+  ];
+}
+
 export function ChangelogSection(props: {
   readonly close: () => void;
   readonly showSection: (section: SectionId) => void;
@@ -440,6 +457,7 @@ export function ChangelogSection(props: {
       `${feature.title} ${feature.what} ${feature.how}`.toLowerCase().includes(wanted),
     );
   const versions = [
+    { title: gt`Version 0.8`, date: "27/12/2026", features: matching(useVersion08()) },
     { title: gt`Version 0.7`, date: "27/12/2026", features: matching(useVersion07()) },
     { title: gt`Version 0.6`, date: "27/12/2026", features: matching(useVersion06()) },
     { title: gt`Version 0.5`, date: "27/12/2026", features: matching(useVersion05()) },

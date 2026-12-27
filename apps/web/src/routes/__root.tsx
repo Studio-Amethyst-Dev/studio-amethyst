@@ -7,6 +7,7 @@ import { AccountHub } from "../components/claudeAccounts/AccountHub";
 import { ConnectorTooltipHost } from "../components/claudeAccounts/ConnectorTooltip";
 import { CloudSyncDialog } from "../components/claudeMemory/MemoryStatus";
 import { StudioStartup } from "../components/claudeStartup/StudioStartup";
+import { PowerWatcher } from "../components/claudePower/PowerWatcher";
 import { AutoRunner } from "../components/claudeAuto/AutoRunner";
 import { CompletionNotices } from "../components/claudeNotice/CompletionNotices";
 import { useBroadcastMode } from "~/hooks/useBroadcastMode";
@@ -245,6 +246,7 @@ function RootRouteBranch() {
       {/* Setup starts with an empty workspace, so the Welcome page has no thread list. */}
       <CompletionNotices />
       <AutoRunner />
+      <PowerWatcher />
       {/* The Welcome page has its own way to connect accounts. */}
       {isWelcome ? null : <AccountHub />}
       <IconTips />

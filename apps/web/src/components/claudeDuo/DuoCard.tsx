@@ -4,6 +4,7 @@ import { useGT } from "gt-react";
 import { MessagesSquareIcon } from "lucide-react";
 
 import { studioModule } from "../claudeNotice/StudioErrorBoundary";
+import { PowerSwitch } from "../claudePower/PowerSwitch";
 import { Button } from "../ui/button";
 import { SeatEditor } from "./SeatEditor";
 import { useDuoStore } from "./store";
@@ -19,12 +20,11 @@ function DuoCardModule(props: {
   const key = scopedThreadKey(scopeThreadRef(props.environmentId, props.threadId));
   const open = duo.open[key] === true;
   return (
-    <div className="flex flex-col gap-2 p-2">
+    <div className="flex flex-wrap items-center gap-2 p-2">
       <Button
         type="button"
         size="xs"
         variant={open ? "secondary" : "ghost"}
-        className="self-start"
         data-tip={gt`Multi-AI Duo mode`}
         data-feature="duo"
         aria-pressed={open}
@@ -35,7 +35,12 @@ function DuoCardModule(props: {
         <MessagesSquareIcon />
         {gt`Duo`}
       </Button>
-      {open ? <SeatEditor /> : null}
+      <PowerSwitch environmentId={props.environmentId} />
+      {open ? (
+        <div className="w-full">
+          <SeatEditor />
+        </div>
+      ) : null}
     </div>
   );
 }

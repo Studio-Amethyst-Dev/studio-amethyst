@@ -30,6 +30,7 @@ export const CLIENT_GUARDED_RPC_SCOPES = {
   [WS_METHODS.softwareConnect]: AuthEnvironmentMaintainScope,
   [WS_METHODS.softwareTest]: AuthEnvironmentMaintainScope,
   [WS_METHODS.softwareRemove]: AuthEnvironmentMaintainScope,
+  [WS_METHODS.studioPower]: AuthEnvironmentMaintainScope,
   [WS_METHODS.skillsSave]: AuthProvidersManageScope,
   [WS_METHODS.studioSaveProjectContext]: AuthOrchestrationOperateScope,
   [WS_METHODS.studioCheckSkill]: AuthOrchestrationOperateScope,
