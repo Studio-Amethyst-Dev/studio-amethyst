@@ -8,6 +8,7 @@ import { ConnectorTooltipHost } from "../components/claudeAccounts/ConnectorTool
 import { CloudSyncDialog } from "../components/claudeMemory/MemoryStatus";
 import { StudioStartup } from "../components/claudeStartup/StudioStartup";
 import { PowerWatcher } from "../components/claudePower/PowerWatcher";
+import { StudioDataMirror } from "../components/claudeMods/StudioDataMirror";
 import { UsageLedger } from "../components/claudeUsage/ledger";
 import { AutoRunner } from "../components/claudeAuto/AutoRunner";
 import { CompletionNotices } from "../components/claudeNotice/CompletionNotices";
@@ -248,6 +249,7 @@ function RootRouteBranch() {
       <CompletionNotices />
       <AutoRunner />
       <UsageLedger />
+      <StudioDataMirror />
       <PowerWatcher />
       {/* The Welcome page has its own way to connect accounts. */}
       {isWelcome ? null : <AccountHub />}

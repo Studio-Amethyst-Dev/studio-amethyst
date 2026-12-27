@@ -5,6 +5,7 @@ import { useState } from "react";
 
 import { Button } from "../ui/button";
 import { Dialog, DialogHeader, DialogPanel, DialogPopup, DialogTitle } from "../ui/dialog";
+import { ModWorkshop } from "../claudeMods/ModWorkshop";
 import { PowerSettings } from "../claudePower/PowerSettings";
 import { AmethystSettingsIcon } from "./AmethystSettingsIcon";
 import { AppearanceSection } from "./AppearanceSection";
@@ -22,6 +23,7 @@ export type SectionId =
   | "startup"
   | "appearance"
   | "data"
+  | "mods"
   | "billing"
   | "compaction"
   | "notifications"
@@ -34,10 +36,11 @@ function StudioSettingsWindow({ close }: { readonly close: () => void }) {
   const gt = useGT();
   const [section, setSection] = useState<SectionId>("changelog");
   const sections: ReadonlyArray<{ readonly id: SectionId; readonly label: string }> = [
-    { id: "changelog", label: gt`What's new & guide · v0.9` },
+    { id: "changelog", label: gt`What's new & guide · v1.0` },
     { id: "startup", label: gt`Startup & behaviour` },
     { id: "appearance", label: gt`Appearance & Studio theme` },
     { id: "data", label: gt`Data & migration` },
+    { id: "mods", label: gt`Mods & backup` },
     { id: "billing", label: gt`Plans, costs & calibration` },
     { id: "compaction", label: gt`Compaction` },
     { id: "notifications", label: gt`Notifications` },
@@ -75,6 +78,7 @@ function StudioSettingsWindow({ close }: { readonly close: () => void }) {
         {section === "startup" ? <StartupSection /> : null}
         {section === "appearance" ? <AppearanceSection /> : null}
         {section === "data" ? <DataSection /> : null}
+        {section === "mods" ? <ModWorkshop /> : null}
         {section === "billing" ? <BillingSection /> : null}
         {section === "compaction" ? <CompactionSection /> : null}
         {section === "notifications" ? <NotificationSection /> : null}

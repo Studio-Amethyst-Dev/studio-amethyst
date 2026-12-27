@@ -13,6 +13,7 @@ import { useQuietThreadShells, useThreadProjection } from "../../state/entities"
 import { primaryServerProvidersAtom, primaryServerSettingsAtom } from "../../state/server";
 import { threadEnvironment } from "../../state/threads";
 import { useOrchestrationCommand } from "../../state/use-orchestration-command";
+import { expandModCommand, modPreamble, runningMods } from "../claudeMods/mods";
 import { DEFAULT_INTERACTION_MODE } from "../../types";
 import { billingOf } from "../claudeUsage/billing";
 import { useBudgets } from "../claudeUsage/budget";
@@ -188,7 +189,8 @@ function ThreadRunner({ shell }: { readonly shell: EnvironmentThreadShell }) {
               role: "user",
               text:
                 action.type === "next"
-                  ? action.item.text
+                  ? (projection.messages.length === 0 ? modPreamble(runningMods()) : "") +
+                    expandModCommand(action.item.text, runningMods())
                   : retryMessage(action.attempt, action.cause, maxRetries),
               attachments: [],
             },

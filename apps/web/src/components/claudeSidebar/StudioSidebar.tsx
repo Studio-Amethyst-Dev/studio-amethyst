@@ -6,6 +6,7 @@ import { useLocalStorage } from "../../hooks/useLocalStorage";
 import ThreadSidebar from "../Sidebar";
 import { SidebarChromeFooter, SidebarChromeHeader } from "../sidebar/SidebarChrome";
 import type { SidebarRouteReveal } from "../sidebar/routeReveal";
+import { RelaunchBanner } from "../claudeMods/Relaunch";
 import { applyStartupInterface } from "../claudeStartup/launch";
 import { TrashFolder } from "../claudeTrash/TrashFolder";
 import { Button } from "../ui/button";
@@ -38,6 +39,7 @@ export function StudioSidebar({ routeReveal }: { readonly routeReveal: SidebarRo
         </>
       ) : null}
       <TrashFolder />
+      <RelaunchBanner className="mx-1 mb-1" />
       <div
         role="group"
         aria-label={gt`Sidebar`}

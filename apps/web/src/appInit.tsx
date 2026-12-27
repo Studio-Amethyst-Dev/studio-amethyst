@@ -44,6 +44,8 @@ import { startDefaultThemeAdoption } from "./hooks/useDefaultTheme";
 import { startEnvironmentThemeRepaint } from "./hooks/useEnvironmentTheme";
 import { startThemeBackground } from "./themeBackground";
 import { startAmethystTheme } from "./theme/amethystTheme";
+import { startMods } from "./components/claudeMods/mods";
+import { migrateStudioData } from "./components/claudeSettings/migration";
 import { startStudioTheme } from "./components/claudeSettings/studioTheme";
 import { readLocalStorageValue, subscribeLocalStorageKey } from "./hooks/useLocalStorage";
 import { startHostEnvironmentLookup } from "./state/primaryEnvironment";
@@ -304,7 +306,10 @@ export function startAppServices(): AppRouter {
 
   startClientAppearance();
   startAmethystTheme();
+  // Before anything reads the settings.
+  migrateStudioData();
   startStudioTheme();
+  startMods();
   startI18n();
   startUiLanguage();
   if (isElectron && !isLocalEnvironmentDisabled()) {

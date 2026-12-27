@@ -11,6 +11,7 @@ import {
   parseSideChatCommand,
 } from "@t3tools/shared/composerTrigger";
 import { readWorktreeBaseBranch } from "../../worktreeRepositoryChoiceStore";
+import { expandModCommand, modPreamble, runningMods } from "../claudeMods/mods";
 import { parseMySkillsCommand, useSkillGuide } from "../claudeSkills/guide";
 import { armFreshSession, disarmFreshSession, readFreshSessionArm } from "./freshSessionArms";
 import {
@@ -1261,10 +1262,11 @@ export function useComposerSend(input: ComposerSendInput) {
       models: ctxSelectedProviderModels,
       effort: ctxSelectedPromptEffort,
       text:
+        (activeMessageCount === 0 ? modPreamble(runningMods()) : "") +
         saving.prefix +
         withReply(
           useReplyStore.getState().replies[routeThreadKey],
-          messageTextForSend || ATTACHMENT_ONLY_BOOTSTRAP_PROMPT,
+          expandModCommand(messageTextForSend, runningMods()) || ATTACHMENT_ONLY_BOOTSTRAP_PROMPT,
         ),
     });
     if (

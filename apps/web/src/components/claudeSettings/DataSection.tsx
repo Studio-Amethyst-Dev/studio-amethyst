@@ -10,6 +10,8 @@ import { useAtomCommand } from "../../state/use-atom-command";
 import { Button } from "../ui/button";
 import { Input } from "../ui/input";
 import { Group, Hint } from "./fields";
+import { collectClientData, mergeClientData } from "../claudeMods/backup";
+import { RelaunchButton } from "../claudeMods/Relaunch";
 
 /** The standard install's folder, beside this one's. */
 function standardHome(ownPath: string | undefined): string {
@@ -62,6 +64,9 @@ export function DataSection() {
     reportFailure: false,
   });
   const runImport = useAtomCommand(serverEnvironment.runStudioImport, { reportFailure: false });
+  const writeBackup = useAtomCommand(serverEnvironment.studioBackup, { reportFailure: false });
+  const [backupPath, setBackupPath] = useState<string | null>(null);
+  const [merged, setMerged] = useState(false);
   const [typed, setTyped] = useState<string | null>(null);
   const [preview, setPreview] = useState<StudioImportPreview | null>(null);
   const [picked, setPicked] = useState<Picked | null>(null);
@@ -96,6 +101,23 @@ export function DataSection() {
     }
   };
 
+  const backUp = async () => {
+    if (environmentId === null) return;
+    setBusy(true);
+    setError(null);
+    setBackupPath(null);
+    const response = await writeBackup({
+      environmentId,
+      input: { values: collectClientData(window.localStorage) },
+    });
+    setBusy(false);
+    if (response._tag === "Failure") {
+      setError(message(squashAtomCommandFailure(response)));
+      return;
+    }
+    setBackupPath(response.value.path);
+  };
+
   const importPicked = async () => {
     if (environmentId === null || !preview || !picked) return;
     setBusy(true);
@@ -115,6 +137,9 @@ export function DataSection() {
       setError(message(squashAtomCommandFailure(response)));
       return;
     }
+    if (preview.clientData !== null) {
+      setMerged(mergeClientData(preview.clientData, window.localStorage) > 0);
+    }
     await open(preview.sourceDir);
     setResult(response.value);
   };
@@ -128,15 +153,54 @@ export function DataSection() {
     });
 
   const nothing =
-    !picked || picked.projects.size + picked.threads.size + picked.providers.size === 0;
+    !picked ||
+    (picked.projects.size + picked.threads.size + picked.providers.size === 0 &&
+      preview?.clientData == null);
   const alreadyHere = gt`Already here`;
 
   return (
     <>
-      <Group title={gt`Import from standard T3 Code`}>
+      <Group title={gt`Full backup`}>
         <Hint>
-          {gt`Merge mode: nothing already in the Studio is replaced, and the source folder is only read.`}
+          {gt`One file with the settings, discussions, projects, calibrations, sounds and mods. It holds your conversations: keep it private. API keys and sign-ins are not included.`}
         </Hint>
+        <Button
+          type="button"
+          size="sm"
+          data-feature="backup"
+          disabled={busy}
+          onClick={() => void backUp()}
+        >
+          {gt`Export a full backup (.amethystbackup)`}
+        </Button>
+        {backupPath ? (
+          <p role="status" dir="ltr" className="select-all break-all text-xs">
+            {backupPath}
+          </p>
+        ) : null}
+      </Group>
+      <Group title={gt`Import from an older Studio Amethyst or T3 Code`}>
+        <Hint>
+          {gt`Merge mode: nothing already in the Studio is replaced, and the source folder is only read.`}{" "}
+          {gt`Give a data folder or a .amethystbackup file. A folder brings settings and mods only if version 1.0 or later of the Studio wrote it.`}
+        </Hint>
+        {window.desktopBridge ? (
+          <label className="flex flex-col gap-1 text-muted-foreground text-xs">
+            {gt`Choose a .amethystbackup file`}
+            <input
+              type="file"
+              accept=".amethystbackup"
+              onChange={(event) => {
+                const file = event.target.files?.[0];
+                event.target.value = "";
+                if (!file || !window.desktopBridge) return;
+                const path = window.desktopBridge.getPathForFile(file);
+                setTyped(path);
+                void open(path);
+              }}
+            />
+          </label>
+        ) : null}
         <div className="flex gap-2">
           <Input
             size="sm"
@@ -156,7 +220,7 @@ export function DataSection() {
           ) : null}
         </div>
         <Button type="button" size="sm" disabled={busy} onClick={() => void open(sourceDir)}>
-          {gt`Import my projects and discussions from normal T3 Code`}
+          {gt`Look for what can be imported`}
         </Button>
         {busy ? <Hint>{gt`Working…`}</Hint> : null}
         {error ? <p className="text-destructive-foreground text-xs">{error}</p> : null}
@@ -167,6 +231,12 @@ export function DataSection() {
               ? ` ${gt`Failed: ${{ names: result.failed.join(", ") }}`}`
               : ""}
           </p>
+        ) : null}
+        {merged ? (
+          <>
+            <Hint>{gt`Settings and mods were added. Relaunch to apply them.`}</Hint>
+            <RelaunchButton />
+          </>
         ) : null}
       </Group>
       {preview && picked ? (

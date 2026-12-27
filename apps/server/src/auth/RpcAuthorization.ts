@@ -215,6 +215,8 @@ export const RPC_REQUIRED_SCOPES = {
   // Reads another install's data folder and writes it into this one.
   [WS_METHODS.studioImportPreview]: AuthEnvironmentMaintainScope,
   [WS_METHODS.studioImport]: AuthEnvironmentMaintainScope,
+  [WS_METHODS.studioSaveClientData]: AuthEnvironmentMaintainScope,
+  [WS_METHODS.studioBackup]: AuthEnvironmentMaintainScope,
   [WS_METHODS.studioSummarize]: AuthOrchestrationOperateScope,
   [WS_METHODS.studioPromptHistory]: AuthOrchestrationReadScope,
   [WS_METHODS.studioTranscript]: AuthOrchestrationReadScope,

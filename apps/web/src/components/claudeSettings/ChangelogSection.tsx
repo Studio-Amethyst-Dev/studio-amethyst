@@ -463,10 +463,10 @@ function useVersion09(): ReadonlyArray<Feature> {
     },
     {
       id: "api-balance",
-      target: sidebar("cost-counters"),
+      target: sidebar("quota"),
       title: gt`API balance and cost of each reply`,
-      what: gt`Shows the cost of the last message, of the discussion and since the app was opened, at official model prices, with the tokens spared. API accounts also show their balance with a reload button.`,
-      how: gt`Look under the quota card. Open the card to reload a balance, or to type it when the service does not publish it.`,
+      what: gt`For an account paid per use, shows its balance with a reload button, and the cost of the last message, of the discussion and since the app was opened, at official model prices, with the tokens spared.`,
+      how: gt`Look at the bottom of the Studio sidebar. Click the account name to type the balance when the service does not publish it.`,
     },
     {
       id: "calibration",
@@ -474,6 +474,33 @@ function useVersion09(): ReadonlyArray<Feature> {
       title: gt`Estimates that learn from every reply`,
       what: gt`Counts French, English and code differently, adds each connector's own instructions and the agent's tool work, then corrects itself for each connector, model, thinking level, language and saving engine.`,
       how: gt`Press “Calculate tokens & time”. The calibrated precision and the reset button are in “Plans, costs & calibration”.`,
+    },
+  ];
+}
+
+function useVersion10(): ReadonlyArray<Feature> {
+  const gt = useGT();
+  return [
+    {
+      id: "mods",
+      target: settings("mods", '[data-feature="mod-workshop"]'),
+      title: gt`Mod Workshop and relaunch`,
+      what: gt`Creates, installs, switches and exports mods: a theme, a panel, slash commands, skills and a system prompt in one file. A button relaunches Studio Amethyst to apply them.`,
+      how: gt`Click the puzzle button in the Studio sidebar. “Create a mod” opens the editor; an installed file or link arrives switched off. Press “Relaunch Studio Amethyst” after a change.`,
+    },
+    {
+      id: "backup",
+      target: settings("data", '[data-feature="backup"]'),
+      title: gt`Full backup, migration and safe updates`,
+      what: gt`Your data stays in its own folder, so an update or a rebuild removes nothing, and older settings are brought up to date without losing the rest. A full backup is one file, and an older install can be imported without replacing anything.`,
+      how: gt`In “Data & migration”, export a full backup, or choose a backup file or an old data folder and press “Look for what can be imported”.`,
+    },
+    {
+      id: "wallet",
+      target: sidebar("quota"),
+      title: gt`Subscription card or API wallet`,
+      what: gt`A subscription shows only its 5 hour and weekly gauges. An account paid per use shows its balance, the cost of the last message, of the discussion and since opening, and the tokens saved.`,
+      how: gt`Look at the bottom of the Studio sidebar. The card follows the account of the open discussion; click its name for quotas and budget.`,
     },
   ];
 }
@@ -491,6 +518,7 @@ export function ChangelogSection(props: {
       `${feature.title} ${feature.what} ${feature.how}`.toLowerCase().includes(wanted),
     );
   const versions = [
+    { title: gt`Version 1.0`, date: "27/12/2026", features: matching(useVersion10()) },
     { title: gt`Version 0.9`, date: "27/12/2026", features: matching(useVersion09()) },
     { title: gt`Version 0.8`, date: "27/12/2026", features: matching(useVersion08()) },
     { title: gt`Version 0.7`, date: "27/12/2026", features: matching(useVersion07()) },

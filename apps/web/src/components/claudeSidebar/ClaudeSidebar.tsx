@@ -51,6 +51,7 @@ import { LogsButton } from "../claudeLogs/LogsButton";
 import { SoundToggle } from "../claudeNotice/CompletionNotices";
 import { SkillsPanel } from "../claudeSkills/SkillsPanel";
 import { SoftwareEntry } from "../claudeSoftware/SoftwareDialog";
+import { ModsButton } from "../claudeMods/ModWorkshop";
 import { StudioSettingsButton } from "../claudeSettings/StudioSettingsDialog";
 import { ConnectAccountButton } from "../claudeAccounts/AccountHub";
 import { useStudioSettings } from "../claudeSettings/studioSettings";
@@ -582,6 +583,7 @@ function ClaudeSidebarModule() {
         <div className="flex items-center gap-1">
           <LogsButton />
           <SoundToggle />
+          <ModsButton />
           <StudioSettingsButton />
         </div>
       </div>

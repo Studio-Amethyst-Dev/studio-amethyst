@@ -1664,6 +1664,14 @@ export function createServerEnvironmentAtoms<R, E>(
       label: "environment-data:server:studio-import",
       tag: WS_METHODS.studioImport,
     }),
+    studioSaveClientData: createEnvironmentRpcCommand(runtime, {
+      label: "environment-data:server:studio-save-client-data",
+      tag: WS_METHODS.studioSaveClientData,
+    }),
+    studioBackup: createEnvironmentRpcCommand(runtime, {
+      label: "environment-data:server:studio-backup",
+      tag: WS_METHODS.studioBackup,
+    }),
     studioCountTokens: createEnvironmentRpcCommand(runtime, {
       label: "environment-data:server:studio-count-tokens",
       tag: WS_METHODS.studioCountTokens,

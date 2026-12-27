@@ -284,6 +284,7 @@ import * as EventSink from "./orchestration-v2/EventSink.ts";
 import * as ServerSecretStore from "./auth/ServerSecretStore.ts";
 import { StudioError } from "@t3tools/contracts/studio";
 import { ProviderInstanceId } from "@t3tools/contracts/providerInstance";
+import * as StudioBackup from "./studio/StudioBackup.ts";
 import * as StudioImport from "./studio/StudioImport.ts";
 import * as ChildProcessSpawner from "effect/process/ChildProcessSpawner";
 import { studioSummaryPrompt } from "./studio/summaryPrompt.ts";
@@ -4839,6 +4840,10 @@ const layerWsRpc = (
             StudioImport.preview(sourceDir).pipe(Effect.provide(studioContext)),
           [WS_METHODS.studioImport]: (input) =>
             StudioImport.run(input).pipe(Effect.provide(studioContext)),
+          [WS_METHODS.studioSaveClientData]: ({ values }) =>
+            StudioBackup.saveClientData(values).pipe(Effect.provide(studioContext)),
+          [WS_METHODS.studioBackup]: ({ values }) =>
+            StudioBackup.create(values).pipe(Effect.provide(studioContext)),
           [WS_METHODS.studioSummarize]: ({ generatorId, model, text }) =>
             textGenerators
               .generateText(ProviderInstanceId.make(generatorId), model, studioSummaryPrompt(text))

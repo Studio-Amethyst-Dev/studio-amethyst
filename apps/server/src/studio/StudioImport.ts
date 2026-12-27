@@ -33,6 +33,7 @@ import * as EventSink from "../orchestration-v2/EventSink.ts";
 import * as OrchestrationEventStore from "../persistence/OrchestrationEventStore.ts";
 import * as ServerSettingsModule from "../serverSettings.ts";
 import { mapSettingsSecrets } from "../settingsSecrets.ts";
+import * as StudioBackup from "./StudioBackup.ts";
 
 const failure = (detail: string) => (cause: unknown) => new StudioError({ detail, cause });
 
@@ -57,7 +58,10 @@ interface SourceThread {
   readonly running: boolean;
 }
 
-/** `~/.t3`, or its `userdata`, to the folder that holds the database. */
+/**
+ * `~/.t3`, its `userdata`, or a backup file, to the folder that holds the database. A backup is
+ * unpacked into a temporary folder that lives as long as the caller's scope.
+ */
 const locate = Effect.fn("StudioImport.locate")(function* (sourceDir: string) {
   const fs = yield* FileSystem.FileSystem;
   const path = yield* Path.Path;
@@ -65,13 +69,26 @@ const locate = Effect.fn("StudioImport.locate")(function* (sourceDir: string) {
   const root = path.resolve(
     sourceDir.startsWith("~") ? `${NodeOS.homedir()}${sourceDir.slice(1)}` : sourceDir,
   );
+  if (root.toLowerCase().endsWith(StudioBackup.EXTENSION)) {
+    const stateDir = yield* fs
+      .makeTempDirectoryScoped({ prefix: "t3-studio-backup-" })
+      .pipe(Effect.mapError(failure("Could not create a temporary folder.")));
+    const { baseDir } = yield* StudioBackup.unpack(root, stateDir);
+    return {
+      stateDir,
+      baseDir,
+      shownAs: root,
+      database: path.join(stateDir, "statev2.sqlite"),
+    };
+  }
   for (const stateDir of [path.join(root, "userdata"), root]) {
     const database = path.join(stateDir, "statev2.sqlite");
     if (!(yield* fs.exists(database).pipe(Effect.orElseSucceed(() => false)))) continue;
     if (path.resolve(stateDir).toLowerCase() === path.resolve(config.stateDir).toLowerCase()) {
       return yield* new StudioError({ detail: "That folder is this Studio's own data." });
     }
-    return { stateDir, baseDir: path.dirname(stateDir), database };
+    const baseDir = path.dirname(stateDir);
+    return { stateDir, baseDir, shownAs: baseDir, database };
   }
   return yield* new StudioError({ detail: "No T3 Code database was found in that folder." });
 });
@@ -213,6 +230,7 @@ function matchProject(
 }
 
 export const preview = Effect.fn("StudioImport.preview")(function* (sourceDir: string) {
+  const fs = yield* FileSystem.FileSystem;
   const path = yield* Path.Path;
   const config = yield* ServerConfig.ServerConfig;
   const serverSettings = yield* ServerSettingsModule.ServerSettingsService;
@@ -231,7 +249,10 @@ export const preview = Effect.fn("StudioImport.preview")(function* (sourceDir: s
   );
   const ids = new Set(catalog.threads.map((thread) => thread.id));
   return {
-    sourceDir: source.baseDir,
+    sourceDir: source.shownAs,
+    clientData: yield* fs
+      .readFileString(path.join(source.stateDir, StudioBackup.CLIENT_FILE))
+      .pipe(Effect.orElseSucceed(() => null)),
     // The "No project" folder is not offered: its discussions bring it along.
     projects: catalog.projects
       .filter((project) => !sameFolder(project.workspaceRoot, path.join(source.baseDir, "scratch")))
@@ -267,7 +288,7 @@ export const preview = Effect.fn("StudioImport.preview")(function* (sourceDir: s
       present: Object.hasOwn(settings.providerInstances, id),
     })),
   } satisfies StudioImportPreview;
-});
+}, Effect.scoped);
 
 /** Project events and each thread's events, with ids remapped onto what is already here. */
 const readEvents = Effect.fn("StudioImport.readEvents")(function* (
@@ -457,4 +478,4 @@ export const run = Effect.fn("StudioImport.run")(function* (input: StudioImportI
   }
 
   return { projects, threads, messages, providers, skipped, failed } satisfies StudioImportResult;
-});
+}, Effect.scoped);

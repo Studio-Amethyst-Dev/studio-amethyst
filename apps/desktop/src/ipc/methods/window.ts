@@ -24,6 +24,7 @@ import * as Effect from "effect/Effect";
 import * as Option from "effect/Option";
 import * as Schema from "effect/Schema";
 import * as Ref from "effect/Ref";
+import * as DesktopLifecycle from "../../app/DesktopLifecycle.ts";
 import * as DesktopState from "../../app/DesktopState.ts";
 
 import * as DesktopBackendConfiguration from "../../backend/DesktopBackendConfiguration.ts";
@@ -306,6 +307,16 @@ const targetRunningDistro = Effect.fn("desktop.ipc.window.targetRunningDistro")(
   const config = yield* instance.value.currentConfig;
   if (Option.isNone(config) || Option.isSome(config.value.preflightFailure)) return undefined;
   return config.value.runningDistro;
+});
+
+export const relaunchStudio = DesktopIpc.makeIpcMethod({
+  channel: IpcChannels.RELAUNCH_STUDIO_CHANNEL,
+  payload: Schema.UndefinedOr(Schema.Null),
+  result: Schema.Void,
+  handler: Effect.fn("desktop.ipc.window.relaunchStudio")(function* () {
+    const lifecycle = yield* DesktopLifecycle.DesktopLifecycle;
+    yield* lifecycle.relaunch("studio-mods");
+  }),
 });
 
 export const pickFolder = DesktopIpc.makeIpcMethod({

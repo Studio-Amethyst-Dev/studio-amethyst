@@ -14,6 +14,8 @@ import {
 } from "./software.ts";
 import {
   StudioError,
+  StudioBackupResult,
+  StudioClientDataInput,
   StudioImportInput,
   StudioImportPreview,
   StudioImportPreviewInput,
@@ -601,6 +603,8 @@ export const WS_METHODS = {
   messagesSearch: "messages.search",
   studioImportPreview: "studio.importPreview",
   studioImport: "studio.import",
+  studioSaveClientData: "studio.saveClientData",
+  studioBackup: "studio.backup",
   studioSummarize: "studio.summarize",
   studioPromptHistory: "studio.promptHistory",
   studioTranscript: "studio.transcript",
@@ -1964,6 +1968,18 @@ const WsStudioImportRpc = Rpc.make(WS_METHODS.studioImport, {
   error: Schema.Union([StudioError, EnvironmentAuthorizationError]),
 });
 
+const WsStudioSaveClientDataRpc = Rpc.make(WS_METHODS.studioSaveClientData, {
+  payload: StudioClientDataInput,
+  success: Schema.Void,
+  error: Schema.Union([StudioError, EnvironmentAuthorizationError]),
+});
+
+const WsStudioBackupRpc = Rpc.make(WS_METHODS.studioBackup, {
+  payload: StudioClientDataInput,
+  success: StudioBackupResult,
+  error: Schema.Union([StudioError, EnvironmentAuthorizationError]),
+});
+
 const WsStudioSummarizeRpc = Rpc.make(WS_METHODS.studioSummarize, {
   payload: StudioSummarizeInput,
   success: StudioSummary,
@@ -3230,6 +3246,8 @@ export const WsRpcGroup = RpcGroup.make(
   WsMessagesSearchRpc,
   WsStudioImportPreviewRpc,
   WsStudioImportRpc,
+  WsStudioSaveClientDataRpc,
+  WsStudioBackupRpc,
   WsStudioSummarizeRpc,
   WsStudioPromptHistoryRpc,
   WsStudioTranscriptRpc,

@@ -83,7 +83,8 @@ export function CostCounters({
     },
     { usd: 0, tokens: 0 },
   );
-  const studio = threadRef ? (saver.saved[scopedThreadKey(threadRef)] ?? 0) : 0;
+  // A summary can cost more than it has spared yet: that is no saving, not a negative one.
+  const studio = Math.max(0, threadRef ? (saver.saved[scopedThreadKey(threadRef)] ?? 0) : 0);
 
   return (
     <span data-feature="cost-counters" className="flex flex-col gap-0.5 tabular-nums">
@@ -91,7 +92,7 @@ export function CostCounters({
       <span>{gt`Discussion: ${{ cost: total(session) }}`}</span>
       <span>{gt`Since opening: ${{ cost: total(sinceOpen) }}`}</span>
       <span className="text-success-foreground">
-        {gt`Saved: ~${{ tokens: number.format(studio + cache.tokens) }} tokens (Studio ${{ studio: number.format(studio) }} · provider cache ${{ cache: number.format(cache.tokens) }}, ${{ money: money.format(cache.usd * eurPerUsd) }})`}
+        {gt`Saved: ~${{ tokens: number.format(Math.max(0, studio + cache.tokens)) }} tokens (Studio ${{ studio: number.format(studio) }} · provider cache ${{ cache: number.format(cache.tokens) }}, ${{ money: money.format(Math.max(0, cache.usd * eurPerUsd)) }})`}
       </span>
     </span>
   );

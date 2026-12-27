@@ -181,7 +181,24 @@ export const STUDIO_RANGES = {
   powerDelaySeconds: [0, 86_400],
 } as const;
 
-const decode = Schema.decodeUnknownOption(Schema.fromJsonString(Saved));
+const decodeRecord = Schema.decodeUnknownOption(
+  Schema.fromJsonString(Schema.Record(Schema.String, Schema.Unknown)),
+);
+const decodeSaved = Schema.decodeUnknownOption(Saved);
+
+/** Field by field: a value this version no longer accepts loses that one setting, not all. */
+function decode(raw: string) {
+  const record = Option.getOrUndefined(decodeRecord(raw));
+  if (!record) return Option.none();
+  return Option.some(
+    Object.assign(
+      {},
+      ...Object.entries(record).map(([key, value]) =>
+        Option.getOrUndefined(decodeSaved({ [key]: value })),
+      ),
+    ) as typeof Saved.Type,
+  );
+}
 
 export function parseStudioSettings(raw: string | null): StudioSettings {
   const saved = raw === null ? Option.none() : decode(raw);

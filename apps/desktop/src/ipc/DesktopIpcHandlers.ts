@@ -68,6 +68,7 @@ import {
   allowThreadPopout,
   revealThreadPopout,
   pickFolder,
+  relaunchStudio,
   toLocalBackendPath,
   pickProjectFavicon,
   pickThemeFiles,
@@ -173,6 +174,7 @@ export const installDesktopIpcHandlers = Effect.fn("desktop.ipc.installHandlers"
   yield* ipc.handle(setWslOnly);
 
   yield* ipc.handle(pickFolder);
+  yield* ipc.handle(relaunchStudio);
   yield* ipc.handle(toLocalBackendPath);
   yield* ipc.handle(pickProjectFavicon);
   yield* ipc.handle(pickThemeFiles);

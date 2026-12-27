@@ -47,8 +47,19 @@ export const StudioImportPreview = Schema.Struct({
   projects: Schema.Array(StudioImportProject),
   threads: Schema.Array(StudioImportThread),
   providers: Schema.Array(StudioImportProvider),
+  /** The source's Studio settings and mods, when it carries them; merged by the client. */
+  clientData: Schema.NullOr(Schema.String),
 });
 export type StudioImportPreview = typeof StudioImportPreview.Type;
+
+/** A whole client document: settings, calibrations, sounds and mods of one device. */
+export const StudioClientDataInput = Schema.Struct({
+  values: Schema.String.check(Schema.isMaxLength(20_000_000)),
+});
+export type StudioClientDataInput = typeof StudioClientDataInput.Type;
+
+export const StudioBackupResult = Schema.Struct({ path: Schema.String });
+export type StudioBackupResult = typeof StudioBackupResult.Type;
 
 export const StudioImportInput = Schema.Struct({
   sourceDir: TrimmedNonEmptyString,

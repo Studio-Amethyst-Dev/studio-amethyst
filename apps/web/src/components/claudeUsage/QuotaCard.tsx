@@ -3,6 +3,7 @@ import { useAtomValue } from "@effect/atom-react";
 import { scopeThreadRef } from "@t3tools/client-runtime/environment";
 import { refreshUsageLimits } from "@t3tools/client-runtime/state/usage";
 import type { EnvironmentId } from "@t3tools/contracts/baseSchemas";
+import type { ScopedThreadRef } from "@t3tools/contracts/environment";
 import type { ServerProviderUsageWindow } from "@t3tools/contracts/providerUsageLimits";
 import { Link, useLocation } from "@tanstack/react-router";
 import { useGT, useLocale } from "gt-react";
@@ -193,10 +194,13 @@ function ApiBalance({
   environmentId,
   entry,
   entries,
+  compact = false,
 }: {
   readonly environmentId: EnvironmentId;
   readonly entry: ProviderInstanceEntry;
   readonly entries: ReadonlyArray<ProviderInstanceEntry>;
+  /** Without the field to type a balance, which the dialog holds. */
+  readonly compact?: boolean;
 }) {
   const gt = useGT();
   const formats = useFormats();
@@ -237,7 +241,7 @@ function ApiBalance({
         ? typed.amount - Math.max(0, since.spentEur - typed.spentBefore)
         : null;
   return (
-    <div data-feature="api-balance" className="flex flex-col gap-1 text-xs">
+    <div data-feature={compact ? undefined : "api-balance"} className="flex flex-col gap-1 text-xs">
       <div className="flex items-center gap-2">
         <span role="status" className="font-medium tabular-nums">
           {loading
@@ -262,7 +266,7 @@ function ApiBalance({
           <RefreshCwIcon />
         </Button>
       </div>
-      {remote === null && !loading ? (
+      {!compact && remote === null && !loading ? (
         <>
           <p className="text-muted-foreground">
             {gt`This service does not give its balance to this key. Type the one shown on its website; replies are then subtracted from it.`}
@@ -578,9 +582,20 @@ function useActiveEntry(entries: ReadonlyArray<ProviderInstanceEntry>) {
       (draftKey ? store.draftsByThreadKey[draftKey]?.activeProvider : null) ??
       store.stickyActiveProvider,
   );
+  const draftModels = useComposerDraftStore(
+    (store) =>
+      (draftKey ? store.draftsByThreadKey[draftKey]?.modelSelectionByProvider : null) ??
+      store.stickyModelSelectionByProvider,
+  );
   const id = thread?.modelSelection.instanceId ?? picked;
+  const entry = entries.find((item) => item.instanceId === id) ?? entries[0];
   return {
-    entry: entries.find((entry) => entry.instanceId === id) ?? entries[0],
+    entry,
+    model:
+      thread?.modelSelection.model ??
+      (entry ? draftModels?.[entry.instanceId]?.model : undefined) ??
+      entry?.snapshot.models[0]?.slug ??
+      null,
     threadRef: thread ? scopeThreadRef(thread.environmentId, thread.id) : null,
   };
 }
@@ -597,7 +612,6 @@ function Summary(props: {
   const budget = props.budgets.budgetFor(props.entry.instanceId);
   const usage = useAccountUsage(props.entry, props.entries, budget, props.budgets.eurPerUsd);
   const { billing, monthly, plan, limits } = useBilling(props.entry, budget);
-  const perUse = billing === "api" || billing === "unknown";
   return (
     <button
       type="button"
@@ -620,8 +634,8 @@ function Summary(props: {
       </span>
       <span className="flex flex-wrap items-center gap-1">
         <BillingBadge billing={billing} />
-        {!perUse && plan ? <span className="font-medium">{plan.name}</span> : null}
-        {!perUse && monthly !== undefined ? (
+        {plan ? <span className="font-medium">{plan.name}</span> : null}
+        {monthly !== undefined ? (
           <span className="tabular-nums">
             {gt`${{ price: formats.money.format(monthly) }} / month`}
           </span>
@@ -638,20 +652,53 @@ function Summary(props: {
             window={window}
           />
         ))}
-      {perUse ? (
-        <>
-          {budget.budgetEur ? (
-            <Gauge used={usage.spentEur / budget.budgetEur} label={gt`Budget used`} />
-          ) : null}
-          <span className="tabular-nums">
-            {gt`Used: ${{ used: formats.money.format(usage.spentEur) }}`}
-            {budget.budgetEur === undefined
-              ? ""
-              : ` · ${gt`Remaining: ${{ remaining: formats.money.format(budget.budgetEur - usage.spentEur) }}`}`}
-          </span>
-        </>
-      ) : null}
     </button>
+  );
+}
+
+/** The sidebar card of an account paid per use: what is left and what the replies cost. */
+function Wallet(props: {
+  readonly environmentId: EnvironmentId;
+  readonly entry: ProviderInstanceEntry;
+  readonly entries: ReadonlyArray<ProviderInstanceEntry>;
+  readonly model: string | null;
+  readonly threadRef: ScopedThreadRef | null;
+  readonly onOpen: () => void;
+}) {
+  const accountName = useAccountName();
+  const name = accountName(props.entry, props.entries);
+  return (
+    <div
+      data-quota-card=""
+      className="mx-2 mb-2 flex shrink-0 flex-col gap-1 rounded-lg border bg-card px-2.5 py-2 text-xs"
+    >
+      <button
+        type="button"
+        onClick={props.onOpen}
+        className="flex items-center gap-1.5 rounded text-left hover:bg-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"
+      >
+        <ProviderInstanceIcon
+          driverKind={props.entry.driverKind}
+          displayName={props.entry.displayName}
+          accentColor={props.entry.accentColor}
+          accountName={name}
+          className="size-3.5"
+        />
+        <span className="min-w-0 truncate font-medium">{name}</span>
+        {props.model ? (
+          <span dir="ltr" className="ms-auto min-w-0 truncate text-muted-foreground">
+            {props.model}
+          </span>
+        ) : null}
+      </button>
+      <ApiBalance
+        environmentId={props.environmentId}
+        entry={props.entry}
+        entries={props.entries}
+        compact
+      />
+      <CostCounters environmentId={props.environmentId} threadRef={props.threadRef} />
+    </div>
   );
 }
 
@@ -709,33 +756,50 @@ function QuotaCardModule() {
   const providers = useAtomValue(primaryServerProvidersAtom);
   const entries = deriveProviderInstanceEntries(providers).filter((entry) => entry.enabled);
   const budgets = useBudgets();
-  const { entry: active, threadRef: activeThread } = useActiveEntry(entries);
+  const instances = useAtomValue(primaryServerSettingsAtom).providerInstances;
+  const { entry: active, model, threadRef: activeThread } = useActiveEntry(entries);
   const [open, setOpen] = useState(false);
   const environmentId = usePrimaryEnvironmentId();
   const refreshProviders = useAtomCommand(serverEnvironment.refreshProviders, {
     reportFailure: false,
   });
   if (!active || environmentId === null) return null;
+  const billing = billingOf(
+    active.snapshot.auth,
+    instances[active.instanceId],
+    (active.snapshot.usageLimits?.windows.length ?? 0) > 0,
+  );
+  const perUse = billing === "api" || billing === "unknown";
+  const openDialog = () => {
+    setOpen(true);
+    // The same refresh as the Usage page's, so both show the same limits.
+    void refreshUsageLimits(
+      environmentId,
+      () => refreshProviders({ environmentId, input: { limitsOnly: true, fresh: true } }),
+      false,
+    );
+  };
   return (
     <div data-feature="quota">
-      <Summary
-        key={active.instanceId}
-        entry={active}
-        entries={entries}
-        budgets={budgets}
-        onOpen={() => {
-          setOpen(true);
-          // The same refresh as the Usage page's, so both show the same limits.
-          void refreshUsageLimits(
-            environmentId,
-            () => refreshProviders({ environmentId, input: { limitsOnly: true, fresh: true } }),
-            false,
-          );
-        }}
-      />
-      <div className="mx-2 mb-2 rounded-lg border bg-card px-2.5 py-1.5 text-xs">
-        <CostCounters environmentId={environmentId} threadRef={activeThread} />
-      </div>
+      {perUse ? (
+        <Wallet
+          key={active.instanceId}
+          environmentId={environmentId}
+          entry={active}
+          entries={entries}
+          model={model}
+          threadRef={activeThread}
+          onOpen={openDialog}
+        />
+      ) : (
+        <Summary
+          key={active.instanceId}
+          entry={active}
+          entries={entries}
+          budgets={budgets}
+          onOpen={openDialog}
+        />
+      )}
       <Dialog open={open} onOpenChange={setOpen}>
         <DialogPopup className="max-w-2xl">
           <DialogHeader>

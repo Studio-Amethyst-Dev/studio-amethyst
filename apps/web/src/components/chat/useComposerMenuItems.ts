@@ -29,6 +29,7 @@ import {
 import { formatProviderSkillDisplayName } from "@t3tools/shared/inlineSkills";
 import { matchesPullRequestQuery } from "@t3tools/shared/pullRequestComposerTrigger";
 
+import { modCommands, runningMods } from "../claudeMods/mods";
 import type { ComposerTrigger } from "../../composer-logic";
 import type { DraftId } from "../../composerDraftStore";
 import { basenameOfPath } from "../../pierre-icons";
@@ -360,6 +361,13 @@ export function useComposerMenuItems({
             ] as const)
           : []),
       ] satisfies ReadonlyArray<Extract<ComposerCommandItem, { type: "slash-command" }>>;
+      const modItems = modCommands(runningMods()).map((command) => ({
+        id: `mod:${command.name}`,
+        type: "reference" as const,
+        insert: `/${command.name}`,
+        label: `/${command.name}`,
+        description: command.description,
+      }));
       const slashMenuSkills = getProviderSkillsForSlashMenu(
         selectedProviderSkills,
         showSkillsInSlashMenu,
@@ -401,7 +409,13 @@ export function useComposerMenuItems({
         slashCommandAtPromptStart,
         inlineCommandNames,
       );
-      return dedupeSlashMenuItems(searchSlashCommandItems(slashCommandItems, query));
+      // A mod's command leads the message, so it is only offered there.
+      return [
+        ...(slashCommandAtPromptStart
+          ? modItems.filter((item) => item.insert.slice(1).startsWith(query))
+          : []),
+        ...dedupeSlashMenuItems(searchSlashCommandItems(slashCommandItems, query)),
+      ];
     }
     if (composerTrigger.kind === "skill") {
       return searchProviderSkills(selectedProviderSkills, composerTrigger.query).map((skill) => ({
