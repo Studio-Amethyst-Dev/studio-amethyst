@@ -1,123 +1,110 @@
-<p align="center">
-  <a href="https://t3.codes">
-    <img src="./assets/prod/t3-black-web-icon-192x192.png" width="80" height="80" alt="T3 Code logo" />
-  </a>
-</p>
+# Studio Amethyst — Advanced Edition of T3 Code
 
-<h1 align="center">T3 Code</h1>
+> 🌐 **Langue / Language :** [🇫🇷 Français](#français) • [🇬🇧 English](#english)
 
-<p align="center">The open-source control plane for coding agents.</p>
+---
 
-<p align="center">
-  <a href="https://t3.codes/download"><strong>Download</strong></a> ·
-  <a href="https://apps.apple.com/us/app/t3-code-remote-claude-more/id6787819824">iOS</a> ·
-  <a href="https://play.google.com/store/apps/details?id=com.t3tools.t3code">Android</a> ·
-  <a href="https://app.t3.codes">Web</a> ·
-  <a href="./docs/README.md">Docs</a> ·
-  <a href="https://discord.gg/jn4EGJjrvv">Discord</a>
-</p>
+<a name="français"></a>
+## 🇫🇷 Français
 
-<p align="center">
-  <a href="https://t3.codes">
-    <img src="./.github/readme/hero.webp" width="100%" alt="T3 Code on desktop with a finished Claude thread, next to the phone app asking to approve a command from Codex" />
-  </a>
-</p>
+**Studio Amethyst** est une édition personnalisée, moddable et enrichie de **T3 Code**. Elle permet de piloter plusieurs intelligences artificielles (Claude Code, OpenAI/Codex, Gemini, GitHub Copilot, Cursor, OpenRouter et Ollama) tout en offrant un contrôle complet sur les sessions, la file d’attente, les tokens et l’environnement de travail.
 
-T3 Code runs the coding agents on your machine and gives them one fast interface. Start a thread at your desk, then approve the next step from your phone.
+### Fonctionnalités exclusives de Studio Amethyst
 
-It works with Claude Code, Codex, OpenCode, Grok Build, Antigravity, Kiro, Pi, Muse Code, fx, GitHub Copilot, and any [ACP](./docs/user/providers-acp.md) agent. If an agent is set up on your computer, T3 Code can control it.
+#### Multi-IA, onglets et productivité
 
-## What you get
+- **Mode Duo Multi-IA** : envoie un même message à deux à quatre IA simultanément et affiche leurs réponses côte à côte, avec le nombre de tokens et un chronomètre pour chacune. Vous pouvez ainsi comparer les résultats et conserver la meilleure réponse.
+- **Onglets de discussions et de projets** : permet de garder plusieurs discussions et projets ouverts en parallèle, chacun étant associé à son propre connecteur, compte et modèle.
+- **File de prompts — suivi et ajouts en temps réel** : affiche chaque prompt selon son état (terminé, en cours ou en attente) et permet d’en ajouter à tout moment, en choisissant le compte et le modèle à utiliser.
+- **Enchaînement automatique des prompts** : lance automatiquement le prompt suivant dès que la réponse précédente est terminée, y compris dans une discussion inactive, tant que la file n’est pas en pause.
+- **File d’attente automatique et surveillance (watchdog)** : exécute les prompts en attente les uns après les autres, patiente automatiquement lorsque le quota est atteint et relance jusqu’à trois fois une tâche bloquée ou qui tourne en boucle.
+- **Arrêt ou mise en veille automatique en fin de tâche** : éteint l’ordinateur ou le met en veille à la fin de la dernière réponse ou du dernier prompt de la file. Un bandeau affiche un compte à rebours qui peut être annulé.
+- **Connexion des comptes en un clic** : connecte Claude, Google Antigravity, ChatGPT, OpenRouter ou Ollama sans passer par le terminal. L’état de connexion est affiché et une reconnexion immédiate est proposée en cas d’expiration.
+- **Noms de comptes personnalisés et sélecteurs rapides** : permet de renommer librement chaque compte connecté et de changer d’agent, de compte, de niveau de raisonnement, de projet, de machine ou de mode d’exécution directement depuis la zone de saisie.
+- **Infobulles des connecteurs** : affiche le nom de l’agent et du compte associés au survol de chaque logo de connecteur.
 
-- **Your subscriptions.** T3 Code does not resell tokens. It drives the agents you are already signed in to.
-- **Every agent in one place.** Change models in the middle of a thread. Let Claude hand a task to Codex.
-- **Desktop, web, and phone.** One server, and every client shows the same threads. There are apps for iOS and Android.
-- **Remote ready.** Run agents on any machine. Connect over your local network, Tailscale, or [T3 Connect](./docs/user/remote-access.md).
-- **Git built in.** Each thread can work in its own worktree. Review the diff, then commit, push, and open a pull request with one button.
-- **Fast.** Performance is a feature here. We measure it, and we treat a dropped frame as a bug.
-- **Open.** Source code is MIT licensed. If you don't like something, fork it under your own branding (see [Trademarks and forks](#trademarks-and-forks)).
+#### Projets, documents et skills
 
-## Install
+- **Barre latérale Studio et liste unifiée** : organise les projets et les discussions à l’aide d’épingles, d’une liste des éléments récents et d’un classement par glisser-déposer. Cette barre s’affiche à côté de la barre latérale d’origine de T3 Code et les deux vues sont synchronisées en temps réel.
+- **Page Projet, instructions globales et documents associés** : regroupe au même endroit les instructions du projet, les documents de référence (jusqu’à 5 Mo par fichier, ajoutés par glisser-déposer, sélection de fichier ou chemin) ainsi que toutes les discussions du projet. La date d’ajout de chaque document est indiquée.
+- **Instructions par discussion et export** : permet d’attribuer des instructions spécifiques à une discussion, de l’exporter au format `.txt` ou de la supprimer en un clic.
+- **Détails de la discussion et historique des prompts** : rassemble les informations sur la machine, le dossier local, les actions, la branche Git, les modifications, les agents et l’historique numéroté et horodaté des prompts. Celui-ci propose un filtre, un accès direct à chaque demande et une fonction de copie au survol.
+- **Réponse, recherche et autocomplétion** : permet de citer un message, de rechercher dans la discussion active (`Ctrl+Alt+F`) ou dans toutes les discussions (`Ctrl+Alt+K`) à l’aide de filtres, et de compléter automatiquement les commandes `/`, les mentions `@` et les références `#` pendant la saisie.
+- **Bibliothèque de skills et installation par lien** : permet d’enregistrer des consignes réutilisables, de consulter les skills de la bibliothèque ainsi que ceux de Claude Code et d’OpenCode, et d’installer de nouveaux skills depuis GitHub, `skills.sh`, npm ou un lien vers un fichier `SKILL.md`.
+- **Inspecteur `/my-skills` et diagnostic des échecs** : lit les fichiers `SKILL.md` installés et affiche dans la discussion leurs commandes, leur rôle et des exemples à copier, sans consommer de tokens IA. Il peut également diagnostiquer et réinstaller les skills qui ont échoué.
+- **Applications connectées (CLI-Anything)** : permet aux agents de piloter les logiciels installés sur l’ordinateur, avec un test de connexion et des journaux dédiés.
 
-### Desktop app
+#### Optimisation des tokens, compaction, quotas et coûts
 
-[Download T3 Code](https://t3.codes/download) for macOS, Windows, or Linux. You can also use a package manager:
+- **Économie de tokens et compteur des tokens économisés** : réduit la consommation de tokens pour chaque demande, à l’échelle d’un projet ou d’une discussion, et affiche sous chaque réponse le nombre de tokens consommés et économisés.
+- **Compaction intégrée, gratuite ou payante, et état de la mémoire** : permet de choisir entre la compaction native de T3 Code, un résumé local hors ligne, Ollama, OpenRouter `:free`, Gemini, Claude-Mem Cloud Sync ou un modèle rapide payant. L’état de la connexion ainsi que celui de la mémoire locale ou cloud sont également affichés.
+- **Pré-calcul haute précision et auto-calibration** : estime avant l’envoi le nombre de tokens, le temps de réponse et l’impact sur la limite de session. Le calcul tient compte du français, de l’anglais, du code, des instructions propres à chaque connecteur et des outils de l’agent. Il s’affine automatiquement après chaque réponse.
+- **Suivi en direct des tokens et du temps** : actualise chaque seconde le temps écoulé, le nombre de tokens et le temps restant. Le décompte prend d’abord en compte le temps de réflexion, puis la vitesse réelle de rédaction, sans jamais augmenter.
+- **Carte d’abonnement ou portefeuille API** : affiche les jauges de consommation sur cinq heures et à la semaine pour un abonnement. Pour un compte facturé à l’usage, l’affichage bascule automatiquement sur le solde API, le coût du dernier message, le coût de la discussion, le coût depuis l’ouverture de l’application et les tokens économisés.
+- **Forfait, devise, solde API et quotas personnalisables** : permet de corriger le forfait détecté, de saisir le prix réellement payé dans sa devise, d’actualiser le solde API et de suivre les limites jusqu’à leur renouvellement automatique, à la seconde près. Des alertes visuelles et sonores signalent les dépassements.
 
-| Platform       | Command                                                              |
-| -------------- | -------------------------------------------------------------------- |
-| macOS          | `brew install --cask t3-code`                                        |
-| Windows        | `winget install T3Tools.T3Code` or `scoop install extras/t3code`     |
-| Arch Linux     | `yay -S t3code-bin`                                                  |
-| Nix            | `nix profile add github:NixOS/nixpkgs/nixos-unstable#t3code`         |
-| Debian, Ubuntu | `.deb` from [Releases](https://github.com/pingdotgg/t3code/releases) |
+#### Modding, mises à jour sécurisées et fiabilité
 
-If you haven't added the Extras bucket, run `scoop bucket add extras` before installing with Scoop.
+- **Atelier de mods (`.amethystmod`) et bouton de relancement** : permet de créer, d’installer, d’activer et d’exporter des mods regroupant dans un seul fichier un thème, un panneau personnalisé, des commandes slash, des skills et un prompt système. Un bouton permet de relancer Studio Amethyst pour appliquer les changements.
+- **Sauvegarde complète, migration et mises à jour sécurisées** : stocke les données utilisateur dans un dossier dédié afin que les mises à jour et les recompilations ne les suppriment pas. Les anciens paramètres sont mis à niveau automatiquement. Il est également possible d’exporter ou d’importer une sauvegarde complète (`.amethystbackup`) et de migrer depuis une installation standard de T3 Code.
+- **Centre de journaux et séparation des alertes** : centralise les erreurs des modules Studio, les échecs des skills, les problèmes de connecteurs et les alertes de session. Les journaux incluent des détails techniques et peuvent être exportés ou supprimés. Les erreurs bloquantes sont distinguées des diagnostics secondaires.
+- **Modules Studio isolés et rapports d’erreur** : isole chaque panneau Studio afin qu’une erreur locale n’interrompe ni la discussion ni la fenêtre. Chaque module peut être réinitialisé immédiatement et son rapport technique complet peut être copié en un clic.
+- **Corbeille « Supprimés récemment »** : conserve les projets et les discussions supprimés dans une corbeille configurable, avec un compte à rebours avant leur suppression définitive et une restauration en un clic.
+- **Thème Amethyst, éditeur personnalisé, guide interactif et notifications** : permet de personnaliser les couleurs du thème sombre Amethyst avec un aperçu en direct, de basculer entre le français et l’anglais (`FR / EN`) et de configurer le comportement au démarrage. Le guide interactif met en évidence chaque fonctionnalité à l’aide de l’option « Aller à la fonctionnalité ». Des infobulles concises sont disponibles sur les icônes et les boutons (Pause, Reprendre, Répondre, etc.). Huit alertes sonores et notifications Windows peuvent être configurées indépendamment.
 
-### Command line
+---
 
-This installs the `t3` command. Run `t3` to start the server and open the web app.
+<a name="english"></a>
+## 🇬🇧 English
 
-```bash
-curl -fsSL https://t3.codes/install.sh | sh
-```
+**Studio Amethyst** is a customized, moddable, feature-rich edition of **T3 Code**. It lets you orchestrate multiple AI agents (Claude Code, OpenAI/Codex, Gemini, GitHub Copilot, Cursor, OpenRouter, and Ollama) while giving you comprehensive control over sessions, prompt queues, token usage, and your working environment.
 
-On Windows, in PowerShell:
+### Exclusive Studio Amethyst Features
 
-```powershell
-irm https://t3.codes/install.ps1 | iex
-```
+#### Multi-AI, Tabs, and Productivity
 
-To try it once without an install, run `npx t3@latest`.
+- **Multi-AI Duo Mode**: sends the same prompt to two to four AI models simultaneously and displays their responses side by side, with token counts and a timer for each. This makes it easy to compare results and keep the best response.
+- **Tabs for Threads and Projects**: keeps multiple threads and projects open in parallel, each connected to its own connector, account, and model.
+- **Prompt Queue — Live Tracking and Additions**: displays every prompt by status (completed, running, or queued) and lets you add new prompts at any time, with a choice of account and model.
+- **Automatic Prompt Chaining**: automatically starts the next queued prompt as soon as the previous response is complete, including in inactive threads, until the queue is paused.
+- **Automatic Queue and Watchdog**: runs queued prompts sequentially, automatically waits when a quota is reached, and retries stalled or looping tasks up to three times.
+- **Automatic Shutdown or Sleep on Completion**: shuts down the computer or puts it to sleep when the final response or queued prompt is complete. A countdown banner is displayed and can be canceled.
+- **One-Click Account Sign-In**: connects Claude, Google Antigravity, ChatGPT, OpenRouter, or Ollama without using a terminal. Connection status is displayed, and immediate reconnection is available if a session expires.
+- **Custom Account Names and Quick Selectors**: lets you rename connected accounts and switch agents, accounts, reasoning levels, projects, machines, or execution modes directly from the prompt composer.
+- **Connector Tooltips**: displays the agent and account associated with each connector logo when you hover over it.
 
-### Phone
+#### Projects, Documents, and Skills
 
-Get the app from the [App Store](https://apps.apple.com/us/app/t3-code-remote-claude-more/id6787819824) or [Google Play](https://play.google.com/store/apps/details?id=com.t3tools.t3code). Then follow [remote access](./docs/user/remote-access.md) to connect it to your computer.
+- **Studio Sidebar and Unified Thread List**: organizes projects and threads with pinned items, recent items, and drag-and-drop sorting. It appears alongside the original T3 Code sidebar, and both views stay synchronized in real time.
+- **Project Page, Global Instructions, and Attached Documents**: brings project instructions, reference documents (up to 5 MB per file, added by drag-and-drop, file picker, or path), and all project threads together in one place. Each document’s upload date is displayed.
+- **Per-Thread Instructions and Export**: lets you assign instructions to an individual thread, export it as a `.txt` file, or delete it with one click.
+- **Thread Details and Prompt History**: brings together machine information, the local folder, actions, Git branch, changes, agents, and a numbered, timestamped prompt history. The history includes filtering, direct navigation to a prompt, and hover-to-copy.
+- **Reply, Search, and Autocomplete**: lets you quote a message, search the active thread (`Ctrl+Alt+F`) or all threads (`Ctrl+Alt+K`) with filters, and autocomplete `/` commands, `@` mentions, and `#` references while typing.
+- **Skills Library and Link-Based Installation**: lets you save reusable instructions, browse library skills alongside Claude Code and OpenCode skills, and install new skills from GitHub, `skills.sh`, npm, or a `SKILL.md` link.
+- **`/my-skills` Inspector and Failure Diagnostics**: reads installed `SKILL.md` files and displays their commands, purpose, and copyable examples directly in the chat without using AI tokens. It can also diagnose and reinstall failed skills.
+- **Connected Applications (CLI-Anything)**: lets agents control software installed on your computer, with built-in connection testing and dedicated logs.
 
-### Sign in to an agent
+#### Token Optimization, Compaction, Quotas, and Costs
 
-T3 Code needs one agent that is installed and signed in. For example, install [Claude Code](https://claude.com/product/claude-code) and run `claude auth login`, or install [Codex CLI](https://developers.openai.com/codex/cli) and run `codex login`.
+- **Token Saver and Saved Token Counter**: reduces token usage for each request, at project or thread level, and displays the number of tokens consumed and saved beneath every response.
+- **Built-In Free or Paid Compaction and Memory Status**: lets you choose between native T3 Code compaction, offline local summaries, Ollama, OpenRouter `:free`, Gemini, Claude-Mem Cloud Sync, or a fast paid model. Connection status and local or cloud memory status are also displayed.
+- **High-Precision Pre-Calculation and Auto-Calibration**: estimates token usage, response time, and session quota impact before sending a prompt. It accounts for French, English, code, connector-specific instructions, and agent tools, then automatically refines its estimates after each response.
+- **Live Token and Time Tracking**: updates elapsed time, token count, and remaining time every second. The countdown accounts for thinking time first, followed by the actual writing speed, and never increases.
+- **Subscription Card or API Wallet**: displays five-hour and weekly usage gauges for subscription plans. For pay-as-you-go accounts, it automatically switches to show the API balance, last-message cost, thread cost, cost since the application was opened, and tokens saved.
+- **Custom Plan, Currency, API Balance, and Quotas**: lets you correct the detected plan, enter the actual amount paid in your currency, refresh the API balance, and track limits down to the exact second of renewal. Visual and audio alerts indicate when a limit is exceeded.
 
-[Provider setup](./docs/user/install.md#providers) has the steps for each agent. [Install T3 Code](./docs/user/install.md) covers nightly builds, AppImage, WSL, and NixOS.
+#### Modding, Safe Updates, and Reliability
 
-## "Wait, what are you selling me?"
+- **Mod Workshop (`.amethystmod`) and Relaunch Button**: lets you create, install, enable, and export mods that bundle a theme, custom panel, slash commands, skills, and system prompt into a single file. A button relaunches Studio Amethyst to apply the changes.
+- **Full Backup, Migration, and Safe Updates**: stores user data in a dedicated folder so updates and rebuilds do not delete it. Legacy settings are upgraded automatically. You can also export or import a full backup (`.amethystbackup`) or migrate from a standard T3 Code installation.
+- **Log Center and Alert Separation**: centralizes Studio module errors, skill failures, connector issues, and session alerts. Logs include technical details and can be exported or deleted. Critical errors are separated from secondary diagnostics.
+- **Isolated Studio Modules and Error Reports**: isolates each Studio panel so a local error cannot interrupt the chat or application window. Each module can be reset immediately, and its full technical report can be copied with one click.
+- **Recently Deleted Trash**: stores deleted projects and threads in a configurable trash bin, with a countdown before permanent deletion and one-click restoration.
+- **Amethyst Theme, Custom Theme Editor, Interactive Guide, and Notifications**: lets you customize the Amethyst dark theme with a live preview, switch between French and English (`FR / EN`), and configure startup behavior. The interactive guide highlights each feature through the “Go to feature” option. Concise tooltips are available for icons and buttons (Pause, Resume, Reply, etc.). Eight independent sound alerts and Windows notifications can be configured.
 
-Nothing. We built T3 Code because we wanted the best possible development experience with agents. We were inspired by existing solutions like the Codex desktop app, Conductor, Claude Desktop and Cursor Glass, but none met our bar.
+---
 
-We wanted something performant, remote-ready, and truly open. If we ever go the wrong direction, we want you to have everything you need to fork the source code and build the tool that you want, under your own name and branding.
+## Credits and Attribution
 
-## Documentation
-
-- [Install and first run](./docs/user/install.md)
-- [Remote access from a phone or another machine](./docs/user/remote-access.md)
-- [Permission modes](./docs/user/permission-modes.md)
-- [Source control](./docs/user/source-control.md)
-- [Connect outside agents over MCP](./docs/user/outside-agents.md)
-- [FAQ](./docs/user/faq.md)
-
-[All docs](./docs/README.md) has the full list.
-
-## Contributing
-
-We have limited review capacity. Small, focused fixes are the most likely to be merged. Features need an approved discussion first.
-
-- Read [CONTRIBUTING.md](./CONTRIBUTING.md) before you report a bug or open a pull request.
-- Put feature requests in [Ideas](https://github.com/pingdotgg/t3code/discussions/categories/ideas).
-- Build from source with the [development runbook](./docs/operations/00_development.md#first-checkout). The [architecture overview](./docs/internals/01_architecture.md) explains how it works.
-- Get help in [Discord](https://discord.gg/jn4EGJjrvv).
-
-## License
-
-The source code in this repository is licensed under the [MIT License](./LICENSE).
-
-## Trademarks and forks
-
-The MIT license applies **only to the source code**. It does not grant any rights to T3 Tools, Inc.'s trademarks, branding, or trade dress, including the **T3 Code** name, wordmark, logos, and application icons.
-
-If you fork, redistribute, or build on T3 Code's source code:
-
-- **Use your own branding.** Replace the T3 Code name, wordmark, logos, and application icons in any public fork, redistributed build, website, package, or app store listing.
-- **Be explicitly clear that your project is unofficial.** Do not use the T3 Code name, wordmark, logo, or branding in your own projects without making it unmistakably clear that your project is unofficial and not affiliated with or endorsed by T3 Tools, Inc.
-
-Using our name, wordmark, logo, or branding in a way that suggests official status or affiliation is trademark infringement and unlawful. **Any project indicating or implying that it is an official version of T3 Code when it is not will be pursued to the full extent of the law.**
-
-See [TRADEMARK.md](./TRADEMARK.md) for the full trademark and branding policy.
+- **Based on** the open-source T3 Code architecture: [pingdotgg/t3code](https://github.com/pingdotgg/t3code).
+- **Designed and developed by** Studio-Amethyst-Dev, including the Studio Amethyst features, modular architecture, and product direction, with assistance from Google Gemini for software design and engineering and Claude Code for software development.
