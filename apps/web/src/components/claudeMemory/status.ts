@@ -12,3 +12,10 @@ export const memoryState = (
   cloudSync: boolean,
   engine: StudioSettings["compactionEngine"],
 ): MemoryState => ({ cloud: cloudSync, local: engine !== "native" });
+
+/** claude-mem's "Cloud Sync: off" notice only matters to who chose the paid Cloud Sync. */
+export const hidesCloudSyncNotice = (
+  message: string,
+  cloudSync: boolean,
+  engine: StudioSettings["compactionEngine"],
+) => /cloud sync/i.test(message) && (engine !== "cloud" || cloudSync);

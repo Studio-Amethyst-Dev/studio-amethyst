@@ -1,6 +1,7 @@
 import { QueueDrawer } from "./claudeAuto/QueueDrawer";
 import { useSkillGuide } from "./claudeSkills/guide";
 import { MySkillsCard } from "./claudeSkills/MySkillsCard";
+import { useCloudSyncNoticeFilter } from "./claudeMemory/MemoryStatus";
 import { DuoStage } from "./claudeDuo/DuoStage";
 import { TabStrip } from "./claudeTabs/TabStrip";
 import { useAutoCompaction } from "./claudeSaver/useAutoCompaction";
@@ -1986,7 +1987,15 @@ export default function ChatView(props: ChatViewProps) {
         message,
       }) as const,
   );
-  const timelineEntries = isServerThread ? serverTimelineEntries : draftTimelineEntries;
+  const hidesNotice = useCloudSyncNoticeFilter(environmentId);
+  const timelineEntries = (isServerThread ? serverTimelineEntries : draftTimelineEntries).filter(
+    (entry) =>
+      !(
+        entry.kind === "work" &&
+        entry.entry.structuredPayload?.type === "system_notice" &&
+        hidesNotice(entry.entry.structuredPayload.message)
+      ),
+  );
   const readPromptHistory = createPromptHistoryReader({
     threadRef: isServerThread ? routeThreadDetailRef : null,
     entries: timelineEntries,

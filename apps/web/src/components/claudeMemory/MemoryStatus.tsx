@@ -15,7 +15,7 @@ import { Button } from "../ui/button";
 import { Dialog, DialogHeader, DialogPanel, DialogPopup, DialogTitle } from "../ui/dialog";
 import { Spinner } from "../ui/spinner";
 import { useCloudSyncStore } from "./cloudSyncStore";
-import { memoryState } from "./status";
+import { hidesCloudSyncNotice, memoryState } from "./status";
 
 const ACCOUNT_PAGE = "https://cmem.ai/cloud-sync/start";
 
@@ -29,6 +29,13 @@ function useMemoryQuery(environmentId: EnvironmentId) {
 export function useMemoryState(environmentId: EnvironmentId) {
   const status = useMemoryQuery(environmentId).data;
   return memoryState(status?.cloudSync ?? false, useStudioSettings().compactionEngine);
+}
+
+/** Says whether a timeline notice is to be left out. */
+export function useCloudSyncNoticeFilter(environmentId: EnvironmentId) {
+  const cloud = useMemoryQuery(environmentId).data?.cloudSync ?? false;
+  const engine = useStudioSettings().compactionEngine;
+  return (message: string) => hidesCloudSyncNotice(message, cloud, engine);
 }
 
 function MemoryBadgeModule({ environmentId }: { readonly environmentId: EnvironmentId }) {
